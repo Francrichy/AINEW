@@ -35,7 +35,7 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     });
   });
 
-  router.post('/webhooks/pawapay/deposits', async (req, res) => {
+  const handleDepositCallback = async (req, res) => {
     const depositId = String(req.body?.depositId || '').trim();
     if (!/^[a-f0-9-]{36}$/i.test(depositId)) return res.status(400).json({ error: 'depositId si sahihi.' });
 
@@ -79,8 +79,9 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
       console.error('PawaPay callback verification:', error.message);
       return res.status(503).json({ error: 'Imeshindikana kuthibitisha muamala kwa sasa.' });
     }
-  });
+  };
+  router.post('/webhooks/pawapay/deposits', handleDepositCallback);
 
   app.use('/api/pawapay', router);
-  app.post('/api/webhooks/pawapay/deposits', express.json({ limit: '32kb' }), router.handle);
+  app.post('/api/webhooks/pawapay/deposits', handleDepositCallback);
 }
