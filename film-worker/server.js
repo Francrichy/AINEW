@@ -1,4 +1,5 @@
 import express from 'express';
+import { buildFilmClipPlan } from './film-plan.js';
 import Database from 'better-sqlite3';
 import ffmpegPath from 'ffmpeg-static';
 import { spawn } from 'node:child_process';
@@ -68,19 +69,7 @@ async function agnes(pathname, options={}) {
  }
  throw last || new Error('Agnes API haijibu.');
 }
-function chunksFor(scenes) {
- const result=[];
- for (let sceneIndex=0; sceneIndex<scenes.length; sceneIndex++) {
-  const scene=scenes[sceneIndex], duration=Number(scene.duration);
-  const pieces=duration<=12?[duration]:[Math.floor(duration/2), duration-Math.floor(duration/2)];
-  for (let partIndex=0;partIndex<pieces.length;partIndex++) {
-   const seconds=pieces[partIndex];
-   if(seconds<4||seconds>12) throw new Error('Scene '+(sceneIndex+1)+' haiwezi kugawanywa katika vipande vinavyokubalika na Agnes.');
-   result.push({sceneIndex,partIndex,seconds,prompt:String(scene.prompt).trim(),aspect_ratio:scene.aspectRatio||'16:9'});
-  }
- }
- return result;
-}
+const chunksFor = scenes => buildFilmClipPlan(scenes).clips;
 function runFfmpeg(args) {
  return new Promise((resolve,reject)=>{
   if(!ffmpegPath) return reject(new Error('FFmpeg binary haikupatikana.'));
@@ -176,6 +165,8 @@ async function processJob(jobId) {
   db.prepare("UPDATE jobs SET status='completed',progress=100,completed_scenes=total_scenes,output_path=?,output_key=?,updated_at=? WHERE id=?")
    .run(output,outputKey,Date.now(),jobId);
   await notifyApp(job.external_job_id,'completed');
+  // Once the final MP4 is safely stored, remove intermediate clips to keep the persistent disk available.
+  fs.rmSync(jobDir,{recursive:true,force:true});
  } catch(error) {
   console.error('Film job failed',jobId,error);
   db.prepare("UPDATE jobs SET status='failed',error=?,updated_at=? WHERE id=?").run(String(error.message||'Uzalishaji umeshindwa.').slice(0,1000),Date.now(),jobId);
