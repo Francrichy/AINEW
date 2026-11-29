@@ -88,14 +88,14 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     if (!configured()) return res.status(503).json({ error: 'PawaPay haijaunganishwa.' });
     if (env.PAWAPAY_ENV !== 'sandbox') return res.status(403).json({ error: 'Deposit initiation imefungwa nje ya Sandbox kwa sasa.' });
     const amount = Math.round(Number(req.body?.amountTzs));
-    const phoneRaw = String(req.body?.phone || '').replace(/[\\s()+.-]/g, '');
+    const phoneRaw = String(req.body?.phone || '').replace(/[\s()+.-]/g, '');
     let phone = phoneRaw;
-    if (/^0[67]\\d{8}$/.test(phone)) phone = '255' + phone.slice(1);
-    else if (/^[67]\\d{8}$/.test(phone)) phone = '255' + phone;
+    if (/^0[67]\d{8}$/.test(phone)) phone = '255' + phone.slice(1);
+    else if (/^[67]\d{8}$/.test(phone)) phone = '255' + phone;
     const correspondent = String(req.body?.correspondent || '').trim().toUpperCase();
     const allowed = String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
     if (!Number.isInteger(amount) || amount < 1000 || amount > 2000000) return res.status(400).json({ error: 'Kiasi kiwe kati ya TZS 1,000 na TZS 2,000,000.' });
-    if (!/^255[67]\\d{8}$/.test(phone)) return res.status(400).json({ error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania.' });
+    if (!/^255[67]\d{8}$/.test(phone)) return res.status(400).json({ error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania.' });
     if (!allowed.length) return res.status(503).json({ error: 'Mitandao ya PawaPay Tanzania haijasanidiwa na Admin bado.' });
     if (!allowed.includes(correspondent)) return res.status(400).json({ error: 'Mtandao uliochagua haujaidhinishwa kwenye usanidi wa PawaPay.' });
 
