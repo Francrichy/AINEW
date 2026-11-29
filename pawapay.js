@@ -19,7 +19,8 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error('PawaPay status lookup imeshindwa: HTTP ' + response.status);
-    return data?.data || data;
+    const result = data?.data || data;
+    return Array.isArray(result) ? (result[0] || {}) : result;
   }
 
   router.get('/config', need, (_req, res) => {
@@ -80,6 +81,51 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
       return res.status(503).json({ error: 'Imeshindikana kuthibitisha muamala kwa sasa.' });
     }
   };
+
+  // Sandbox-first wallet top-up initiation. Only merchant-enabled Tanzania
+  // correspondents explicitly listed in PAWAPAY_TZA_CORRESPONDENTS are accepted.
+  router.post('/deposits', need, async (req, res) => {
+    if (!configured()) return res.status(503).json({ error: 'PawaPay haijaunganishwa.' });
+    if (env.PAWAPAY_ENV !== 'sandbox') return res.status(403).json({ error: 'Deposit initiation imefungwa nje ya Sandbox kwa sasa.' });
+    const amount = Math.round(Number(req.body?.amountTzs));
+    const phoneRaw = String(req.body?.phone || '').replace(/[\s()+.-]/g, '');
+    let phone = phoneRaw;
+    if (/^0[67]\d{8}$/.test(phone)) phone = '255' + phone.slice(1);
+    else if (/^[67]\d{8}$/.test(phone)) phone = '255' + phone;
+    const correspondent = String(req.body?.correspondent || '').trim().toUpperCase();
+    const allowed = String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+    if (!Number.isInteger(amount) || amount < 1000 || amount > 2000000) return res.status(400).json({ error: 'Kiasi kiwe kati ya TZS 1,000 na TZS 2,000,000.' });
+    if (!/^255[67]\d{8}$/.test(phone)) return res.status(400).json({ error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania.' });
+    if (!allowed.length) return res.status(503).json({ error: 'Mitandao ya PawaPay Tanzania haijasanidiwa na Admin bado.' });
+    if (!allowed.includes(correspondent)) return res.status(400).json({ error: 'Mtandao uliochagua haujaidhinishwa kwenye usanidi wa PawaPay.' });
+
+    const depositId = randomUUID();
+    const customerTimestamp = new Date().toISOString();
+    const statementDescription = 'Mlimani Wallet';
+    const payer = { type: 'MSISDN', address: { value: phone } };
+    db.prepare("INSERT INTO payments(user_id,plan,phone,ref,created,amount_tzs,status) VALUES(?,'wallet_topup',?,?,?,?, 'pending')")
+      .run(req.user.id, phone, depositId, Date.now(), amount);
+    try {
+      const response = await fetch(base + '/v2/deposits', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + env.PAWAPAY_API_TOKEN, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ depositId, amount: String(amount), currency: 'TZS', country: 'TZA', correspondent, payer, customerTimestamp, statementDescription }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const payload = await response.json().catch(() => ({}));
+      const result = Array.isArray(payload) ? (payload[0] || {}) : (payload?.data || payload);
+      if (!response.ok || String(result.status || '').toUpperCase() !== 'ACCEPTED') {
+        db.prepare("UPDATE payments SET status='rejected' WHERE ref=? AND status='pending'").run(depositId);
+        return res.status(502).json({ error: result.rejectionReason?.rejectionMessage || payload.errorMessage || 'PawaPay haikukubali ombi la deposit.', depositId, providerStatus: result.status || 'REJECTED' });
+      }
+      return res.status(202).json({ ok: true, depositId, status: result.status, message: 'Ombi limetumwa. Thibitisha malipo kwenye simu yako.' });
+    } catch (error) {
+      // Keep the pending record: a timeout can mean PawaPay accepted the request.
+      console.error('PawaPay deposit initiation:', error.message);
+      return res.status(202).json({ ok: true, depositId, status: 'UNKNOWN', message: 'Ombi limetumwa kwa ukaguzi. Usirudie malipo; subiri uthibitisho.' });
+    }
+  });
+
   router.post('/webhooks/pawapay/deposits', handleDepositCallback);
 
   app.use('/api/pawapay', router);
