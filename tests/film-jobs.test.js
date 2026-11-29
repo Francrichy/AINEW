@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateFilmCharge, registerFilmJobRoutes } from '../film-jobs.js';
-import { buildFilmClipPlan } from '../film-worker/film-plan.js';
 
 test('Long Video Creator bills every generated second without rounding to minutes', () => {
   assert.equal(calculateFilmCharge(600, 2), 1200);
@@ -67,7 +66,6 @@ test('film estimate states prepaid token requirement and wallet shortfall before
   assert.equal(payload.enabled, false);
 });
 
-import { buildFilmClipPlan } from '../film-worker/film-plan.js';
 
 test('15-minute film maps to 60 scenes and 120 provider clips without losing seconds', () => {
   const scenes = Array.from({ length: 60 }, (_, i) => ({
@@ -98,3 +96,4 @@ test('film clip plan rejects invalid durations, empty prompts and over-limit pro
   assert.throws(() => buildFilmClipPlan([{ prompt: '', duration: 15 }]), /Scene 1/);
   assert.throws(() => buildFilmClipPlan(Array.from({ length: 121 }, () => ({ prompt: 'x', duration: 15 }))), /1 hadi 120/);
 });
+import { buildFilmClipPlan } from '../film-worker/film-plan.js';
