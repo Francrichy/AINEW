@@ -31,8 +31,14 @@ The current schema includes account/authentication, usage limits, bots, API keys
 8. Configure Render with the PostgreSQL internal connection string as a secret environment variable. Do not commit credentials.
 9. Only after all checks pass, merge the migration branch into `main` and allow Render to deploy.
 
+## Agreed database ownership and continuity plan
+- The currently provisioned Render PostgreSQL instance is reserved for AINEW only.
+- The current free database plan is scheduled to expire on 2026-12-19. The owner intends to pay to continue the same database/service before expiry so AINEW can retain its database and continue operating. Confirm the paid plan and renewal in Render before the expiry date; do not assume the free instance automatically becomes permanent.
+- MlimaniFleet will receive a separate PostgreSQL instance later. Do not put Fleet application tables or customer data into the AINEW database, and do not connect the Fleet service to AINEW's `DATABASE_URL`.
+- Keep AINEW's database credentials and Render environment configuration separate from the future Fleet database credentials.
+
 ## Data safety
-The owner authorized removing the existing Fleet test records from the shared Render database. That destructive database operation has not been executed by this code change. It must be performed only by a verified migration/maintenance operation against the confirmed database, with a preflight check that targets only the approved Fleet data. Do not drop the database or unrelated objects.
+The owner authorized removing the existing Fleet test records from `public.app_kv` before the current database is used exclusively for AINEW. That destructive database operation has not been executed. It must be performed only by a verified maintenance operation against the confirmed Render database, with a preflight check that targets only rows in `public.app_kv`. Keep the table and database; do not drop them or touch unrelated objects.
 
 ## Release gate
 Do not merge this branch into `main` while the runtime still depends on `better-sqlite3`, while any runtime module still performs synchronous SQLite queries, or while PostgreSQL integration tests are failing.
