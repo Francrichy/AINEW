@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateFilmCharge, registerFilmJobRoutes } from '../film-jobs.js';
+import { buildFilmClipPlan } from '../film-worker/film-plan.js';
 
 test('Long Video Creator bills every generated second without rounding to minutes', () => {
   assert.equal(calculateFilmCharge(600, 2), 1200);
