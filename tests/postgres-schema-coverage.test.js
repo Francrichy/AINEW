@@ -13,14 +13,14 @@ const runtimeSchemaFiles = [
 test('PostgreSQL baseline includes every table created by AINEW runtime modules', async () => {
   const migration = await readFile(new URL('../migrations/0001_ainew_baseline.sql', import.meta.url), 'utf8');
   const migrationTables = new Set(
-    [...migration.matchAll(/CREATE\\s+TABLE\\s+IF\\s+NOT\\s+EXISTS\\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi)]
+    [...migration.matchAll(/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([a-zA-Z_][a-zA-Z0-9_]*)/gi)]
       .map((match) => match[1].toLowerCase()),
   );
 
   const runtimeTables = new Set();
   for (const file of runtimeSchemaFiles) {
     const source = await readFile(new URL('../' + file, import.meta.url), 'utf8');
-    for (const match of source.matchAll(/CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+[`"]?([a-zA-Z_][a-zA-Z0-9_]*)/gi)) {
+    for (const match of source.matchAll(/CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+[`"]?([a-zA-Z_][a-zA-Z0-9_]*)/gi)) {
       runtimeTables.add(match[1].toLowerCase());
     }
   }
@@ -31,6 +31,6 @@ test('PostgreSQL baseline includes every table created by AINEW runtime modules'
 
 test('AINEW PostgreSQL migration does not reference MlimaniFleet storage', async () => {
   const migration = await readFile(new URL('../migrations/0001_ainew_baseline.sql', import.meta.url), 'utf8');
-  assert.doesNotMatch(migration, /\\bapp_kv\\b/i);
-  assert.doesNotMatch(migration, /\\bmlimanifleet\\b/i);
+  assert.doesNotMatch(migration, /\bapp_kv\b/i);
+  assert.doesNotMatch(migration, /\bmlimanifleet\b/i);
 });
