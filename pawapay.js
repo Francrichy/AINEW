@@ -1,0 +1,87 @@
+import express from 'express';
+import { randomUUID } from 'crypto';
+
+// PawaPay callbacks are treated only as notifications. The callback body itself
+// never authorizes a credit: we query PawaPay's authenticated API for the
+// canonical deposit record before changing a user's balance or subscription.
+export function registerPawaPayRoutes(app, { db, need, env, activate, activateVideo, videoPackages, creditCashWallet, notify }) {
+  const router = express.Router();
+  const base = String(env.PAWAPAY_API_URL || (env.PAWAPAY_ENV === 'sandbox'
+    ? 'https://api.sandbox.pawapay.io'
+    : 'https://api.pawapay.io')).replace(/\/+$/, '');
+
+  const configured = () => Boolean(env.PAWAPAY_API_TOKEN);
+  async function getDeposit(depositId) {
+    if (!configured()) throw new Error('PawaPay API token haijawekwa.');
+    const response = await fetch(base + '/v2/deposits/' + encodeURIComponent(depositId), {
+      headers: { Authorization: 'Bearer ' + env.PAWAPAY_API_TOKEN, Accept: 'application/json' },
+      signal: AbortSignal.timeout(15000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error('PawaPay status lookup imeshindwa: HTTP ' + response.status);
+    return data?.data || data;
+  }
+
+  router.get('/config', need, (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      provider: 'pawapay',
+      configured: configured(),
+      environment: env.PAWAPAY_ENV === 'sandbox' ? 'sandbox' : 'live',
+      callbackPath: '/api/webhooks/pawapay/deposits',
+      supports: ['subscription', 'wallet_topup', 'video_package'],
+      readyForPayments: false,
+      note: 'Deposit initiation and merchant correspondent mapping must be configured and tested before enabling checkout.'
+    });
+  });
+
+  const handleDepositCallback = async (req, res) => {
+    const depositId = String(req.body?.depositId || '').trim();
+    if (!/^[a-f0-9-]{36}$/i.test(depositId)) return res.status(400).json({ error: 'depositId si sahihi.' });
+
+    // Only deposits explicitly created and linked by our application can be applied.
+    const payment = db.prepare("SELECT * FROM payments WHERE ref=? AND status='pending'").get(depositId);
+    if (!payment) return res.status(200).json({ received: true, ignored: true });
+
+    try {
+      const verified = await getDeposit(depositId);
+      if (String(verified.depositId || '') !== depositId) return res.status(409).json({ error: 'PawaPay deposit ID mismatch.' });
+      if (String(verified.status || '').toUpperCase() !== 'COMPLETED') {
+        return res.status(200).json({ received: true, status: verified.status || 'UNKNOWN' });
+      }
+      if (String(verified.country || '').toUpperCase() !== 'TZA' || String(verified.currency || '').toUpperCase() !== 'TZS') {
+        return res.status(409).json({ error: 'Nchi au sarafu ya muamala hailingani.' });
+      }
+
+      const expected = Number(payment.amount_tzs || 0);
+      const received = Number(verified.depositAmount || verified.depositedAmount || verified.amount || 0);
+      if (!(expected > 0) || !(received >= expected)) {
+        return res.status(409).json({ error: 'Kiasi kilichopokelewa hakilingani na kiasi kilichotarajiwa.' });
+      }
+
+      const apply = db.transaction(() => {
+        const current = db.prepare("SELECT * FROM payments WHERE id=? AND status='pending'").get(payment.id);
+        if (!current) return false;
+        if (current.plan === 'wallet_topup') {
+          creditCashWallet(db, current.user_id, expected, 'pawapay:' + depositId, 'Wallet top-up kupitia PawaPay');
+        } else if (videoPackages[current.plan]) {
+          activateVideo(current.user_id, current.plan);
+        } else {
+          activate(current.user_id, current.plan, 30, current.id);
+        }
+        const changed = db.prepare("UPDATE payments SET status='approved' WHERE id=? AND status='pending'").run(current.id);
+        return changed.changes === 1;
+      });
+      const applied = apply();
+      if (applied) await notify('PawaPay: malipo yamethibitishwa. Deposit ' + depositId + ', kiasi TZS ' + expected);
+      return res.status(200).json({ received: true, applied });
+    } catch (error) {
+      console.error('PawaPay callback verification:', error.message);
+      return res.status(503).json({ error: 'Imeshindikana kuthibitisha muamala kwa sasa.' });
+    }
+  };
+  router.post('/webhooks/pawapay/deposits', handleDepositCallback);
+
+  app.use('/api/pawapay', router);
+  app.post('/api/webhooks/pawapay/deposits', handleDepositCallback);
+}
