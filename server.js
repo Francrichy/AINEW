@@ -450,7 +450,7 @@ app.get('/api/plans', (_req, res) => {
   res.json({
     payAsYouGo:true, minTopupTzs:1000, maxTopupTzs:2000000,
     rates:{ chat:'Gharama hutegemea tokens zilizotumika; salio hukatwa baada ya kila jibu.', video5sTzs, video15sTzs:video5sTzs*3, advertisement15sTzs:ad15sTzs, liveTalkMinuteTzs:price('live_talk_minute_tzs') },
-    payInfo:env.PAY_INFO || 'Tuma malipo kwa maelekezo ya Mlimani.'
+    paymentProvider:'PawaPay', paymentEnvironment:env.PAWAPAY_ENV === 'sandbox' ? 'sandbox' : 'live'
   });
 });
 app.get('/api/usage', need, (req, res) => {
@@ -536,19 +536,7 @@ function activateVideo(userId, plan) {
   db.prepare('update users set video_credits=?,video_expires=? where id=?').run(pack.credits, Date.now() + pack.days * 86400e3, userId);
 }
 
-// ---------- malipo (mwongozo: thibitisha kwa mkono, unganisha Selcom/ClickPesa baadaye) ----------
-app.post('/api/pay', need, (_req, res) => res.status(410).json({ error: 'Mipango ya mwezi imeondolewa. Tumia kuongeza salio la PAYG Wallet.' }));
-app.post('/api/wallet/topup', need, (req, res) => {
-  const amount = Math.round(Number(req.body?.amountTzs));
-  const phone = String(req.body?.phone || '').trim().slice(0,20);
-  const ref = String(req.body?.ref || '').trim().slice(0,40);
-  if (!Number.isFinite(amount) || amount < 1000 || amount > 2000000) return res.status(400).json({ error: 'Weka kiasi kuanzia TZS 1,000 hadi TZS 2,000,000.' });
-  if (!phone || !ref) return res.status(400).json({ error: 'Weka namba ya simu na namba ya muamala.' });
-  if (db.prepare('select 1 from payments where ref=?').get(ref)) return res.status(409).json({ error: 'Namba hii ya muamala imeshatumwa.' });
-  db.prepare("insert into payments(user_id,plan,phone,ref,created,amount_tzs) values(?,'wallet_topup',?,?,?,?)").run(req.user.id, phone, ref, Date.now(), amount);
-  notify(`💰 Ombi la kuongeza salio Mlimani AI\nKiasi: TZS ${amount.toLocaleString('en-US')}\nMtumiaji: ${req.user.phone || req.user.email}\nSimu: ${phone}\nMuamala: ${ref}\nThibitisha: ${env.SITE_URL || ''}/admin.html`);
-  res.json({ ok:1, message:'Ombi la kuongeza salio limepokelewa. Salio litaongezwa baada ya Admin kuthibitisha malipo.' });
-});
+// ---------- malipo: PawaPay pekee (wallet top-ups) ----------
 const admin = (req, res, next) => env.ADMIN_KEY && req.headers['x-admin-key'] === env.ADMIN_KEY ? next() : res.status(403).json({ error: 'Hapana.' });
 app.get('/api/admin/ai/providers', admin, (_req, res) => res.json(buildAiProviderCatalog(env)));
 app.get('/api/admin/liveavatar/check', admin, async (_req, res) => {
@@ -586,56 +574,16 @@ app.get('/api/admin/liveavatar/check', admin, async (_req, res) => {
 registerBillingRoutes(app, { db, need, admin, plans: PLANS, onPricingChange: (key, value) => { if (key === 'markup_multiplier') MARKUP = Math.max(4, value); if (key === 'usd_tzs' && value > 0) USD_TZS = value; } });
 registerPawaPayRoutes(app, { db, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, creditCashWallet, notify });
 registerStudioFalRoutes(app, { db, need, admin, env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
-app.get('/api/admin/payments', admin, (_req, res) => res.json(db.prepare("select p.*,u.email,u.phone as uphone,u.name from payments p join users u on u.id=p.user_id where status='pending' order by p.id desc").all()));
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
   paid: db.prepare("select count(*) c from users where plan!='free' and expires>?").get(Date.now()).c,
   pending: db.prepare("select count(*) c from payments where status='pending'").get().c }));
-app.post('/api/admin/approve', admin, (req, res) => {
-  try {
-    const approve = db.transaction(() => {
-      const p = db.prepare("select * from payments where id=? and status='pending'").get(req.body?.id);
-      if (!p) throw Object.assign(new Error('Malipo haya hayapo au tayari yameshughulikiwa.'), { status: 409 });
-      if (p.plan === 'wallet_topup') creditCashWallet(db, p.user_id, Number(p.amount_tzs), 'cash-topup:payment:' + p.id, 'Kuongeza salio kupitia muamala ' + p.ref); else if (VIDEO_PACKAGES[p.plan]) activateVideo(p.user_id, p.plan); else activate(p.user_id, p.plan, 30, p.id);
-      const changed = db.prepare("update payments set status='approved' where id=? and status='pending'").run(p.id);
-      if (!changed.changes) throw Object.assign(new Error('Malipo tayari yameshughulikiwa.'), { status: 409 });
-      return p;
-    });
-    approve();
-    res.json({ ok: 1 });
-  } catch (e) { res.status(e.status || 500).json({ error: e.message || 'Imeshindikana kuthibitisha malipo.' }); }
-});
-app.post('/api/admin/reject', admin, (req, res) => {
-  const changed = db.prepare("update payments set status='rejected' where id=? and status='pending'").run(req.body?.id);
-  if (!changed.changes) return res.status(409).json({ error: 'Malipo haya hayapo au tayari yameshughulikiwa.' });
-  res.json({ ok: 1 });
-});
 app.post('/api/admin/grant', admin, (req, res) => {   // washa mpango kwa mkono (simu au barua pepe)
   const id = String(req.body?.login || '').trim(), plan = req.body?.plan;
   const u = id.includes('@') ? db.prepare('select * from users where email=?').get(id.toLowerCase()) : db.prepare('select * from users where phone=?').get(normPhone(id));
   if (!u || !PLANS[plan]) return res.status(404).json({ error: 'Mtumiaji au mpango haupatikani.' });
   activate(u.id, plan, +req.body?.days || 30); res.json({ ok: 1 });
 });
-// Hiari: lango la malipo (Selcom/ClickPesa/AzamPay) likituma callback huwasha mpango yenyewe
-app.post('/api/webhook/pay', (req, res) => {
-  if (!env.WEBHOOK_SECRET || req.headers['x-webhook-secret'] !== env.WEBHOOK_SECRET) return res.status(403).json({ error: 'Hapana.' });
-  try {
-    const approve = db.transaction(() => {
-      const p = db.prepare("select * from payments where ref=? and status='pending'").get(String(req.body?.ref || ''));
-      const item = p && (p.plan === 'wallet_topup' ? { name:'Wallet TZS ' + Number(p.amount_tzs || 0).toLocaleString('en-US'), price:Number(p.amount_tzs || 0) } : (VIDEO_PACKAGES[p.plan] || PLANS[p.plan]));
-      if (!p || !item || item.price <= 0 || +req.body?.amount < item.price) throw Object.assign(new Error('Muamala haulingani au tayari umeshughulikiwa.'), { status: 409 });
-      if (p.plan === 'wallet_topup') creditCashWallet(db, p.user_id, Number(p.amount_tzs), 'cash-topup:payment:' + p.id, 'Kuongeza salio kupitia muamala ' + p.ref);
-      else if (VIDEO_PACKAGES[p.plan]) activateVideo(p.user_id, p.plan); else activate(p.user_id, p.plan, 30, p.id);
-      const changed = db.prepare("update payments set status='approved' where id=? and status='pending'").run(p.id);
-      if (!changed.changes) throw Object.assign(new Error('Malipo tayari yameshughulikiwa.'), { status: 409 });
-      return { payment: p, item };
-    });
-    const { payment, item } = approve();
-    notify(`✅ Malipo yamethibitishwa kiotomatiki: ${payment.ref} (${item.name})`);
-    res.json({ ok: 1 });
-  } catch (e) { res.status(e.status || 500).json({ error: e.message || 'Imeshindikana kuthibitisha malipo.' }); }
-});
-
 // ---------- picha (bure) ----------
 const BAD = /(nude|naked|porn|sex|uchi|ngono|gore|mauaji)/i;
 async function quick(text) {   // tafsiri maelezo ya picha kwa Kiingereza (picha hutoka vizuri zaidi)

@@ -321,9 +321,11 @@ dialog::backdrop{background:rgba(22,36,27,.35)}
  <input id="al" placeholder="Namba ya simu au barua pepe"><input id="ae" type="email" placeholder="Barua pepe (si lazima)"><input id="an" placeholder="Jina lako (kwa usajili)">
  <input id="ap" type="password" placeholder="Nenosiri"><div class="err" id="aerr"></div>
  <button class="btn alt" id="aok" type="button">Endelea</button> <button class="btn ghost" id="aswap" type="button">Sina akaunti</button> <button class="btn ghost" value="x">Funga</button></form></dialog>
-<dialog id="payD"><form method="dialog" class="f"><h2 id="payT">Lipia</h2><p id="payP" style="font-size:.9rem"></p>
- <input id="payAmount" type="number" min="5000" max="2000000" step="1000" value="10000" placeholder="Kiasi cha kuongeza (TZS)"><input id="ph" placeholder="Namba yako ya simu"><input id="pr" placeholder="Namba ya muamala"><div class="err" id="perr"></div>
- <button class="btn alt" id="pok" type="button">Nimelipa</button> <button class="btn ghost" value="x">Funga</button></form></dialog>
+<dialog id="payD"><form method="dialog" class="f"><h2 id="payT">Ongeza salio kupitia PawaPay</h2><p id="payP" style="font-size:.9rem"></p>
+ <input id="payAmount" type="number" min="1000" max="2000000" step="1000" value="10000" placeholder="Kiasi cha kuongeza (TZS)">
+ <select id="payNetwork"><option value="VODACOM_TZA">Vodacom M-Pesa</option><option value="TIGO_TZA">Tigo / Mixx by Yas</option><option value="AIRTEL_TZA">Airtel Money</option><option value="HALOTEL_TZA">Halotel</option></select>
+ <input id="ph" inputmode="tel" placeholder="Namba ya simu ya Tanzania (255...)"><div class="err" id="perr"></div>
+ <button class="btn alt" id="pok" type="button">Endelea na PawaPay</button> <button class="btn ghost" value="x">Funga</button></form></dialog>
 <dialog id="fleetD"><form id="fleetForm" class="f">
  <h2>Unganisha Mlimani Fleet</h2>
  <p style="font-size:.92rem">1. Fungua Fleet Management na uingie kwa akaunti ya mmiliki wa kampuni.</p>
@@ -449,7 +451,7 @@ function renderAcct(){
  b.append(el('h2','','Akaunti yangu'));const wc=me.walletCredits||{};
  const rows=[['Jina',me.name||'—'],['Simu/Barua pepe',me.phone||me.email||'—'],['Salio la Wallet','TZS '+Number(me.cashBalanceTzs||me.creditLeft||0).toLocaleString('sw-TZ')],['Chat zilizobaki bure leo',me.dailyLeft??'bila kikomo'],['Picha zilizobaki leo',me.imgLeft??'—'],['Credits za zamani za Video',Number(wc.video||me.videoCredits||0).toLocaleString('sw-TZ')],['Dakika za zamani za Live Talk',Number(wc.live_talk||0).toLocaleString('sw-TZ')]];
  rows.forEach(([k,v])=>{const r=el('div','row');r.append(el('span','',k),el('b','',v));b.appendChild(r)});
- (me.pending||[]).forEach(p=>b.appendChild(el('div','pend','⏳ Ombi la kuongeza salio TZS '+Number(p.amount_tzs||0).toLocaleString('sw-TZ')+' (muamala '+p.ref+') linasubiri uthibitisho.')));
+ (me.pending||[]).forEach(p=>b.appendChild(el('div','pend','⏳ PawaPay: ombi la kuongeza salio TZS '+Number(p.amount_tzs||0).toLocaleString('sw-TZ')+' linasubiri uthibitisho wa mtandao.')));
  const up=el('button','btn','Ongeza salio');up.style.marginTop='12px';up.onclick=()=>tab('plans');b.appendChild(up);
 }
 let editingBotId=null;
@@ -479,12 +481,12 @@ async function loadPlans(){
  const btn=el('button','btn','Ongeza salio');btn.onclick=()=>{
   if(!me.loggedIn){$('#authBtn').click();return}
   $('#payT').textContent='Ongeza salio la Wallet';
-  $('#payP').textContent=(d.payInfo||'')+' Kiasi: TZS 5,000 hadi 2,000,000. Admin atathibitisha muamala kabla salio halijaongezwa.';
-  $('#payAmount').value=10000;$('#perr').textContent='';$('#payD').showModal();
+  $('#payP').textContent='Malipo kupitia PawaPay Sandbox kwa majaribio tu. Chagua mtandao, weka namba ya majaribio na kiasi cha TZS 1,000 hadi 2,000,000. Hakuna fedha halisi zitakazohamishwa kwenye Sandbox.';
+  $('#payAmount').value=10000;$('#ph').value='';$('#perr').textContent='';$('#payD').showModal();
  };card.appendChild(btn);g.appendChild(card);
- pi.textContent='Mlimani AI hutumia mfumo wa PAYG: hakuna ada ya mwezi. '+(d.payInfo||'');
+ pi.textContent='Mlimani AI hutumia PAYG Wallet. Njia pekee ya kuongeza salio ni PawaPay. Kwa sasa PawaPay iko Sandbox kwa majaribio; malipo halisi yatawashwa baada ya idhini ya Production.';
 }
-$('#pok').onclick=async()=>{try{const d=await api('wallet/topup',{method:'POST',body:{amountTzs:Number($('#payAmount').value),phone:$('#ph').value,ref:$('#pr').value}});$('#payD').close();alert(d.message);refresh();if($('#acct').classList.contains('on'))renderAcct()}catch(e){$('#perr').textContent=e.message}};
+$('#pok').onclick=async()=>{try{$('#pok').disabled=true;$('#pok').textContent='Inatuma ombi…';const d=await api('pawapay/deposits',{method:'POST',body:{amountTzs:Number($('#payAmount').value),phone:$('#ph').value,correspondent:$('#payNetwork').value}});$('#perr').textContent=d.message||'Ombi limetumwa kwa PawaPay.';refresh();if($('#acct').classList.contains('on'))renderAcct()}catch(e){$('#perr').textContent=e.message}finally{$('#pok').disabled=false;$('#pok').textContent='Endelea na PawaPay'}};
 $('#igo').onclick=async()=>{$('#ierr').textContent='';$('#iimg').style.display='none';$('#idl').style.display='none';$('#igo').disabled=true;$('#igo').textContent='Inatengeneza…';
  try{const d=await api('image',{method:'POST',body:{prompt:$('#ip').value}});$('#iimg').src=d.image;$('#iimg').style.display='block';$('#idl').href=d.image;$('#idl').style.display='inline-block';me=d.me;bar()}
  catch(e){$('#ierr').textContent=e.message;if(e.d?.me){me=e.d.me;bar()}}$('#igo').disabled=false;$('#igo').textContent='Tengeneza picha'};
