@@ -12,6 +12,7 @@ import { registerFilmJobRoutes } from './film-jobs.js';
 import { buildAiProviderCatalog } from './ai-provider-registry.js';
 import { registerStudioFalRoutes } from './studio-fal-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
+import { registerPawaPayRoutes } from './pawapay.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
@@ -583,6 +584,7 @@ app.get('/api/admin/liveavatar/check', admin, async (_req, res) => {
   }
 });
 registerBillingRoutes(app, { db, need, admin, plans: PLANS, onPricingChange: (key, value) => { if (key === 'markup_multiplier') MARKUP = Math.max(4, value); if (key === 'usd_tzs' && value > 0) USD_TZS = value; } });
+registerPawaPayRoutes(app, { db, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, creditCashWallet, notify });
 registerStudioFalRoutes(app, { db, need, admin, env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
 app.get('/api/admin/payments', admin, (_req, res) => res.json(db.prepare("select p.*,u.email,u.phone as uphone,u.name from payments p join users u on u.id=p.user_id where status='pending' order by p.id desc").all()));
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
