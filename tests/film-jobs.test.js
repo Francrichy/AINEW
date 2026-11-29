@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateFilmCharge, registerFilmJobRoutes } from '../film-jobs.js';
+import { buildFilmClipPlan } from '../film-worker/film-plan.js';
 
 test('Long Video Creator bills every generated second without rounding to minutes', () => {
   assert.equal(calculateFilmCharge(600, 2), 1200);
@@ -57,7 +58,7 @@ test('film estimate states prepaid token requirement and wallet shortfall before
   const route = routes.find(([method, path]) => method === 'GET' && path === '/api/studio/film/estimate');
   let payload;
   const res = { status() { return this; }, json(value) { payload = value; return this; } };
-  route[1][1]({ query: { durationSeconds: '600' }, user: { id: 7 } }, res);
+  route[2][1]({ query: { durationSeconds: '600' }, user: { id: 7 } }, res);
   assert.equal(payload.requiredTokens, 600);
   assert.equal(payload.tokenDefinition, 'Token 1 = sekunde 1 ya video iliyopangwa');
   assert.equal(payload.estimatedChargeTzs, 3000);
@@ -65,3 +66,35 @@ test('film estimate states prepaid token requirement and wallet shortfall before
   assert.equal(payload.paymentRequiredBeforeGeneration, true);
   assert.equal(payload.enabled, false);
 });
+
+
+test('15-minute film maps to 60 scenes and 120 provider clips without losing seconds', () => {
+  const scenes = Array.from({ length: 60 }, (_, i) => ({
+    prompt: 'Cinematic shot ' + (i + 1),
+    duration: 15,
+    aspectRatio: '16:9'
+  }));
+  const plan = buildFilmClipPlan(scenes);
+  assert.equal(plan.totalSeconds, 900);
+  assert.equal(plan.totalScenes, 60);
+  assert.equal(plan.clips.length, 120);
+  assert.equal(plan.clips.reduce((sum, clip) => sum + clip.seconds, 0), 900);
+  assert.deepEqual(plan.clips.slice(0, 2).map(clip => clip.seconds), [7, 8]);
+  assert.ok(plan.clips.every(clip => clip.seconds >= 4 && clip.seconds <= 12));
+});
+
+test('30-minute ceiling remains 120 scenes and 240 provider clips', () => {
+  const scenes = Array.from({ length: 120 }, (_, i) => ({
+    prompt: 'Scene ' + (i + 1), duration: 15
+  }));
+  const plan = buildFilmClipPlan(scenes);
+  assert.equal(plan.totalSeconds, 1800);
+  assert.equal(plan.clips.length, 240);
+});
+
+test('film clip plan rejects invalid durations, empty prompts and over-limit projects', () => {
+  assert.throws(() => buildFilmClipPlan([{ prompt: 'x', duration: 10 }]), /Scene 1/);
+  assert.throws(() => buildFilmClipPlan([{ prompt: '', duration: 15 }]), /Scene 1/);
+  assert.throws(() => buildFilmClipPlan(Array.from({ length: 121 }, () => ({ prompt: 'x', duration: 15 }))), /1 hadi 120/);
+});
+
