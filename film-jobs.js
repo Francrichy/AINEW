@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 const json = (res, status, body) => res.status(status).json(body);
 const priceForSecond = db => Number(db.prepare("SELECT customer_price FROM admin_pricing WHERE config_key='studio_film_second_tzs'").get()?.customer_price || 0);
@@ -216,18 +218,21 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       const config = workerConfig(env);
       if (!config) return json(res, 503, { error: 'Film Worker haijaunganishwa.' });
       const response = await fetch(config.base + '/jobs/' + encodeURIComponent(job.worker_job_id) + '/file?ownerId=' + encodeURIComponent(String(req.user.id)), {
-        headers: { Authorization: 'Bearer ' + config.token }, signal: AbortSignal.timeout(120000)
+        headers: { Authorization: 'Bearer ' + config.token }, signal: AbortSignal.timeout(30 * 60 * 1000)
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
         return json(res, response.status, { error: body.error || 'Imeshindikana kupakua filamu.' });
       }
-      const bytes = Buffer.from(await response.arrayBuffer());
-      res.set('Content-Type', 'video/mp4');
+      if (!response.body) return json(res, 502, { error: 'Video haikurudishwa na Film Worker.' });
+      res.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
       res.set('Content-Disposition', 'attachment; filename="mlimani-film.mp4"');
-      res.set('Content-Length', String(bytes.length));
-      return res.send(bytes);
+      const contentLength = response.headers.get('content-length');
+      if (contentLength) res.set('Content-Length', contentLength);
+      await pipeline(Readable.fromWeb(response.body), res);
+      return;
     } catch (error) {
+      if (res.headersSent) { res.destroy(error); return; }
       return json(res, error.status || 502, { error: 'Imeshindikana kupakua filamu kwa sasa.' });
     }
   });
