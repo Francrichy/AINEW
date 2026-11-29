@@ -1,96 +1,92 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07070b"><meta name="description" content="Mlimani Labs Studio — create AI videos and talking, moving avatars.">
-<title>Mlimani Labs Studio — Create beyond imagination</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08070f">
+<meta name="description" content="Mlimani Studio — create cinematic AI videos, talking avatars and full-motion characters.">
+<title>Mlimani Studio — Dream it. Create it.</title>
 <style>
-:root{color-scheme:dark;--bg:#07070b;--panel:#101017;--panel2:#151520;--line:#292638;--muted:#a5a1b5;--text:#f7f4ff;--violet:#a78bfa;--pink:#e879f9;--cyan:#67e8f9}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#35205b 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:inherit;text-decoration:none}button,input{font:inherit}.shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
-aside{border-right:1px solid var(--line);padding:26px 18px;background:#090910d9;display:flex;flex-direction:column;gap:26px}
-.brand{font-size:1.08rem;font-weight:900;letter-spacing:.12em}.brand span{color:var(--violet)}
-.brand small{display:block;color:#827c96;font-size:.65rem;letter-spacing:.25em;margin-top:5px}
-.nav-label{font-size:.68rem;letter-spacing:.16em;color:#777187;font-weight:800;margin:0 10px 8px}
-.nav{display:grid;gap:6px}.nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid transparent;border-radius:12px;color:#c6c1d2;font-size:.9rem}
-.nav a:hover,.nav a.active{background:#20182f;border-color:#493267;color:white}.nav .ico{width:22px;text-align:center;font-size:1.05rem}
-.side-note{margin-top:auto;padding:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#171225,#101018);color:#aaa4ba;font-size:.78rem;line-height:1.5}
-main{min-width:0;padding:24px clamp(16px,4vw,54px) 60px}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:34px}.crumb{color:#9b95aa;font-size:.86rem}.top-actions{display:flex;gap:9px;align-items:center}
-.top-actions a{padding:9px 14px;border:1px solid #393246;border-radius:999px;color:#ddd6ea;font-size:.82rem}
-.top-actions .login{background:#eee8ff;color:#171020;border-color:#eee8ff;font-weight:800}
-.hero{text-align:center;max-width:1000px;margin:0 auto}.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #49336a;background:#21162f;border-radius:99px;padding:7px 12px;color:#d7b9ff;font-size:.72rem;letter-spacing:.13em;font-weight:800}
-h1{font-size:clamp(2.25rem,5vw,4.6rem);letter-spacing:-.065em;line-height:1.02;margin:20px 0 12px;font-weight:850}
-h1 em{font-style:normal;background:linear-gradient(90deg,#c4a7ff,#ef9bfa,#8be8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{max-width:640px;margin:0 auto;color:#aaa5b8;font-size:1rem;line-height:1.65}
-.showcase{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:12px;max-width:1120px;margin:32px auto 8px;text-align:left;align-items:stretch}
-.showcase-card{position:relative;isolation:isolate;overflow:hidden;min-height:245px;border:1px solid #51416b;border-radius:18px;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:7px;background:#171321;box-shadow:0 18px 45px #0008;transition:transform .25s,border-color .25s}
-.showcase-card.featured{min-height:340px}
-.showcase-card .scene-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;animation:sceneDrift 18s ease-in-out infinite alternate;transform-origin:center}
-@keyframes sceneDrift{from{transform:scale(1.02) translate3d(-.5%,0,0)}to{transform:scale(1.12) translate3d(1%,-1%,0)}}
-.showcase-card:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,#08070df2 0%,#08070d20 55%,#08070d08 100%)}
-.showcase-card:hover{transform:translateY(-4px);border-color:#c4a7ff}
-.scene-copy{position:relative;z-index:2;padding:18px;display:flex;flex-direction:column;gap:7px;pointer-events:none}
-.scene-tag{font-size:.64rem;letter-spacing:.15em;font-weight:900;color:#e6d8ff}
-.scene-title{font-size:clamp(1.1rem,2vw,1.55rem);line-height:1.12;font-weight:850;letter-spacing:-.03em}
-.scene-meta{font-size:.74rem;color:#d2c9df}
-.play-mark{position:absolute;z-index:3;top:16px;right:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#090811aa;border:1px solid #ffffff80;color:white;font-size:1.1rem;backdrop-filter:blur(8px)}
-.showcase-footnote{color:#8f89a1;font-size:.72rem;margin:12px auto 0;max-width:900px;text-align:center}
-.video-credit{color:#bba1ed;text-decoration:underline;text-underline-offset:3px}
-@media(max-width:950px){.showcase{grid-template-columns:1fr 1fr}.showcase-card.featured{grid-column:1/-1;min-height:300px}}
-@media(max-width:680px){.showcase{grid-template-columns:1fr 1fr;gap:9px;margin:22px auto 8px}.showcase-card{min-height:170px;border-radius:14px}.showcase-card.featured{grid-column:1/-1;min-height:220px}.scene-copy{padding:12px}.scene-title{font-size:1.02rem}.scene-meta{font-size:.67rem}.scene-tag{font-size:.56rem}.showcase-footnote{font-size:.66rem;padding:0 8px}}
-.prompt-card{max-width:850px;margin:22px auto 0;padding:9px;border:1px solid #55416e;border-radius:20px;background:linear-gradient(145deg,#171321,#101018);box-shadow:0 18px 70px #0008,0 0 35px #a78bfa12}
-.prompt-inner{display:flex;align-items:center;gap:12px;background:#0c0b12;border-radius:14px;padding:8px 10px 8px 16px}
-.prompt-inner .spark{font-size:1.3rem;color:#c4a7ff}.prompt-inner input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:white;padding:12px 0;font-size:.96rem}
-.prompt-inner input::placeholder{color:#797386}
-.create{border:0;border-radius:11px;padding:12px 18px;background:linear-gradient(100deg,#b99aff,#e9a0f4);color:#1a1025;font-weight:900;cursor:pointer;white-space:nowrap}
-.prompt-hint{display:flex;justify-content:space-between;gap:10px;padding:10px 12px 2px;color:#817b91;font-size:.72rem}
-.section-head{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:54px 0 16px}.section-head h2{font-size:1.15rem;margin:0}.section-head p{margin:5px 0 0;color:#8f899e;font-size:.82rem}
-.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.tool{padding:17px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#15141d,#0e0e14);transition:.18s;min-width:0}
-.tool:hover{transform:translateY(-3px);border-color:#70558d;background:#1b1725}.tool .symbol{font-size:1.45rem}.tool strong{display:block;margin:11px 0 5px;font-size:.9rem}.tool p{color:#928ca0;font-size:.77rem;line-height:1.5;margin:0}
-.footer{margin-top:46px;border-top:1px solid var(--line);padding-top:18px;color:#777184;font-size:.76rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media(max-width:950px){.shell{grid-template-columns:205px minmax(0,1fr)}.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:680px){.shell{display:block}aside{display:none}main{padding:15px 13px 35px}.topbar{margin-bottom:25px}.crumb{font-size:.75rem}.top-actions a{font-size:.74rem;padding:8px 10px}h1{font-size:2.55rem;margin:18px 0 10px}.sub{font-size:.9rem;padding:0 7px}.prompt-card{padding:7px;border-radius:16px}.prompt-inner{gap:7px;padding:7px 7px 7px 11px}.prompt-inner input{font-size:.82rem}.create{padding:11px 12px;font-size:.8rem}.prompt-hint{font-size:.65rem}.section-head{margin:38px 0 13px}.tools{gap:9px}.tool{padding:13px;border-radius:13px}.tool strong{font-size:.82rem}.tool p{font-size:.72rem}.footer{margin-top:32px}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-</style></head><body>
-<div class="shell">
-<aside>
-<a class="brand" href="/">MLIMANI <span>LABS</span><small>STUDIO</small></a>
-<div><p class="nav-label">CREATE</p><nav class="nav">
-<a class="active" href="/"><span class="ico">⌂</span> Studio Home</a>
-<a href="/fal-studio.html"><span class="ico">✦</span> Create Video</a>
-</nav></div>
-<div><p class="nav-label">YOUR WORKSPACE</p><nav class="nav">
-<a href="/production-studio.html"><span class="ico">▤</span> My Projects</a>
-<a href="/guide.html"><span class="ico">ⓘ</span> Guides & Help</a>
-</nav></div>
-</aside>
+:root{color-scheme:dark;--bg:#08070f;--panel:#11101a;--panel2:#191526;--line:#30283f;--muted:#aaa4b8;--text:#fbf9ff;--violet:#a78bfa;--pink:#ec8df6;--cyan:#7ce8f3}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 76% 0%,#342052 0,transparent 38%),radial-gradient(ellipse at 10% 45%,#17102a 0,transparent 36%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}button,input{font:inherit}.page{max-width:1440px;margin:auto;padding:0 34px}
+header{height:78px;display:flex;align-items:center;justify-content:space-between;gap:22px;border-bottom:1px solid #ffffff12}
+.brand{display:flex;align-items:center;gap:11px;font-weight:950;letter-spacing:.13em;font-size:1rem}.brand-mark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#9b6cff,#e28ef4);color:#160d22;font-size:1.25rem;box-shadow:0 7px 25px #9b6cff55}.brand small{display:block;color:#a79bbd;font-size:.61rem;letter-spacing:.28em;margin-top:3px}
+nav{display:flex;align-items:center;gap:27px;color:#d2cadd;font-size:.88rem}nav a:hover{color:#fff}
+.actions{display:flex;align-items:center;gap:10px}.action{display:inline-flex;align-items:center;justify-content:center;padding:11px 17px;border-radius:12px;border:1px solid #4a3d5e;color:#eee8f8;font-weight:750;font-size:.84rem}.action.primary{background:linear-gradient(105deg,#a78bfa,#e879f9);color:#170e21;border:0;box-shadow:0 8px 26px #a78bfa35}
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:42px;padding:64px 0 34px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;border:1px solid #60477f;background:#241934;color:#dfc8ff;font-size:.7rem;letter-spacing:.13em;font-weight:850}
+h1{font-size:clamp(2.8rem,5.4vw,5.4rem);line-height:.99;letter-spacing:-.07em;margin:23px 0 18px;font-weight:900}h1 em{font-style:normal;background:linear-gradient(100deg,#c3a6ff,#ef9bf5 58%,#82e6f3);background-clip:text;-webkit-background-clip:text;color:transparent}
+.lead{font-size:1.08rem;line-height:1.7;color:#b9b2c6;max-width:590px;margin:0}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin:27px 0 22px}.hero-actions .action{padding:14px 19px}.trust{display:flex;gap:18px;flex-wrap:wrap;color:#aaa2b7;font-size:.77rem}.trust span{display:flex;align-items:center;gap:7px}
+.showreel{position:relative;min-height:440px;border:1px solid #74599a;border-radius:26px;overflow:hidden;background:#141020;box-shadow:0 30px 90px #0009,0 0 65px #9c67ff20;isolation:isolate}
+.showreel-art{position:absolute;inset:0;width:100%;height:100%;z-index:-2;background:radial-gradient(ellipse at 65% 35%,#f5b67b 0,#9a5e83 15%,transparent 38%),linear-gradient(135deg,#15152c 0%,#3b235e 42%,#d1788e 72%,#f4bd82 100%)}
+.showreel-art:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#090710 0%,transparent 60%),repeating-linear-gradient(115deg,transparent 0 55px,#ffffff08 56px 57px)}
+.orbit{position:absolute;width:62%;aspect-ratio:1;border:1px solid #ffffff25;border-radius:50%;right:7%;top:4%;box-shadow:0 0 70px #c89bff28;animation:orbit 35s linear infinite}
+.orbit:before,.orbit:after{content:"";position:absolute;border:1px solid #ffffff18;border-radius:50%;inset:12%}.orbit:after{inset:25%}
+.scene-silhouette{position:absolute;right:19%;bottom:-2%;width:38%;height:66%;border-radius:48% 48% 8% 8%;background:linear-gradient(130deg,#151020,#090810 65%);clip-path:polygon(37% 0,64% 0,73% 16%,100% 100%,0 100%,24% 20%);filter:drop-shadow(0 0 35px #160e2d)}
+.scene-silhouette:before{content:"";position:absolute;width:31%;height:23%;left:36%;top:-15%;border-radius:50%;background:linear-gradient(130deg,#b77d68,#543b50)}
+.scene-silhouette:after{content:"";position:absolute;left:30%;top:-18%;width:44%;height:23%;border-radius:50% 50% 15% 15%;background:#17101e}
+.showreel:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#08070f66,transparent 65%),linear-gradient(0deg,#08070f 0%,transparent 40%)}
+.reel-top{position:absolute;z-index:2;top:18px;left:18px;right:18px;display:flex;justify-content:space-between;gap:10px}.reel-tag{border:1px solid #ffffff35;background:#09081188;backdrop-filter:blur(12px);padding:8px 11px;border-radius:99px;font-size:.68rem;letter-spacing:.1em;color:#f1e8ff}.reel-play{position:absolute;z-index:2;left:50%;top:44%;transform:translate(-50%,-50%);width:70px;height:70px;border-radius:50%;display:grid;place-items:center;border:1px solid #ffffffb0;background:#120d20a8;color:white;font-size:1.4rem;box-shadow:0 0 0 12px #ffffff12}
+.reel-caption{position:absolute;z-index:2;left:25px;right:25px;bottom:24px}.reel-caption strong{display:block;font-size:1.55rem;letter-spacing:-.04em}.reel-caption span{color:#c8bfd5;font-size:.8rem}
+.showreel-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:transparent}
+.showreel-video:not([src]){display:none}
+.section{padding:48px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}.section-head h2{font-size:1.55rem;letter-spacing:-.04em;margin:0}.section-head p{color:var(--muted);margin:7px 0 0;font-size:.88rem}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.mode{display:flex;gap:15px;align-items:flex-start;padding:21px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#171422,#100f17);transition:.2s}.mode:hover{transform:translateY(-4px);border-color:#8869b4}.mode-icon{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;background:#302044;color:#e5caff;font-size:1.35rem}.mode strong{display:block;margin:2px 0 6px}.mode p{margin:0;color:#a69fb3;font-size:.78rem;line-height:1.55}
+.prompt-card{margin:18px 0 0;padding:9px;border:1px solid #5c4775;border-radius:18px;background:#15111f;display:flex;gap:10px;box-shadow:0 12px 40px #0005}.prompt-card input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:white;padding:12px 14px}.prompt-card button{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(100deg,#b99aff,#e9a0f4);color:#1a1025;font-weight:900;cursor:pointer}
+.benefits{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.benefit{padding:19px;border-radius:16px;border:1px solid var(--line);background:#11101a}.benefit b{display:block;margin-bottom:7px}.benefit p{margin:0;color:#a39caf;font-size:.8rem;line-height:1.55}
+footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-size:.78rem;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media(max-width:900px){.page{padding:0 22px}.hero{grid-template-columns:1fr;gap:28px;padding-top:42px}.hero-copy{max-width:760px}.showreel{min-height:390px}.modes,.benefits{grid-template-columns:1fr 1fr}nav{gap:15px}}
+@media(max-width:620px){.page{padding:0 15px}header{height:66px}.brand{font-size:.85rem}.brand-mark{width:34px;height:34px}.brand small{font-size:.55rem}nav{display:none}.actions{gap:6px}.action{font-size:.73rem;padding:9px 11px}.actions .help-link{display:none}.hero{padding:35px 0 20px;gap:22px}h1{font-size:clamp(2.55rem,12vw,3.7rem);margin:18px 0 13px}.lead{font-size:.94rem}.hero-actions{margin:20px 0 16px}.hero-actions .action{flex:1}.trust{gap:10px;font-size:.68rem}.showreel{min-height:270px;border-radius:19px}.reel-caption{left:16px;right:16px;bottom:17px}.reel-caption strong{font-size:1.15rem}.reel-play{width:55px;height:55px}.section{padding:34px 0}.section-head h2{font-size:1.3rem}.modes,.benefits{grid-template-columns:1fr}.mode{padding:16px}.prompt-card{display:grid;grid-template-columns:1fr}.prompt-card input{padding:12px 10px}.prompt-card button{width:100%}footer{font-size:.7rem}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+<a class="brand" href="/"><span class="brand-mark">▶</span><span>MLIMANI <small>STUDIO</small></span></a>
+<nav aria-label="Main navigation"><a href="/">Home</a><a href="/fal-studio.html">Create Video</a><a href="/production-studio.html#projects">My Projects</a><a href="/guide.html">Guide & Help</a></nav>
+<div class="actions"><a class="action help-link" href="/guide.html">Help</a><a class="action" href="/login">Log in</a><a class="action primary" href="/register">Start Creating</a></div>
+</header>
 <main>
-<div class="topbar"><div class="crumb">MLIMANI LABS <span style="color:#665b78">/</span> STUDIO</div><div class="top-actions"><a href="/guide.html">Help</a><a href="/login">Login</a><a class="login" href="/register">Create Account</a></div></div>
 <section class="hero">
-<div class="eyebrow">✦ YOUR AI CREATIVE WORKSPACE</div>
-<h1>Bring your ideas<br>to <em>life.</em></h1>
-<p class="sub">Create cinematic videos, bring photos to life, and make your own AI presenters. Everything you need to create — in one studio.</p>
-<div class="showcase ai-showcase" aria-label="AI cinematic scene concepts">
-<a class="showcase-card featured" href="/fal-studio.html?task=video" aria-label="Create an AI cinematic video">
-<svg class="scene-art" viewBox="0 0 900 520" role="img" aria-label="Fictional AI cinematic scene, hero character in a futuristic city"><defs><linearGradient id="skyA" x2="0" y2="1"><stop stop-color="#34205f"/><stop offset=".55" stop-color="#e36c91"/><stop offset="1" stop-color="#f5b56c"/></linearGradient></defs><rect width="900" height="520" fill="url(#skyA)"/><circle cx="690" cy="135" r="76" fill="#ffd6a1" opacity=".8"/><path d="M0 330 110 205 190 285 300 160 420 310 540 180 680 320 790 200 900 300V520H0Z" fill="#36284f"/><g fill="#171321"><path d="M40 340h90v180H40zM150 300h78v220h-78zM255 350h110v170H255zM390 315h80v205h-80zM500 355h110v165H500zM650 300h90v220h-90zM770 345h95v175h-95z"/></g><path d="M430 520c10-95 12-150 52-188 18-18 45-18 62 0 38 40 39 99 48 188z" fill="#171321"/><circle cx="512" cy="285" r="31" fill="#8c5c56"/><path d="M480 281c4-40 58-52 74-4l-11-16-49 7z" fill="#171321"/><path d="M477 330 435 430l-26 90h48l44-102 37 102h49l-31-112-26-78z" fill="#29203d"/></svg>
-<span class="play-mark">✦</span><span class="scene-copy"><span class="scene-tag">AI CINEMATIC CONCEPT</span><span class="scene-title">Create entire worlds from one idea.</span><span class="scene-meta">AI characters · Camera movement · Film-like scenes</span></span></a>
-<div class="showcase-card"><svg class="scene-art" viewBox="0 0 520 360" role="img" aria-label="AI fantasy forest scene"><defs><linearGradient id="forestB" x2="0" y2="1"><stop stop-color="#152f40"/><stop offset="1" stop-color="#d08b62"/></linearGradient></defs><rect width="520" height="360" fill="url(#forestB)"/><circle cx="365" cy="100" r="55" fill="#ffdb9e" opacity=".65"/><path d="M0 270 90 80 160 270 245 35 330 270 430 65 520 270v90H0Z" fill="#10242b"/><path d="M0 300q100-70 200 0t320 0v60H0Z" fill="#07151d"/><circle cx="278" cy="206" r="19" fill="#d9a17d"/><path d="M225 360q15-90 55-130 45 40 55 130" fill="#b47c64"/></svg><span class="scene-copy"><span class="scene-tag">AI WORLD BUILDING</span><span class="scene-title">Design impossible worlds.</span><span class="scene-meta">Fantasy · Nature · Atmosphere</span></span></div>
-<div class="showcase-card"><svg class="scene-art" viewBox="0 0 520 360" role="img" aria-label="AI fashion commercial concept"><defs><linearGradient id="studioC" x2="1" y2="1"><stop stop-color="#301b49"/><stop offset=".5" stop-color="#9c477c"/><stop offset="1" stop-color="#f0a36b"/></linearGradient></defs><rect width="520" height="360" fill="url(#studioC)"/><circle cx="400" cy="80" r="105" fill="#ffd1ae" opacity=".25"/><path d="M0 280 120 210 220 260 330 180 520 270v90H0Z" fill="#1b142a"/><path d="M205 360q0-100 50-145 45-35 90 0 48 50 50 145" fill="#171321"/><circle cx="300" cy="160" r="36" fill="#a96f5d"/><path d="M263 158q4-70 76-40l17 37-16-12-66 8z" fill="#1b142a"/></svg><span class="scene-copy"><span class="scene-tag">AI BRAND FILM</span><span class="scene-title">Turn products into stories.</span><span class="scene-meta">AI presenters · Product scenes · Ads</span></span></div>
+<div class="hero-copy">
+<div class="eyebrow">✦ THE AI VIDEO CREATION STUDIO</div>
+<h1>Dream it.<br>Create it.<br><em>See it move.</em></h1>
+<p class="lead">Turn a simple idea into cinematic AI videos, expressive characters and stories in motion. Create, direct and bring your imagination to life.</p>
+<div class="hero-actions"><a class="action primary" href="/fal-studio.html">Start Creating Free ↗</a><a class="action" href="#showcase">Explore the Studio ↓</a></div>
+<div class="trust"><span>✦ Text to Video</span><span>◉ Image to Motion</span><span>▶ Cinematic Creation</span></div>
 </div>
-<p class="showcase-footnote">Hizi ni AI-style scene concepts zinazoonyesha aina ya matokeo tunayolenga — si footage ya kamera wala video za provider. Video halisi itatengenezwa na AI generation ndani ya Mlimani.</p>
-<form class="prompt-card" id="promptForm">
-<div class="prompt-inner"><span class="spark">✦</span><input id="idea" type="search" autocomplete="off" placeholder="Describe the video you want to create..." aria-label="Describe your creative idea"><button class="create" type="submit">Create video ↗</button></div>
-<div class="prompt-hint"><span>✦ Start with an idea, a product or a story</span><span>AI-powered creative tools</span></div>
-</form>
+<div class="showreel" id="showcase" aria-label="Mlimani Studio video showcase">
+<div class="showreel-art"><div class="orbit"></div><div class="scene-silhouette"></div></div>
+<div class="reel-top"><span class="reel-tag">MLIMANI AI SHOWCASE</span><span class="reel-tag">VIDEO PREVIEW</span></div>
+<div class="reel-play" aria-hidden="true">▶</div>
+<div class="reel-caption"><strong>Your imagination, in motion.</strong><span>AI-generated showreel will appear here</span></div>
+</div>
 </section>
-<section><div class="section-head"><div><h2>Explore creative tools</h2><p>Choose a studio to start creating.</p></div></div>
-<div class="tools">
-<a class="tool" href="/fal-studio.html"><span class="symbol">✦</span><strong>Create Video</strong><p>Chagua AI Video, Talking Avatar au Full Motion ndani ya studio moja.</p></a>
-<a class="tool" href="/production-studio.html#projects"><span class="symbol">▤</span><strong>My Projects</strong><p>Angalia, endelea kuhariri na pakua kazi zako.</p></a>
-</div></section>
-<footer class="footer"><span>© Mlimani Labs Studio</span><span>Imagine it. Create it. Bring it to life.</span></footer>
-</main></div>
+<section class="section">
+<div class="section-head"><div><h2>Choose how to create</h2><p>Three creative paths. One studio.</p></div></div>
+<div class="modes">
+<a class="mode" href="/fal-studio.html?task=video"><span class="mode-icon">🎬</span><span><strong>AI Video</strong><p>Turn text and images into cinematic scenes.</p></span></a>
+<a class="mode" href="/fal-studio.html?task=avatar_video"><span class="mode-icon">🎙</span><span><strong>Talking Avatar</strong><p>Bring a character to life with your script and voice.</p></span></a>
+<a class="mode" href="/fal-studio.html?task=motion"><span class="mode-icon">✧</span><span><strong>Full Motion Avatar</strong><p>Create expressive characters with full-body movement.</p></span></a>
+</div>
+<form class="prompt-card" id="promptForm"><input id="idea" type="search" autocomplete="off" placeholder="Describe the video you want to create…" aria-label="Describe your video idea"><button type="submit">Create Video ↗</button></form>
+</section>
+<section class="section">
+<div class="section-head"><div><h2>Made for creators and businesses</h2><p>From first idea to finished video.</p></div></div>
+<div class="benefits">
+<article class="benefit"><b>🎥 Cinematic storytelling</b><p>Build scenes, set the mood and guide the camera with natural-language prompts.</p></article>
+<article class="benefit"><b>🧑🏽‍🎤 Characters with presence</b><p>Create talking presenters and animated characters for your stories and campaigns.</p></article>
+<article class="benefit"><b>🎞️ Longer productions</b><p>Plan multi-scene projects and continue building your film in the Mlimani workspace.</p></article>
+</div>
+</section>
+</main>
+<footer><span>© Mlimani Studio</span><span>Dream it. Create it. Bring it to life.</span><span><a href="/guide.html">Help</a> · <a href="/production-studio.html#projects">My Projects</a></span></footer>
+</div>
 <script>
-document.getElementById('promptForm').addEventListener('submit',e=>{e.preventDefault();const idea=document.getElementById('idea').value.trim();const target='/fal-studio.html?task=video'+(idea?'&prompt='+encodeURIComponent(idea):'');location.href=target;});
-</script></body></html>
+document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/fal-studio.html?task=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});
+</script>
+</body>
+</html>
