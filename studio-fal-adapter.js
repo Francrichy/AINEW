@@ -141,10 +141,10 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
       res.json({ok:true,task,model,sourceUnit:unit,sourceUnitPrice:Number(item.unit_price),currency:'USD',exchangeRate:fx,billingUnit:t[4],unitFactor:factor,providerCostTzs:providerCost,customerPriceTzs:customerPrice,markup:4,priceKey,updatedAt:stamp});
     }catch(e){res.status(e.status||502).json({error:'Imeshindikana kupata bei ya fal.ai: '+e.message.slice(0,350)});}
   });
-  app.get('/api/admin/fal/status',admin,(_q,res)=>res.json({keyConfigured:!!key(),tasks:Object.entries(TASKS).map(([id,t])=>{const c=config(id);return {id,label:t[3],modelVariable:t[0],modelConfigured:!!c.model,templateVariable:t[1],templateConfigured:!!c.template,priceKey:t[2],priceConfigured:price(t[2])>0,ready:!!(key()&&c.model&&c.template&&price(t[2])>0)}})}));
+  app.get('/api/admin/fal/status',admin,(_q,res)=>res.json({keyConfigured:!!key(),tasks:Object.entries(TASKS).map(([id,t])=>{const c=config(id),priceReady=id==='video'||price(t[2])>0;return {id,label:t[3],modelVariable:t[0],modelConfigured:!!c.model,templateVariable:t[1],templateConfigured:!!c.template,priceKey:t[2],priceConfigured:priceReady,ready:!!(key()&&c.model&&c.template&&priceReady)}})}));
   app.get('/api/studio/fal/:task/estimate',need,(req,res)=>{
     const taskId=req.params.task,t=TASKS[taskId];if(!t)return res.status(404).json({error:'Task haijulikani.'});
-    const cfg=config(taskId),secs=Math.max(1,Math.min(15,Math.round(+req.query.durationSeconds||5))),characters=Math.max(1,Math.min(12000,Math.round(+req.query.characters||1000)));
+    const cfg=config(taskId),secs=Math.max(1,Math.min(taskId==='video'?15:600,Math.round(+req.query.durationSeconds||5))),characters=Math.max(1,Math.min(12000,Math.round(+req.query.characters||1000)));
     const quality=String(req.query.quality||'standard'),isVideo=taskId==='video';
     const rate=isVideo?videoRate(quality):price(t[2]);
     const units=t[4]==='per_1000_chars'?Math.ceil(characters/1000):t[4]==='per_minute'?Math.ceil(secs/60):t[4]==='per_second'?secs:1;
