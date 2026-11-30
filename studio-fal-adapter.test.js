@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { makeInput, normalizeSupplierPrice, modelPath } from './studio-fal-adapter.js';
 
@@ -47,4 +49,12 @@ test('H3 Max Lip Sync per-second supplier price converts correctly', () => {
 test('modelPath accepts fal.ai endpoint IDs and rejects invalid IDs', () => {
   assert.equal(modelPath('minimax/h3-max/lip-sync/image-to-video'), 'minimax/h3-max/lip-sync/image-to-video');
   assert.throws(() => modelPath('https://example.com/model'));
+});
+
+
+test('Mlimani Video Studio inline browser JavaScript parses', () => {
+  const html = readFileSync(new URL('./public/fal-studio.html', import.meta.url), 'utf8');
+  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]);
+  assert.ok(scripts.length > 0, 'Studio page should include its application script');
+  for (const script of scripts) new vm.Script(script);
 });
