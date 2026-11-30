@@ -36,6 +36,14 @@ test('PostgreSQL migration applies the AINEW schema without creating Fleet stora
       assert.ok(actualTables.has(table), 'missing AINEW table: ' + table);
     }
     assert.equal(actualTables.has('app_kv'), false, 'MlimaniFleet app_kv must not be created in AINEW database');
+
+    const paymentRefIndex = await pool.query(
+      "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = $1",
+      ['payments_ref_unique'],
+    );
+    assert.equal(paymentRefIndex.rowCount, 1, 'PawaPay payment reference must be unique');
+    assert.match(paymentRefIndex.rows[0].indexdef, /UNIQUE INDEX.*\(ref\).*WHERE \(ref IS NOT NULL\)/i);
+
   } finally {
     await pool.end();
   }
