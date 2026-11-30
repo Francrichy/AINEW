@@ -101,13 +101,13 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
   }
   async function createAndSubmit(req, res, { provider, type, prompt, seconds, charge, submit, responseProvider = provider }) {
     const id = randomUUID();
-    let providerAccepted = false;
+    let providerAccepted = false, providerId = null;
     try {
       await reserveJob({ id, userId: req.user.id, provider, type, prompt, seconds, charge });
       const created = await submit();
       providerAccepted = true;
       const data = created.data?.video || created.data || created;
-      const providerId = data.id || data.task_id || data.generation_id || data.video_id;
+      providerId = data.id || data.task_id || data.generation_id || data.video_id;
       if (!providerId) throw new Error(provider + ' hakurudisha Job ID baada ya kupokea ombi.');
       await db.query("UPDATE studio_async_jobs SET provider_job_id=$1,status='processing',updated_at=$2 WHERE id=$3", [String(providerId), now(), id]);
       return res.status(202).json({ jobId: id, provider: responseProvider, status: 'processing', durationSeconds: seconds, chargedTzs: charge });
@@ -116,7 +116,7 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
         // Do not refund automatically after a provider accepted a generation request:
         // the remote job may still run and incur provider charges.
         try {
-          await db.query("UPDATE studio_async_jobs SET billing_status='capture_review',status='processing',error=$1,updated_at=$2 WHERE id=$3 AND billing_status='reserved'", [String(error.message).slice(0, 500), now(), id]);
+          await db.query("UPDATE studio_async_jobs SET provider_job_id=COALESCE($1,provider_job_id),billing_status='capture_review',status='processing',error=$2,updated_at=$3 WHERE id=$4 AND billing_status='reserved'", [providerId ? String(providerId) : null, String(error.message).slice(0, 500), now(), id]);
         } catch (reviewError) {
           console.error('Studio provider accepted but PostgreSQL update failed:', id, reviewError.message);
         }
@@ -235,7 +235,8 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
       }
       if (normalized.status === 'completed') {
         await db.query("UPDATE studio_async_jobs SET status='completed',billing_status=CASE WHEN billing_status='reserved' THEN 'captured' ELSE billing_status END,output_url=$1,updated_at=$2 WHERE id=$3", [normalized.outputUrl, now(), job.id]);
-        return res.json({ jobId: job.id, provider: job.provider, jobType: job.job_type, status: 'completed', outputUrl: normalized.outputUrl, billingStatus: job.billing_status, chargedTzs: amount(job.charge_tzs) });
+        const completed = await db.query('SELECT billing_status FROM studio_async_jobs WHERE id=$1 AND user_id=$2', [job.id, req.user.id]);
+        return res.json({ jobId: job.id, provider: job.provider, jobType: job.job_type, status: 'completed', outputUrl: normalized.outputUrl, billingStatus: completed.rows[0]?.billing_status || 'captured', chargedTzs: amount(job.charge_tzs) });
       }
       await db.query("UPDATE studio_async_jobs SET status='processing',updated_at=$1 WHERE id=$2", [now(), job.id]);
       return res.json({ jobId: job.id, provider: job.provider, status: 'processing', billingStatus: job.billing_status, chargedTzs: amount(job.charge_tzs) });
