@@ -56,9 +56,12 @@ export function createPostgresComposio({
     if (!user || !pluginTestAllowed(user)) throw new Error('Plugins zipo kwenye majaribio ya ndani ya Mlimani Labs kwa sasa.');
     const cfg = configFor(tool.plugin);
     if (!cfg || !allowed(user.plan, cfg)) throw new Error('Plugin hii haiwezi kutumika kwenye mpango wako.');
-    const connection = await db.query('SELECT secret FROM connections WHERE user_id=$1 AND provider=$2', [userId, 'cx:' + cfg.id]);
+    const connection = await db.query('SELECT secret,meta FROM connections WHERE user_id=$1 AND provider=$2', [userId, 'cx:' + cfg.id]);
     const row = connection.rows[0];
     if (!row) throw new Error('Muunganisho haupo.');
+    let connectionMeta = {};
+    try { connectionMeta = JSON.parse(row.meta || '{}'); } catch {}
+    if (connectionMeta.status !== 'active') throw new Error('Muunganisho wa Composio bado haujathibitishwa.');
     const month = monthKey(now), isFree = user.plan === 'free';
     if (isFree) await reserveFreeCall(userId, month);
     try {
