@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { consumeWalletCreditsInTransaction } from './db/billing-postgres.js';
 
 const json = (res, status, body) => res.status(status).json(body);
 const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
@@ -37,7 +38,6 @@ async function priceForSecond(db) {
 
 export function registerPostgresFilmJobRoutes(app, { db, need, env, wallet }) {
   const cashWalletBalance = wallet.cashWalletBalance;
-  const consumeWalletCredits = wallet.consumeWalletCredits;
   const creditCashWallet = wallet.creditCashWallet;
 
   app.get('/api/studio/film/estimate', need, async (req, res) => {
@@ -86,13 +86,15 @@ export function registerPostgresFilmJobRoutes(app, { db, need, env, wallet }) {
 
     const id = randomUUID(), now = Date.now();
     try {
-      await db.query(
-        `INSERT INTO studio_film_jobs(id,user_id,title,total_duration_seconds,scene_count,charge_tzs,billing_status,status,created_at,updated_at)
-         VALUES($1,$2,$3,$4,$5,$6,'pending','submitting',$7,$8)`,
-        [id, req.user.id, title, totalSeconds, normalized.length, chargeTzs, now, now],
-      );
-      await consumeWalletCredits(req.user.id, 'cash', chargeTzs, 'Mlimani Studio Film reservation ' + id);
-      await db.query("UPDATE studio_film_jobs SET billing_status='charged',updated_at=$1 WHERE id=$2", [Date.now(), id]);
+      await db.transaction(async tx => {
+        await tx.query(
+          `INSERT INTO studio_film_jobs(id,user_id,title,total_duration_seconds,scene_count,charge_tzs,billing_status,status,created_at,updated_at)
+           VALUES($1,$2,$3,$4,$5,$6,'pending','submitting',$7,$8)`,
+          [id, req.user.id, title, totalSeconds, normalized.length, chargeTzs, now, now],
+        );
+        await consumeWalletCreditsInTransaction(tx, req.user.id, 'cash', chargeTzs, 'Mlimani Studio Film reservation ' + id);
+        await tx.query("UPDATE studio_film_jobs SET billing_status='charged',updated_at=$1 WHERE id=$2", [Date.now(), id]);
+      });
       const created = await workerFetch(config, '/jobs', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ownerId: String(req.user.id), externalJobId: id, title, language, scenes: normalized }),
