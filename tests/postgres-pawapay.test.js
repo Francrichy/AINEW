@@ -69,3 +69,26 @@ test('PostgreSQL PawaPay routes expose configuration and webhook paths', () => {
   assert.ok(router.stack.some(layer => layer.route?.path === '/deposits'));
   assert.equal(app.webhooks[0][0], '/api/webhooks/pawapay/deposits');
 });
+
+test('PostgreSQL PawaPay callback rejects a deposit amount mismatch before applying credits',async()=>{
+ const app={mounted:[],webhooks:[],use(...args){this.mounted.push(args);},post(...args){this.webhooks.push(args);}};
+ const payment={id:21,user_id:8,plan:'wallet_topup',amount_tzs:5000,ref:'123e4567-e89b-12d3-a456-426614174000',status:'pending'};
+ let transactions=0;
+ const db={query:async sql=>/SELECT \* FROM payments WHERE ref/.test(sql)?{rows:[payment]}:{rows:[]},transaction:async fn=>{transactions++;return fn({query:async()=>({rows:[]})});}};
+ registerPostgresPawaPayRoutes(app,{db,need:(_req,_res,next)=>next(),env:{PAWAPAY_ENV:'sandbox',PAWAPAY_API_TOKEN:'test-token'},fetchImpl:async()=>({ok:true,json:async()=>({data:{depositId:payment.ref,status:'COMPLETED',country:'TZA',currency:'TZS',depositAmount:'5001'}})})});
+ const router=app.mounted[0][1],layer=router.stack.find(x=>x.route?.path==='/webhooks/pawapay/deposits'),handler=layer.route.stack[0].handle,res=response();
+ await handler({body:{depositId:payment.ref}},res);
+ assert.equal(res.statusCode,409);
+ assert.equal(transactions,0);
+});
+
+test('PawaPay Live stays blocked unless every explicit readiness gate is enabled',async()=>{
+ const app={mounted:[],webhooks:[],use(...args){this.mounted.push(args);},post(...args){this.webhooks.push(args);}};
+ let called=false;
+ const db={query:async()=>({rows:[]}),transaction:async fn=>fn({query:async()=>({rows:[]})})};
+ registerPostgresPawaPayRoutes(app,{db,need:(_req,_res,next)=>next(),env:{PAWAPAY_ENV:'live',PAWAPAY_API_TOKEN:'test-token',PAWAPAY_TZA_CORRESPONDENTS:'MPESA',PAWAPAY_LIVE_ENABLED:'false',AINEW_POSTGRES_RUNTIME_READY:'false'},fetchImpl:async()=>{called=true;throw new Error('must not call provider');}});
+ const router=app.mounted[0][1],layer=router.stack.find(x=>x.route?.path==='/deposits'),handler=layer.route.stack.at(-1).handle,res=response();
+ await handler({user:{id:9},body:{amountTzs:5000,phone:'0712345678',correspondent:'MPESA'}},res);
+ assert.equal(res.statusCode,403);
+ assert.equal(called,false);
+});
