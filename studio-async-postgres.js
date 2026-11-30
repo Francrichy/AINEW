@@ -213,7 +213,7 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
       if (req.body?.consentConfirmed !== true) return res.status(400).json({ error: 'Thibitisha kuwa una ruhusa ya kutumia picha hii na mtu aliye kwenye picha ameridhia.' });
       try { if (new URL(imageUrl).protocol !== 'https:') throw new Error('bad protocol'); } catch { return res.status(400).json({ error: 'Picha lazima iwe na kiungo salama cha HTTPS.' }); }
     }
-    const seconds = voiceSeconds(script), charge = seconds * await price('studio_avatar_video_second_tzs');
+    const seconds = estimateHeyGenDurationSeconds(script), charge = seconds * await price('studio_avatar_video_second_tzs');
     if (Number(req.body?.expectedChargeTzs) !== charge || charge <= 0) return res.status(409).json({ error: 'Bei haijaidhinishwa au imebadilika. Kagua makadirio mapya.' });
     const input = { type: mode, ...(mode === 'avatar' ? { avatar_id: avatarId } : { image: { type: 'url', url: imageUrl } }), script, voice_id: voiceId, title, resolution, aspect_ratio: aspectRatio };
     if (mode === 'image' && motionPrompt) { input.motion_prompt = motionPrompt; input.expressiveness = expressiveness; }
