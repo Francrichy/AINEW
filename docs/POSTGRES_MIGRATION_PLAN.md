@@ -157,3 +157,9 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 ### PostgreSQL image route (2026-11-30)
 - Added `image-postgres.js` for the `/api/image` route using PostgreSQL EAT daily usage counters, the existing prompt safety filter, optional OpenRouter prompt translation, Pollinations image generation, and quota rollback on provider failure.
 - Added tests for image response encoding, unsafe prompt rejection before quota use, and daily usage rollback. The route is standalone and not mounted in production.
+
+
+### Account `/api/me` parity correction (2026-11-30)
+- Corrected PostgreSQL account summary to preserve the existing daily message policy: anonymous users receive `ANON_DAILY`, free users without Cash Wallet funds receive `FREE_DAILY`, and users with Cash Wallet funds or paid plans have no daily message cap.
+- The summary now reads anonymous daily/image usage as well as signed-in usage, applies the anonymous/free/paid image limits, and preserves legacy video credits until that account enters the new Wallet-credit mode.
+- Added tests for anonymous limits, free-user limits, Cash Wallet unlimited usage, and legacy video credit display.
