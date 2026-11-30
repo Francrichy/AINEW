@@ -90,6 +90,48 @@ export async function creditCashWalletInTransaction(tx, userId, amount, referenc
   return { credited: true, balance, ledgerId: ledger.rows[0]?.id ?? null };
 }
 
+
+export async function consumeWalletCreditsInTransaction(tx, userId, service, amount, description = 'Matumizi ya huduma') {
+  const charge = number(amount);
+  if (charge <= 0) return { consumed: 0, remaining: 0, touched: [] };
+  const now = Date.now();
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [String(userId) + ':' + String(service)]);
+  const locked = await tx.query(
+    `SELECT bucket,balance,expires_at FROM wallet_balances
+     WHERE user_id=$1 AND service=$2
+     ORDER BY CASE bucket WHEN 'subscription' THEN 0 ELSE 1 END FOR UPDATE`,
+    [userId, service],
+  );
+  let remaining = charge;
+  const touched = [];
+  for (const row of locked.rows) {
+    if (row.expires_at != null && number(row.expires_at) <= now) continue;
+    const before = Math.max(0, number(row.balance));
+    const take = Math.min(before, remaining);
+    if (take <= 0) continue;
+    const after = Math.max(0, before - take);
+    await tx.query(
+      'UPDATE wallet_balances SET balance=$1,updated_at=$2 WHERE user_id=$3 AND service=$4 AND bucket=$5',
+      [after, now, userId, service, row.bucket],
+    );
+    await tx.query(
+      `INSERT INTO credits_ledger(user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
+       VALUES($1,$2,$3,'usage_debit',$4,$5,$6,$7,$8)`,
+      [userId, service, row.bucket, -take, after, 'usage:' + randomUUID(), String(description).slice(0, 300), now],
+    );
+    touched.push({ bucket: row.bucket, amount: take, balance: after });
+    remaining = Math.max(0, remaining - take);
+  }
+  if (remaining > 0.000001) {
+    throw Object.assign(new Error('Salio la Wallet halitoshi. Tafadhali ongeza credits au chagua mpango mwingine.'), { code: 'INSUFFICIENT_WALLET' });
+  }
+  const result = await tx.query(
+    'SELECT COALESCE(SUM(balance),0) AS balance FROM wallet_balances WHERE user_id=$1 AND service=$2 AND (expires_at IS NULL OR expires_at>$3)',
+    [userId, service, now],
+  );
+  return { consumed: charge, remaining: number(result.rows[0]?.balance), touched };
+}
+
 export function createPostgresBilling(db) {
   if (!db || typeof db.query !== 'function' || typeof db.transaction !== 'function') {
     throw new TypeError('PostgreSQL database adapter is required.');
