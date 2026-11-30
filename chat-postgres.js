@@ -44,7 +44,7 @@ export function registerPostgresChatRoutes(app,{
     try{args=JSON.parse(call.function.arguments||'{}');}catch{}
     const descriptor=await getTool(st.u,name);
     if(!descriptor){st.messages.push({role:'tool',tool_call_id:call.id,content:'Zana haipo.'});continue;}
-    if(descriptor.w){const id=uuid();pending.set(id,{st,call,args,uid:st.u.id,createdAt:now()});return{pending:{id,tool:name,summary:String(descriptor.summary||name).slice(0,500)}};}
+    if(descriptor.w){for(const [pendingId,item] of pending)if(now()-item.createdAt>10*60*1000)pending.delete(pendingId);const id=uuid();pending.set(id,{st,call,args,uid:st.u.id,createdAt:now()});return{pending:{id,tool:name,summary:String(descriptor.summary||name).slice(0,500)}};}
     st.messages.push({role:'tool',tool_call_id:call.id,content:await safeExecute(st.u.id,name,args)});
    }
    if(st.step++>=maxToolSteps)return{reply:'Nimefikia kikomo cha hatua. Jaribu ombi dogo zaidi.'};
