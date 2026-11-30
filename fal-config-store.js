@@ -53,7 +53,12 @@ export function createFalConfigStore({ db, env, tasks }) {
     }
 
     const result = await pool.query('SELECT * FROM ainew_fal_config');
-    for (const row of result.rows) cache.set(row.task, row);
+    for (const row of result.rows) {
+      cache.set(row.task, row);
+      const priceKey = tasks[row.task][2];
+      db.prepare("UPDATE admin_pricing SET provider_cost=?,customer_price=?,currency=?,notes=?,updated_at=? WHERE config_key=?")
+        .run(Number(row.provider_cost || 0), Number(row.customer_price || 0), row.currency || 'TZS', row.notes || '', Number(row.updated_at || 0), priceKey);
+    }
     console.log('AINEW fal.ai configuration storage: PostgreSQL imeunganishwa.');
   })();
 
@@ -84,6 +89,7 @@ export function createFalConfigStore({ db, env, tasks }) {
   };
 
   const saveConfig = async (task, model, template, updatedAt) => {
+    await ready;
     if (!pool) {
       db.prepare(`INSERT INTO studio_fal_config(task,model,input_template,updated_at) VALUES(?,?,?,?)
         ON CONFLICT(task) DO UPDATE SET model=excluded.model,input_template=excluded.input_template,updated_at=excluded.updated_at`)
@@ -102,6 +108,7 @@ export function createFalConfigStore({ db, env, tasks }) {
   };
 
   const savePrice = async (task, { providerCost, customerPrice, currency = 'TZS', notes, updatedAt }) => {
+    await ready;
     const spec = tasks[task];
     if (!pool) {
       db.prepare("UPDATE admin_pricing SET provider_cost=?,customer_price=?,currency=?,notes=?,updated_at=? WHERE config_key=?")
