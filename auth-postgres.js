@@ -10,7 +10,7 @@ function secretFrom(env) {
 }
 
 function normalizePhone(value) {
-  let digits = String(value || '').replace(/[\\s\\-().]/g, '');
+  let digits = String(value || '').replace(/[\s\-().]/g, '');
   if (digits.startsWith('+')) digits = digits.slice(1);
   if (/^0[67]\\d{8}$/.test(digits)) digits = '255' + digits.slice(1);
   else if (/^[67]\\d{8}$/.test(digits)) digits = '255' + digits;
