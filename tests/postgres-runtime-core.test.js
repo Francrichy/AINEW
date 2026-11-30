@@ -12,6 +12,8 @@ test('PostgreSQL core route composition registers each core endpoint once and in
  assert.equal(app.routes.filter(x=>x[1]==='/api/developer').length,1);
  assert.equal(app.routes.filter(x=>x[1]==='/api/keys').length,2);
  assert.equal(app.routes.filter(x=>x[1]==='/api/bots').length,2);
+ const routeKeys=app.routes.map(x=>x[0]+' '+x[1]);
+ assert.equal(new Set(routeKeys).size,routeKeys.length,'core runtime must not register duplicate method/path pairs');
  assert.equal(app.middleware.length,1);
  assert.equal(app.mounts.some(x=>x[0]==='/api'),true);
  assert.equal(typeof result.need,'function');assert.equal(typeof result.admin,'function');
