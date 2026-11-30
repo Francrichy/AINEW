@@ -95,7 +95,7 @@ export async function registerPostgresStudioProviderRoutes(app, { db, need, env,
     const rate = await price('studio_speech_minute_tzs');
     const reservedMinutes = Math.ceil(expectedSeconds / 60);
     const reservedCharge = reservedMinutes * rate;
-    try { reserve(req.user.id, reservedCharge, 'Mlimani Speech Recognition reservation (' + reservedMinutes + ' dakika)'); }
+    try { await reserve(req.user.id, reservedCharge, 'Mlimani Speech Recognition reservation (' + reservedMinutes + ' dakika)'); }
     catch (error) { return res.status(error.status || 402).json({ error: error.message }); }
     let reserved = true;
     try {
@@ -113,12 +113,12 @@ export async function registerPostgresStudioProviderRoutes(app, { db, need, env,
       if (actualCharge > reservedCharge) {
         try { await consumeWalletCredits(req.user.id, 'cash', actualCharge - reservedCharge, 'Mlimani Speech Recognition adjustment'); }
         catch { throw Object.assign(new Error('Muda halisi wa faili ni mrefu kuliko makadirio na salio halitoshi. Hakuna transcript iliyotolewa.'), { status: 402 }); }
-      } else if (reservedCharge > actualCharge) refund(req.user.id, reservedCharge - actualCharge, 'Refund ya dakika za Speech Recognition ambazo hazikutumika');
+      } else if (reservedCharge > actualCharge) await refund(req.user.id, reservedCharge - actualCharge, 'Refund ya dakika za Speech Recognition ambazo hazikutumika');
       reserved = false;
       const channel = data.results?.channels?.[0]?.alternatives?.[0] || {};
       return res.json({ transcript: channel.transcript || '', confidence: channel.confidence ?? null, durationSeconds: duration, chargedTzs: actualCharge, language, words: channel.words || [] });
     } catch (error) {
-      if (reserved) { try { refund(req.user.id, reservedCharge, 'Refund ya Deepgram Speech Recognition iliyoshindwa'); } catch (e) { console.error('Deepgram refund failed:', e.message); } }
+      if (reserved) { try { await refund(req.user.id, reservedCharge, 'Refund ya Deepgram Speech Recognition iliyoshindwa'); } catch (e) { console.error('Deepgram refund failed:', e.message); } }
       console.error('Deepgram speech error:', error.message);
       return res.status(error.status || 502).json({ error: error.message.slice(0, 400) });
     }
