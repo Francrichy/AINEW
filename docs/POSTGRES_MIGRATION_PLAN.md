@@ -131,3 +131,5 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - Added `createPostgresComposioAgentAdapter` to bridge active Composio descriptors into the PostgreSQL chat agent, retaining tenant-scoped descriptors and requiring an explicit `approved: true` signal before executing write-capable Composio tools. The chat route now passes that approval context only after the user approves the pending action.
 
 - Studio Async submission now treats ambiguous network timeouts/resets as a manual capture-review case instead of issuing an automatic Wallet refund, because the provider may have accepted the generation request before the connection failed. A focused regression test protects this behavior.
+
+- For ambiguous Studio provider submission outcomes, the route returns HTTP 202 with a `submission_review` job state and an explicit instruction not to submit the same generation again, reducing the risk of duplicate provider jobs and duplicate charges.
