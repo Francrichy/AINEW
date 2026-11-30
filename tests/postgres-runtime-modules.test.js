@@ -24,6 +24,7 @@ const postgresModules = [
   'composio-postgres.js',
   'chat-postgres.js',
   'plugin-agent-postgres.js',
+  'admin-auth-postgres.js',
   'db/billing-postgres.js',
   'db/subscriptions-postgres.js',
 ];
