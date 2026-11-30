@@ -18,6 +18,7 @@ const postgresModules = [
   'connections-postgres.js',
   'plugin-preferences-postgres.js',
   'liveavatar-postgres.js',
+  'db/daily-usage-postgres.js',
   'db/billing-postgres.js',
   'db/subscriptions-postgres.js',
 ];
