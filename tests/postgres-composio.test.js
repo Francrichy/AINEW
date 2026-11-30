@@ -40,3 +40,21 @@ test('Composio rejects non-eligible free plugins before calling provider',async(
  await assert.rejects(plugin.execute(17,{plugin:'google_drive',slug:'GOOGLEDRIVE_LIST_FILES'},{}),/mpango wako/i);
  assert.equal(called,false);
 });
+
+test('Composio active tools expose shared-agent schema and write-consent metadata',async()=>{
+ const db={query:async(sql)=>{if(/SELECT provider,meta/.test(sql))return{rows:[{provider:'cx:google_drive',meta:'{"status":"active"}'}]};return{rows:[]};}};
+ const plugin=createPostgresComposio({db,configs:[{...config[0],write:['GOOGLEDRIVE_LIST_FILES']}],plans:['free','paid'],freePluginIds:['google_drive'],apiKey:'test',encrypt:v=>v,decrypt:v=>v,fetchImpl:async()=>({ok:true,json:async()=>({description:'List files',input_parameters:{type:'object',properties:{q:{type:'string'}}}})})});
+ const result=await plugin.toolsForUser({id:7,plan:'free'});
+ assert.equal(result.tools.length,1);
+ assert.equal(result.tools[0].cx,true);
+ assert.equal(result.tools[0].w,true);
+ assert.equal(result.specs[0].function.name,'cx_googledrive_list_files');
+ assert.match(result.specs[0].function.description,/ruhusa ya mtumiaji/);
+});
+
+test('Composio active tools ignore pending connections and paid-only plugins on free plan',async()=>{
+ const db={query:async()=>({rows:[{provider:'cx:google_drive',meta:'{"status":"pending"}'},{provider:'cx:paid_app',meta:'{"status":"active"}'}]})};
+ const plugin=createPostgresComposio({db,configs:[{...config[0]},{id:'paid_app',authConfigId:'auth-paid',tools:['PAID_TOOL']}],plans:['free','paid'],freePluginIds:[],apiKey:'test',encrypt:v=>v,decrypt:v=>v,fetchImpl:async()=>({ok:true,json:async()=>({input_parameters:{type:'object'}})})});
+ const result=await plugin.toolsForUser({id:7,plan:'free'});
+ assert.equal(result.tools.length,0);
+});
