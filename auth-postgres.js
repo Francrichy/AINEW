@@ -1,7 +1,9 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-const asyncRoute = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);\n\nfunction secretFrom(env) {
+const asyncRoute = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+
+function secretFrom(env) {
   const secret = String(env.JWT_SECRET || '');
   if (secret.length < 32 || secret === 'badilisha-hii') throw new Error('JWT_SECRET lazima iwe siri salama yenye angalau herufi 32 kabla ya AINEW PostgreSQL kuanzishwa.');
   return secret;
@@ -84,6 +86,6 @@ export function registerPostgresAuthRoutes(app, { db, env = process.env }) {
       return res.status(401).json({ error: 'Simu/barua pepe au nenosiri si sahihi.' });
     }
     return res.json({ token: auth.sign(user) });
-  });
+  }));
   return auth;
 }
