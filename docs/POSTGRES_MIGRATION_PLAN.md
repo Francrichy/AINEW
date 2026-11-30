@@ -172,3 +172,5 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - Added focused tests for tenant-scoped tool visibility, preference rechecks, calculator safety, VAT, and loan calculations.
 - On commit `da10e54a20a72562bd0d9cd0ce4466239be98a56`, GitHub Actions Node checks passed **151/151 tests (0 failures)**, PostgreSQL baseline migration succeeded against the disposable CI database, and Studio validation passed.
 - The active server still uses the synchronous SQLite runtime. The reporting audit still counts 194 legacy call sites; the strict zero-call-site release gate has not passed. These standalone modules are not a production cutover.
+
+- The existing `builtin-plugins-postgres.js` adapter also implements the shared chat contract and rechecks plugin preference/plan permission before every execution. It can be composed with Composio and Mlimani Fleet through `plugin-agent-postgres.js`; GitHub and Render connector execution still need PostgreSQL adapters.
