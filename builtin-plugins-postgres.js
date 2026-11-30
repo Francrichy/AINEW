@@ -43,6 +43,6 @@ export function createPostgresBuiltinPluginAdapter({db,plans=['free','kawaida','
  return Object.freeze({
   async activeTools(user){if(!user||!plans.includes(user.plan))return{specs:[],notes:[]};const result=await db.query('SELECT plugin_id FROM plugin_prefs WHERE user_id=$1 AND enabled=1',[user.id]);const enabled=new Set(result.rows.map(r=>r.plugin_id));const active=toolList.filter(t=>enabled.has(t.plugin));descriptors.set(String(user.id),new Map(active.map(t=>[t.name,t])));return{specs:active.map(t=>({type:'function',function:{name:t.name,description:t.d,parameters:t.schema}})),notes:[]};},
   async getTool(user,name){return descriptors.get(String(user.id))?.get(name)||null;},
-  async executeTool(userId,name,args){const t=descriptors.get(String(userId))?.get(name);if(!t)throw new Error('Plugin haijawashwa au haipatikani.');return run(name,args);}
+  async executeTool(userId,name,args){const t=descriptors.get(String(userId))?.get(name);if(!t)throw new Error('Plugin haijawashwa au haipatikani.');const access=await db.query('SELECT u.plan FROM users u JOIN plugin_prefs p ON p.user_id=u.id WHERE u.id=$1 AND p.plugin_id=$2 AND p.enabled=1',[userId,t.plugin]);if(!access.rows[0]||!plans.includes(access.rows[0].plan))throw new Error('Plugin imezimwa au haina ruhusa kwenye mpango huu.');return run(name,args);}
  });
 }
