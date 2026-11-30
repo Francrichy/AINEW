@@ -30,9 +30,10 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
       configured: configured(),
       environment: env.PAWAPAY_ENV === 'sandbox' ? 'sandbox' : 'live',
       callbackPath: '/api/webhooks/pawapay/deposits',
-      supports: ['subscription', 'wallet_topup', 'video_package'],
-      readyForPayments: false,
-      note: 'Deposit initiation and merchant correspondent mapping must be configured and tested before enabling checkout.'
+      supports: ['wallet_topup'],
+      correspondents: String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean),
+      readyForPayments: configured() && String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').some(x => x.trim()),
+      note: 'Wallet checkout is enabled only when the API token and merchant-approved Tanzania correspondents are configured.'
     });
   });
 
@@ -82,11 +83,9 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     }
   };
 
-  // Sandbox-first wallet top-up initiation. Only merchant-enabled Tanzania
-  // correspondents explicitly listed in PAWAPAY_TZA_CORRESPONDENTS are accepted.
+  // Wallet top-ups work in Sandbox or Live, but only for merchant-approved correspondents.
   router.post('/deposits', need, async (req, res) => {
     if (!configured()) return res.status(503).json({ error: 'PawaPay haijaunganishwa.' });
-    if (env.PAWAPAY_ENV !== 'sandbox') return res.status(403).json({ error: 'Deposit initiation imefungwa nje ya Sandbox kwa sasa.' });
     const amount = Math.round(Number(req.body?.amountTzs));
     const phoneRaw = String(req.body?.phone || '').replace(/[\s()+.-]/g, '');
     let phone = phoneRaw;
@@ -123,6 +122,35 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
       // Keep the pending record: a timeout can mean PawaPay accepted the request.
       console.error('PawaPay deposit initiation:', error.message);
       return res.status(202).json({ ok: true, depositId, status: 'UNKNOWN', message: 'Ombi limetumwa kwa ukaguzi. Usirudie malipo; subiri uthibitisho.' });
+    }
+  });
+
+  // Customer status refresh is authenticated and scoped to the customer's own deposit.
+  router.get('/deposits/:depositId', need, async (req, res) => {
+    const depositId = String(req.params.depositId || '').trim();
+    const payment = db.prepare("SELECT * FROM payments WHERE ref=? AND user_id=? AND plan='wallet_topup'").get(depositId, req.user.id);
+    if (!payment) return res.status(404).json({ error: 'Ombi la malipo halijapatikana.' });
+    if (payment.status === 'approved') return res.json({ status: 'COMPLETED', credited: true });
+    if (payment.status !== 'pending') return res.json({ status: payment.status.toUpperCase(), credited: false });
+    try {
+      const verified = await getDeposit(depositId);
+      if (String(verified.depositId || '') !== depositId) return res.status(409).json({ error: 'PawaPay deposit ID mismatch.' });
+      if (String(verified.status || '').toUpperCase() !== 'COMPLETED') return res.json({ status: verified.status || 'PENDING', credited: false });
+      if (String(verified.country || '').toUpperCase() !== 'TZA' || String(verified.currency || '').toUpperCase() !== 'TZS') return res.status(409).json({ error: 'Nchi au sarafu ya muamala hailingani.' });
+      const expected = Number(payment.amount_tzs || 0);
+      const received = Number(verified.depositAmount || verified.depositedAmount || verified.amount || 0);
+      if (!(expected > 0) || received < expected) return res.status(409).json({ error: 'Kiasi kilichopokelewa hakilingani na kiasi kilichotarajiwa.' });
+      const applied = db.transaction(() => {
+        const current = db.prepare("SELECT * FROM payments WHERE id=? AND status='pending'").get(payment.id);
+        if (!current) return false;
+        creditCashWallet(db, current.user_id, expected, 'pawapay:' + depositId, 'Wallet top-up kupitia PawaPay');
+        return db.prepare("UPDATE payments SET status='approved' WHERE id=? AND status='pending'").run(current.id).changes === 1;
+      })();
+      if (applied) await notify('PawaPay: malipo yamethibitishwa. Deposit ' + depositId + ', kiasi TZS ' + expected);
+      return res.json({ status: 'COMPLETED', credited: applied || payment.status === 'approved' });
+    } catch (error) {
+      console.error('PawaPay customer status check:', error.message);
+      return res.status(503).json({ error: 'Imeshindikana kuthibitisha hali ya malipo kwa sasa.' });
     }
   });
 
