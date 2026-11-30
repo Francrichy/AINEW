@@ -56,3 +56,10 @@ The count is a source-level call-site inventory, not a count of SQL statements o
 - Do not run destructive SQL against the Render database as part of this migration.
 - Do not switch PawaPay from Sandbox to Live or create a real payment.
 - Do not merge or deploy while any runtime module still relies on the SQLite database.
+
+
+## Automated migration readiness audit (2026-11-30)
+
+Added `scripts/audit-sqlite-runtime.js` and the `npm run db:audit` command. CI now prints a per-module count of remaining synchronous SQLite `db.prepare`, `db.exec`, and `db.transaction` call sites. The audit intentionally excludes tests and migration SQL. It also fails closed if `AINEW_POSTGRES_RUNTIME_READY=true` is supplied while any audited SQLite call sites remain, and supports `--strict` for a zero-call-site release check. This is a guardrail, not a migration: the current application is still SQLite-backed until the counts reach zero and PostgreSQL integration tests pass.
+
+A test suite verifies both that remaining legacy calls are reported and that the runtime-ready flag is rejected while they remain. The audit is now part of the PostgreSQL CI workflow.
