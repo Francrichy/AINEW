@@ -86,3 +86,11 @@ Tests and static module-audit entries were added for these modules. The latest c
 - The adapter returns OpenAI-compatible function specifications alongside raw descriptors, preserving the write-action consent flag for the shared approval flow.
 - Added tests for active-connection schema loading, pending-connection exclusion, free-plan plugin filtering, and write-consent metadata.
 - Still not mounted into the production runtime: the active runtime uses synchronous SQLite across authentication, chat, connections, tool execution, and approval state. Do not register only the Composio routes while these dependencies remain on SQLite.
+
+
+### Studio Async PostgreSQL hardening (2026-11-30)
+- Reviewed the existing PostgreSQL Studio Async adapter for Motion (Runway/Luma), Animation (Replicate), and Avatar Video (HeyGen).
+- Corrected HeyGen script duration estimation to count whitespace-separated words, and added tests for duration bounds and provider status normalization.
+- Successful completed jobs now mark the reserved charge as captured.
+- If a provider has accepted a generation request but the subsequent PostgreSQL job update fails, the adapter no longer automatically refunds the customer while the remote generation may still be running; it records a capture-review state when the database is available.
+- The adapter remains standalone and is not yet mounted into the live runtime. Production integration requires the full PostgreSQL runtime cutover and worker/recovery validation.
