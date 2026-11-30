@@ -79,3 +79,10 @@ Tests and static module-audit entries were added for these modules. The latest c
 - Added `composio-postgres.js` for Composio connected-account linking/verification, provider tool schema loading, tenant-scoped execution, and concurrency-safe monthly free usage reservations. Added focused tests and included the module in the static PostgreSQL audit. This module is still standalone and is not mounted in the active server runtime.
 - Remaining plugin work includes integrating this module with the existing catalog/tool-call planner, verifying write-action consent in the shared tool loop, and end-to-end testing free-tier caps and provider failures.
 - The strict SQLite audit remains a release blocker. No runtime cutover, Render deployment, or PawaPay Live activation has occurred.
+
+
+### Composio shared-agent contract update (2026-11-30)
+- PostgreSQL Composio tool descriptors now match the existing agent executor contract (`cx`, `name`, `plugin`, `slug`, `w`, `d`, `schema`).
+- The adapter returns OpenAI-compatible function specifications alongside raw descriptors, preserving the write-action consent flag for the shared approval flow.
+- Added tests for active-connection schema loading, pending-connection exclusion, free-plan plugin filtering, and write-consent metadata.
+- Still not mounted into the production runtime: the active runtime uses synchronous SQLite across authentication, chat, connections, tool execution, and approval state. Do not register only the Composio routes while these dependencies remain on SQLite.
