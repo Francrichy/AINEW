@@ -31,6 +31,8 @@ jobs:
       - run: npm install
       - run: node --check server.js
       - run: node --check billing.js
+      - name: Audit remaining synchronous SQLite runtime calls
+        run: npm run db:audit
       - name: Apply PostgreSQL baseline to disposable CI database
         run: npm run db:migrate
       - name: Run test suite
