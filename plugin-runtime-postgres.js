@@ -81,7 +81,7 @@ export function registerPostgresPluginRuntime(app, {
     const configured=composioConfigs.some(cfg=>cfg.id===item.id&&cfg.authConfigId&&Array.isArray(cfg.tools)&&cfg.tools.length&&env.COMPOSIO_API_KEY);
     const locked=builtin?!builtinPlans.includes(req.user.plan)
       :composioPlugin?!(composioPlans.includes(req.user.plan)&&(req.user.plan!=='free'||freeComposio))
-      :connector?!(plans.includes(req.user.plan)||(req.user.plan==='free'&&cashBalance>0))
+      :connector?!((req.user.plan!=='free'&&plans.includes(req.user.plan))||(req.user.plan==='free'&&cashBalance>0))
       :false;
     return {id:item.id,icon:item.icon||'🔌',name:item.name||item.id,desc:item.desc||'',cats:Array.isArray(item.cats)?item.cats:[],kind:item.kind,soon:!!item.soon||(composioPlugin&&!configured),locked,
       freeEligible:composioPlugin&&freeComposio,enabled:builtin?enabledBuiltins.has(item.id):fleetPlugin?active&&!expired:connected&&active,
