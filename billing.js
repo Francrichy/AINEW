@@ -225,7 +225,7 @@ export function registerBillingRoutes(app, { db, need, admin, plans: runtimePlan
   router.get('/admin/billing/pricing', admin, (_req, res) => {
     res.json({ pricing: db.prepare('SELECT * FROM admin_pricing ORDER BY service,config_key').all() });
   });
-  router.post('/admin/billing/pricing', admin, (req, res) => {
+  router.post('/admin/billing/pricing', admin, async (req, res) => {
     const b = req.body || {};
     const key = String(b.config_key || '').trim();
     if (!/^[a-z0-9_]{2,80}$/.test(key)) return res.status(400).json({ error: 'Kitambulisho cha bei si sahihi.' });
@@ -237,7 +237,12 @@ export function registerBillingRoutes(app, { db, need, admin, plans: runtimePlan
     if (key === 'usd_tzs' && customerPrice <= 0) return res.status(400).json({ error: 'Weka kiwango halali cha USD/TZS.' });
     const notes = String(b.notes ?? existing.notes).slice(0,500);
     db.prepare('UPDATE admin_pricing SET provider_cost=?,customer_price=?,notes=?,updated_at=? WHERE config_key=?').run(providerCost, customerPrice, notes, Date.now(), key);
-    if (typeof onPricingChange === 'function') onPricingChange(key, customerPrice);
+    try {
+      if (typeof onPricingChange === 'function') await onPricingChange(key, customerPrice);
+    } catch (error) {
+      console.error('Admin pricing persistence failed:', error.message);
+      return res.status(503).json({ error: 'Bei imehifadhiwa kwa muda lakini haikuweza kusawazishwa kwenye hifadhi ya kudumu. Jaribu tena.' });
+    }
     res.json({ ok: true, pricing: db.prepare('SELECT * FROM admin_pricing WHERE config_key=?').get(key) });
   });
   router.get('/admin/billing/subscriptions', admin, (req, res) => {
