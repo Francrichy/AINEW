@@ -41,7 +41,7 @@ test('Studio async provider statuses normalize completion, failure and processin
  assert.equal(normalizeStudioAsyncJob('heygen',{data:{video:{status:'completed',video_url:'https://cdn.example/avatar.mp4'}}}).outputUrl,'https://cdn.example/avatar.mp4');
 });
 
-function studioHarness({owner=5,providerResponse={id:'remote-job-1'},pollResponse={status:'SUCCEEDED',output:['https://cdn.example/video.mp4']}}={}){
+function studioHarness({owner=5,providerResponse={id:'remote-job-1'},pollResponse={status:'SUCCEEDED',output:['https://cdn.example/video.mp4']},fetchError=null}={}){
  const routes=[],calls=[];let job=null;
  const app={routes,get(path,...handlers){this.routes.push({method:'GET',path,handlers});},post(path,...handlers){this.routes.push({method:'POST',path,handlers});}};
  const query=async(sql,values=[])=>{
@@ -49,6 +49,7 @@ function studioHarness({owner=5,providerResponse={id:'remote-job-1'},pollRespons
   if(/SELECT customer_price FROM admin_pricing/.test(sql))return{rows:[{customer_price:10}]};
   if(/SELECT \* FROM studio_async_jobs WHERE id=\$1 AND user_id=\$2/.test(sql))return{rows:job&&job.id===values[0]&&job.user_id===values[1]?[{...job}]:[]};
   if(/SELECT billing_status FROM studio_async_jobs/.test(sql))return{rows:job?[{billing_status:job.billing_status}]:[]};
+  if(/UPDATE studio_async_jobs SET provider_job_id=COALESCE/.test(sql)){if(job){job.provider_job_id=values[0];job.billing_status='capture_review';job.status='processing';}return{rowCount:1,rows:[]};}
   if(/UPDATE studio_async_jobs SET provider_job_id/.test(sql)){if(job){job.provider_job_id=values[0];job.status='processing';}return{rowCount:1,rows:[]};}
   if(/UPDATE studio_async_jobs SET status='completed'/.test(sql)){if(job){job.status='completed';job.billing_status='captured';job.output_url=values[0];}return{rowCount:1,rows:[]};}
   if(/UPDATE studio_async_jobs SET status='processing'/.test(sql)){return{rowCount:1,rows:[]};}
@@ -65,7 +66,7 @@ function studioHarness({owner=5,providerResponse={id:'remote-job-1'},pollRespons
  };
  const db={query,transaction:async fn=>fn({query:txQuery})};
  const wallet={cashWalletBalance:async()=>500};
- const fetchImpl=async(url)=>({ok:true,json:async()=>String(url).includes('/text_to_video')?providerResponse:pollResponse});
+ const fetchImpl=async(url)=>{if(fetchError)throw fetchError;return{ok:true,json:async()=>String(url).includes('/text_to_video')?providerResponse:pollResponse};};
  registerPostgresStudioAsyncRoutes(app,{db,need:(_req,_res,next)=>next(),env:{RUNWAY_API_KEY:'runway-test'},wallet,fetchImpl,clock:()=>1000,uuid:()=> 'studio-job-1'});
  return{app,calls,get job(){return job;}};
 }
@@ -95,4 +96,13 @@ test('Studio async polling is owner-scoped and captures the reserved charge on c
  assert.equal(right.body.status,'completed');
  assert.equal(right.body.billingStatus,'captured');
  assert.equal(right.body.outputUrl,'https://cdn.example/video.mp4');
+});
+
+test('Studio async does not auto-refund when provider submission outcome is ambiguous',async()=>{
+ const h=studioHarness({fetchError:new TypeError('network connection lost')}),handler=h.app.routes.find(x=>x.method==='POST'&&x.path==='/api/studio/motion/jobs').handlers.at(-1),res=mockResponse();
+ await handler({user:{id:5},body:{provider:'runway',prompt:'A moving cinematic landscape',durationSeconds:5,expectedChargeTzs:50}},res);
+ assert.equal(res.statusCode,502);
+ assert.equal(h.job.billing_status,'capture_review');
+ assert.equal(h.job.status,'processing');
+ assert.equal(h.calls.some(x=>/UPDATE studio_async_jobs SET billing_status='refunded'/.test(x.sql)),false);
 });
