@@ -97,13 +97,11 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     // Tanzanian mobile number ranges; determine the operator server-side.
     const networkByPrefix = {
       '25561': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
-      '25562': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
       '25565': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
       '25567': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
       '25568': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
       '25569': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
       '25571': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
-      '25573': { code: 'TTCL_TZA', name: 'TTCL / T-Pesa' },
       '25574': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
       '25575': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
       '25576': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
