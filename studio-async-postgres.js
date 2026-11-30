@@ -29,7 +29,7 @@ async function parseBody(response) {
 }
 const voiceSeconds = script => Math.max(5, Math.min(600, Math.ceil(String(script || '').trim().split(/\\s+/).filter(Boolean).length / 2.5)));
 
-function normalizeJob(provider, data) {
+export function normalizeStudioAsyncJob(provider, data) {
   if (provider === 'runway') {
     const status = String(data.status || 'PENDING').toLowerCase();
     const output = Array.isArray(data.output) ? data.output[0] : data.output;
@@ -101,17 +101,29 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
   }
   async function createAndSubmit(req, res, { provider, type, prompt, seconds, charge, submit, responseProvider = provider }) {
     const id = randomUUID();
+    let providerAccepted = false;
     try {
       await reserveJob({ id, userId: req.user.id, provider, type, prompt, seconds, charge });
       const created = await submit();
+      providerAccepted = true;
       const data = created.data?.video || created.data || created;
       const providerId = data.id || data.task_id || data.generation_id || data.video_id;
-      if (!providerId) throw new Error(provider + ' hakurudisha Job ID.');
+      if (!providerId) throw new Error(provider + ' hakurudisha Job ID baada ya kupokea ombi.');
       await db.query("UPDATE studio_async_jobs SET provider_job_id=$1,status='processing',updated_at=$2 WHERE id=$3", [String(providerId), now(), id]);
       return res.status(202).json({ jobId: id, provider: responseProvider, status: 'processing', durationSeconds: seconds, chargedTzs: charge });
     } catch (error) {
-      try { await refundJob(id, 'Refund ya ' + type + ': ' + error.message); }
-      catch (refundError) { console.error('Studio async refund failed:', id, refundError.message); await markRefundReview(id, 'Refund review required'); }
+      if (providerAccepted) {
+        // Do not refund automatically after a provider accepted a generation request:
+        // the remote job may still run and incur provider charges.
+        try {
+          await db.query("UPDATE studio_async_jobs SET billing_status='capture_review',status='processing',error=$1,updated_at=$2 WHERE id=$3 AND billing_status='reserved'", [String(error.message).slice(0, 500), now(), id]);
+        } catch (reviewError) {
+          console.error('Studio provider accepted but PostgreSQL update failed:', id, reviewError.message);
+        }
+      } else {
+        try { await refundJob(id, 'Refund ya ' + type + ': ' + error.message); }
+        catch (refundError) { console.error('Studio async refund failed:', id, refundError.message); await markRefundReview(id, 'Refund review required'); }
+      }
       return jsonError(res, error, 'Imeshindikana kuanzisha kazi ya Studio.');
     }
   }
@@ -214,7 +226,7 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
     if (!job) return res.status(404).json({ error: 'Kazi haipatikani.' });
     if (['completed', 'failed'].includes(job.status) || !job.provider_job_id) return res.json({ jobId: job.id, provider: job.provider, jobType: job.job_type, status: job.status, outputUrl: job.output_url, error: job.error, billingStatus: job.billing_status, chargedTzs: amount(job.charge_tzs) });
     try {
-      const data = await pollProvider(job.provider, job.provider_job_id), normalized = normalizeJob(job.provider, data);
+      const data = await pollProvider(job.provider, job.provider_job_id), normalized = normalizeStudioAsyncJob(job.provider, data);
       if (normalized.status === 'failed') {
         try { await refundJob(job.id, normalized.error || 'Mtoa huduma ameshindwa kutengeneza video.'); }
         catch (error) { console.error('Studio async refund failed:', job.id, error.message); await markRefundReview(job.id, 'Refund review required'); }
@@ -222,7 +234,7 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
         return res.json({ jobId: job.id, provider: job.provider, status: 'failed', error: normalized.error || 'Generation failed', billingStatus: state.rows[0]?.billing_status || 'refund_review' });
       }
       if (normalized.status === 'completed') {
-        await db.query("UPDATE studio_async_jobs SET status='completed',output_url=$1,updated_at=$2 WHERE id=$3", [normalized.outputUrl, now(), job.id]);
+        await db.query("UPDATE studio_async_jobs SET status='completed',billing_status=CASE WHEN billing_status='reserved' THEN 'captured' ELSE billing_status END,output_url=$1,updated_at=$2 WHERE id=$3", [normalized.outputUrl, now(), job.id]);
         return res.json({ jobId: job.id, provider: job.provider, jobType: job.job_type, status: 'completed', outputUrl: normalized.outputUrl, billingStatus: job.billing_status, chargedTzs: amount(job.charge_tzs) });
       }
       await db.query("UPDATE studio_async_jobs SET status='processing',updated_at=$1 WHERE id=$2", [now(), job.id]);
