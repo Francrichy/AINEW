@@ -174,3 +174,9 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - The active server still uses the synchronous SQLite runtime. The reporting audit still counts 194 legacy call sites; the strict zero-call-site release gate has not passed. These standalone modules are not a production cutover.
 
 - The existing `builtin-plugins-postgres.js` adapter also implements the shared chat contract and rechecks plugin preference/plan permission before every execution. It can be composed with Composio and Mlimani Fleet through `plugin-agent-postgres.js`; GitHub and Render connector execution still need PostgreSQL adapters.
+
+
+### Route ownership and concurrency cleanup (2026-11-30)
+- Separated account summary routes (`/api/me`, `/api/plans`, `/api/usage`) from `/api/developer`, `/api/keys`, `/api/bots`, and `/api/partners/apply` so the eventual runtime composition does not register duplicate Express routes.
+- API key creation now checks the five-key cap and inserts under a per-user PostgreSQL advisory transaction lock. Bot creation similarly checks plan limits and inserts under a per-user advisory lock, preventing concurrent requests from exceeding plan limits.
+- Added a dedicated developer info route and updated module tests to reflect the non-overlapping route boundaries.
