@@ -100,9 +100,10 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
   }
   async function createAndSubmit(req, res, { provider, type, prompt, seconds, charge, submit, responseProvider = provider }) {
     const id = uuid();
-    let providerAccepted = false, providerId = null;
+    let providerAccepted = false, providerRequestStarted = false, providerId = null;
     try {
       await reserveJob({ id, userId: req.user.id, provider, type, prompt, seconds, charge });
+      providerRequestStarted = true;
       const created = await submit();
       providerAccepted = true;
       const data = created.data?.video || created.data || created;
@@ -111,7 +112,8 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
       await db.query("UPDATE studio_async_jobs SET provider_job_id=$1,status='processing',updated_at=$2 WHERE id=$3", [String(providerId), clock(), id]);
       return res.status(202).json({ jobId: id, provider: responseProvider, status: 'processing', durationSeconds: seconds, chargedTzs: charge });
     } catch (error) {
-      if (providerAccepted) {
+      const ambiguousProviderResult = providerAccepted || (providerRequestStarted && (['AbortError','TimeoutError'].includes(error.name) || ['ETIMEDOUT','ECONNRESET'].includes(error.code) || error instanceof TypeError));
+      if (ambiguousProviderResult) {
         // Do not refund automatically after a provider accepted a generation request:
         // the remote job may still run and incur provider charges.
         try {
