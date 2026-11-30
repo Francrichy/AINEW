@@ -24,7 +24,7 @@ test('PostgreSQL connection listing parses metadata and scopes rows to the owner
 
 test('GitHub connection verifies token and stores only encrypted secret', async()=>{
   const {app,calls}=setup();
-  const route=app.routes.find(x=>x[0]==='POST'&&x[1]==='/api/connections/:provider')[2][0],res=response();
+  const route=app.routes.find(x=>x[0]==='POST'&&x[1]==='/api/connections/:provider')[2].at(-1),res=response();
   await route({user:{id:8,plan:'kawaida'},params:{provider:'github'},body:{token:'github-token-123',default:'owner/repo'}},res);
   assert.equal(res.body.ok,1);
   assert.equal(calls[0].values[0],8);
@@ -35,7 +35,7 @@ test('GitHub connection verifies token and stores only encrypted secret', async(
 
 test('Free accounts without wallet balance cannot connect external providers',async()=>{
   const {app,calls}=setup({plan:'free',balance:0});
-  const route=app.routes.find(x=>x[0]==='POST'&&x[1]==='/api/connections/:provider')[2][0],res=response();
+  const route=app.routes.find(x=>x[0]==='POST'&&x[1]==='/api/connections/:provider')[2].at(-1),res=response();
   await route({user:{id:8,plan:'free'},params:{provider:'github'},body:{token:'github-token-123'}},res);
   assert.equal(res.statusCode,402);
   assert.equal(calls.length,0);
