@@ -105,6 +105,7 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
     const model=String(req.body?.model||'').trim(), template=String(req.body?.template||'').trim();
     try {
       modelPath(model);
+      if(task==='video'&&!['minimax/h3-max-turbo','minimax/h3-max'].includes(model.replace(/\/(text-to-video|image-to-video)$/,'')))throw fail('Kwa video yenye sauti, tumia minimax/h3-max-turbo au minimax/h3-max.');
       if(!template || template.length>20000)throw fail('Weka input template ya JSON isiyozidi 20KB.');
       makeInput(template,{prompt:'test',durationSeconds:5,aspectRatio:'16:9',audioUrl:'https://example.com/audio.mp3',imageUrl:'https://example.com/image.jpg',voiceId:'test',language:'sw',resolution:'768P'});
     } catch(e) { return res.status(400).json({error:e.message}); }
