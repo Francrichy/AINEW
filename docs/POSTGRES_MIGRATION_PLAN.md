@@ -103,3 +103,20 @@ Tests and static module-audit entries were added for these modules. The latest c
 - Provider fetch, clock and deposit ID generation are injectable for deterministic tests.
 - Added tests proving amount mismatches do not enter the credit transaction and PawaPay Live initiation remains blocked unless every explicit readiness gate is enabled.
 - PawaPay Live remains disabled in the active runtime; this is test coverage only, not a live payment activation.
+
+
+### Remaining legacy runtime audit breakdown (2026-11-30)
+The strict audit currently reports 194 synchronous SQLite call sites in the active legacy runtime files:
+
+| File | prepare | exec | transaction | Total |
+|---|---:|---:|---:|---:|
+| server.js | 83 | 9 | 2 | 94 |
+| billing.js | 33 | 1 | 3 | 37 |
+| film-jobs.js | 17 | 1 | 0 | 18 |
+| studio-async-provider-adapters.js | 20 | 1 | 0 | 21 |
+| studio-fal-adapter.js | 14 | 2 | 0 | 16 |
+| pawapay.js | 5 | 0 | 1 | 6 |
+| studio-provider-adapters.js | 2 | 0 | 0 | 2 |
+| **Total** | **174** | **14** | **6** | **194** |
+
+The corresponding PostgreSQL modules are standalone ports and are not yet mounted in the production Express runtime. The next critical milestone is a complete runtime composition/cutover (including the primary chat/tool loop, login middleware, subscription and Wallet flows, all Studio routes, and payment callbacks), followed by a strict audit of zero legacy call sites and end-to-end tests. No SQLite trial rows or Fleet data have been deleted.
