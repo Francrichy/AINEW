@@ -180,3 +180,9 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - Separated account summary routes (`/api/me`, `/api/plans`, `/api/usage`) from `/api/developer`, `/api/keys`, `/api/bots`, and `/api/partners/apply` so the eventual runtime composition does not register duplicate Express routes.
 - API key creation now checks the five-key cap and inserts under a per-user PostgreSQL advisory transaction lock. Bot creation similarly checks plan limits and inserts under a per-user advisory lock, preventing concurrent requests from exceeding plan limits.
 - Added a dedicated developer info route and updated module tests to reflect the non-overlapping route boundaries.
+
+
+### Core PostgreSQL route composition (2026-11-30)
+- Added `runtime-postgres-core.js` to mount PostgreSQL auth, optional user authentication middleware, account summary, billing/Wallet, developer information, API keys, bots, partner applications, and Platform Admin routes in a deliberate order.
+- The composition installs the auth middleware after public registration/login routes and supplies separate authenticated-user and constant-time Platform Admin middleware to protected modules.
+- Route ownership was made non-overlapping: account summary, developer info, API keys, bots and partner applications each have a single module owner. This is a core-route composition helper, not a complete production server entrypoint; Studio, chat, plugins, video, background jobs and PawaPay still require full integration and endpoint parity tests.
