@@ -43,7 +43,7 @@ test('Studio async provider statuses normalize completion, failure and processin
 
 function studioHarness({owner=5,providerResponse={id:'remote-job-1'},pollResponse={status:'SUCCEEDED',output:['https://cdn.example/video.mp4']}}={}){
  const routes=[],calls=[];let job=null;
- const app={get(path,...handlers){routes.push({method:'GET',path,handlers});},post(path,...handlers){routes.push({method:'POST',path,handlers});}};
+ const app={routes,get(path,...handlers){this.routes.push({method:'GET',path,handlers});},post(path,...handlers){this.routes.push({method:'POST',path,handlers});}};
  const query=async(sql,values=[])=>{
   calls.push({sql,values});
   if(/SELECT customer_price FROM admin_pricing/.test(sql))return{rows:[{customer_price:10}]};
