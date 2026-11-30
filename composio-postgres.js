@@ -5,7 +5,7 @@ const json = async response => response.json().catch(() => ({}));
 export function createPostgresComposio({
   db, configs = [], plans = [], freePluginIds = [], apiKey, apiUrl = 'https://backend.composio.dev',
   siteUrl = '', encrypt, decrypt, pluginTestAllowed = () => true,
-  freeUserMonthly = 100, freeGlobalMonthly = 10000, fetchImpl = globalThis.fetch,
+  freeUserMonthly = 100, freeGlobalMonthly = 8000, fetchImpl = globalThis.fetch,
   now = () => Date.now(), logger = console,
 }) {
   if (!db?.query || !apiKey || typeof encrypt !== 'function' || typeof decrypt !== 'function' || typeof fetchImpl !== 'function') {
