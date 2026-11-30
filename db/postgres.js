@@ -46,7 +46,7 @@ function normalizeSql(input) {
 
 function createExecutor(execute) {
   return Object.freeze({
-    query(sql, values = []) { return execute(normalizeSql(sql), values); },
+    async query(sql, values = []) { return execute(normalizeSql(sql), values); },
     prepare(sql) {
       return Object.freeze({
         async get(...values) {
