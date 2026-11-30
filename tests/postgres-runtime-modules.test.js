@@ -7,6 +7,7 @@ const postgresModules = [
   'film-jobs-postgres.js',
   'pawapay-postgres.js',
   'studio-provider-adapters-postgres.js',
+  'studio-fal-postgres.js',
   'db/billing-postgres.js',
   'db/subscriptions-postgres.js',
 ];
@@ -16,5 +17,22 @@ test('new PostgreSQL runtime modules do not use synchronous SQLite APIs', async 
     const source = await readFile(new URL('../' + path, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /better-sqlite3|db\.prepare\(|db\.exec\(/, path + ' contains synchronous SQLite access');
     assert.doesNotMatch(source, /INSERT OR IGNORE|INSERT OR REPLACE/i, path + ' contains SQLite-only insert syntax');
+  }
+});
+
+
+test('fal.ai PostgreSQL price keys are seeded before Studio is enabled', async () => {
+  const source = await readFile(new URL('../db/billing-postgres.js', import.meta.url), 'utf8');
+  for (const key of [
+    'fal_image_tzs',
+    'fal_video_second_tzs',
+    'fal_music_minute_tzs',
+    'fal_voice_1000_chars_tzs',
+    'fal_speech_minute_tzs',
+    'fal_animation_tzs',
+    'fal_motion_second_tzs',
+    'fal_avatar_video_second_tzs',
+  ]) {
+    assert.match(source, new RegExp("\\\\['" + key + "'"));
   }
 });
