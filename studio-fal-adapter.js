@@ -196,4 +196,16 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
       res.json(view(db.prepare('SELECT * FROM studio_fal_jobs WHERE id=?').get(j.id)));
     }catch(e){res.status(e.status||502).json({error:'Imeshindikana kupata matokeo ya fal.ai: '+e.message.slice(0,200)})}
   });
+  return async (key, customerPrice) => {
+    const task = Object.keys(TASKS).find(id => TASKS[id][2] === key);
+    if (!task) return;
+    const existing = db.prepare('SELECT provider_cost,currency,notes FROM admin_pricing WHERE config_key=?').get(key);
+    await falStore.savePrice(task, {
+      providerCost: Number(existing?.provider_cost || 0),
+      customerPrice: Number(customerPrice),
+      currency: existing?.currency || 'TZS',
+      notes: existing?.notes || '',
+      updatedAt: now(),
+    });
+  };
 }
