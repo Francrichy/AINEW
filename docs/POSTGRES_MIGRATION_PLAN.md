@@ -55,3 +55,14 @@ Do not merge this branch into `main` while the runtime still depends on `better-
 - The runtime-ready flag must not be set until every AINEW runtime database call site has moved to PostgreSQL and payment callback concurrency/idempotency integration tests pass.
 - Missing any one requirement blocks Live initiation. Automated tests use a fake token and never contact PawaPay or initiate a real deposit.
 - This is an additional safety gate, not evidence that the PostgreSQL runtime conversion is complete. The application still uses SQLite until the full refactor is finished.
+
+## Additional PostgreSQL modules prepared (2026-11-30)
+The following standalone modules have since been added on the migration branch. They are still **not mounted into the production server**:
+- `api-keys-postgres.js` and `api-chat-postgres.js`: API key lifecycle and `/v1/chat` wallet billing.
+- `connections-postgres.js`: owner-scoped GitHub/Render connection management with encrypted secret storage.
+- `plugin-preferences-postgres.js`: owner-scoped built-in plugin preference upserts.
+- `liveavatar-postgres.js`: LiveAvatar catalog, token creation, connected/end callbacks and PostgreSQL-backed session billing.
+- `db/daily-usage-postgres.js`: East Africa date-aware atomic daily counters.
+- `bots-partners-postgres.js`: owner-scoped bot CRUD and partner application submission.
+
+Tests and static module-audit entries were added for these modules. The latest commit containing these changes is `28ed33eb8d3e1e828e022ab9990824fa4fab94a8`. CI status for this exact head has not yet been returned by the GitHub Actions lookup, so these latest additions must not be described as CI-verified. Runtime wiring and end-to-end tests remain outstanding.
