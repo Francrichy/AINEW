@@ -9,11 +9,12 @@ function response() {
 function setup({ plan = 'paid', balance = 1000, count = 0 } = {}) {
   const app = { routes: [], post(path, ...handlers) { this.routes.push(['POST', path, handlers]); }, get(path, ...handlers) { this.routes.push(['GET', path, handlers]); }, delete(path, ...handlers) { this.routes.push(['DELETE', path, handlers]); } };
   const calls = [];
-  const db = { query: async (sql, values = []) => {
+  const query = async (sql, values = []) => {
     calls.push({ sql, values });
     if (/COUNT\(\*\)/.test(sql)) return { rows: [{ count }] };
     return { rows: [{ id: 4, name: 'Ufunguo', prefix: 'mlm_123456', created: 10, last_used: null }] };
-  } };
+  };
+  const db = { query, transaction: async fn => fn({ query }) };
   const wallet = { cashWalletBalance: async () => balance };
   registerPostgresApiKeyRoutes(app, { db, need: (_req, _res, next) => next(), wallet, now: () => 99, makeKey: () => 'mlm_' + 'a'.repeat(48) });
   return { app, calls, db, plan };
