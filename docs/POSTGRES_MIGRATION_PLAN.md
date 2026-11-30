@@ -186,3 +186,9 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - Added `runtime-postgres-core.js` to mount PostgreSQL auth, optional user authentication middleware, account summary, billing/Wallet, developer information, API keys, bots, partner applications, and Platform Admin routes in a deliberate order.
 - The composition installs the auth middleware after public registration/login routes and supplies separate authenticated-user and constant-time Platform Admin middleware to protected modules.
 - Route ownership was made non-overlapping: account summary, developer info, API keys, bots and partner applications each have a single module owner. This is a core-route composition helper, not a complete production server entrypoint; Studio, chat, plugins, video, background jobs and PawaPay still require full integration and endpoint parity tests.
+
+
+### PostgreSQL AI/Studio route composition (2026-11-30)
+- Added `runtime-postgres-ai.js` to compose the PostgreSQL plugin runtime (built-in, Composio, Fleet, GitHub/Render connection management), `/api/chat`, `/api/approve`, `/api/image`, `/v1/chat`, Studio provider adapters, Studio Async, fal.ai Studio, LiveAvatar, Film Jobs and PawaPay routes.
+- The composition uses the actual configured plan keys for plugin entitlement checks and accepts explicit provider/model dependencies from the eventual server bootstrap.
+- Added a composition test that checks key endpoint presence and duplicate method/path registrations. This remains a route-composition helper; it is not yet wired to `package.json` or Render, and background-worker/static asset/legacy video parity remains outstanding.
