@@ -33,6 +33,6 @@ test('fal.ai PostgreSQL price keys are seeded before Studio is enabled', async (
     'fal_motion_second_tzs',
     'fal_avatar_video_second_tzs',
   ]) {
-    assert.match(source, new RegExp("\\\\['" + key + "'"));
+    assert.ok(source.includes("['" + key + "'"), key + " missing from PostgreSQL billing defaults");
   }
 });
