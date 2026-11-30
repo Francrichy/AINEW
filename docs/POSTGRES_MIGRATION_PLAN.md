@@ -94,3 +94,5 @@ Tests and static module-audit entries were added for these modules. The latest c
 - Successful completed jobs now mark the reserved charge as captured.
 - If a provider has accepted a generation request but the subsequent PostgreSQL job update fails, the adapter no longer automatically refunds the customer while the remote generation may still be running; it records a capture-review state when the database is available.
 - The adapter remains standalone and is not yet mounted into the live runtime. Production integration requires the full PostgreSQL runtime cutover and worker/recovery validation.
+
+- Additional Studio Async tests exercise an atomic Wallet debit + job insert, provider job ID persistence, tenant-scoped polling, and transition from `reserved` to `captured` when generation completes.
