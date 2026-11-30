@@ -140,3 +140,27 @@ export function createPostgresComposio({
 
   return { registerRoutes, loadTool, toolsForUser, execute };
 }
+
+export function createPostgresComposioAgentAdapter(composio) {
+  if (typeof composio?.toolsForUser !== 'function' || typeof composio?.execute !== 'function') {
+    throw new TypeError('Composio PostgreSQL adapter is required.');
+  }
+  const descriptors = new Map();
+  return Object.freeze({
+    async activeTools(user) {
+      const result = await composio.toolsForUser(user);
+      const tools = Array.isArray(result.tools) ? result.tools : [];
+      descriptors.set(String(user.id), new Map(tools.map(tool => [tool.name, tool])));
+      return { specs: result.specs || [], notes: result.notes || [] };
+    },
+    async getTool(user, name) {
+      return descriptors.get(String(user.id))?.get(name) || null;
+    },
+    async executeTool(userId, name, args, { approved = false } = {}) {
+      const tool = descriptors.get(String(userId))?.get(name);
+      if (!tool) throw new Error('Composio tool haipo au muunganisho haujaidhinishwa.');
+      if (tool.w && !approved) throw new Error('Kitendo hiki kinahitaji idhini ya mtumiaji.');
+      return composio.execute(userId, tool, args);
+    },
+  });
+}
