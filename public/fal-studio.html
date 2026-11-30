@@ -74,6 +74,18 @@ main>p{max-width:780px;color:#b8b0c5}
 @media(max-width:620px){header{align-items:flex-start;flex-wrap:wrap;gap:8px}header nav{width:100%;justify-content:space-between;gap:4px;font-size:.72rem}header nav a{padding:7px 5px}main{padding:18px 12px 45px}.studio-layout{gap:12px}.studio-preview{padding:10px;border-radius:16px}.preview-screen{aspect-ratio:16/9}.service-picker{grid-template-columns:1fr;gap:8px;margin:14px 0 10px}.service-choice{min-height:66px;flex-direction:row;align-items:center}.studio-controls>.panel{padding:13px;border-radius:16px}.studio-controls .grid{grid-template-columns:1fr}.studio-controls .actions{display:grid;grid-template-columns:1fr}.studio-controls .actions button{width:100%}}
 @media(prefers-reduced-motion:reduce){.preview-glow{animation:none}}
 
+
+/* Avatar picker: visual cards with compact mobile-first controls */
+.avatar-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 16px}
+.avatar-card{min-width:0;display:flex;flex-direction:column;gap:7px;padding:8px;border:1px solid #40364d;border-radius:14px;background:#100e17;color:#f5efff;text-align:left;cursor:pointer;transition:border-color .18s,transform .18s,background .18s}
+.avatar-card:hover{border-color:#a78bfa;transform:translateY(-2px)}
+.avatar-card[aria-pressed="true"]{border-color:#c4a7ff;background:linear-gradient(145deg,#2b1d3d,#15111e);box-shadow:0 0 0 1px #c4a7ff55}
+.avatar-card img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 24%;border-radius:9px;background:#211a2c}
+.avatar-card strong{font-size:.84rem;padding:0 3px}
+.avatar-card small{font-size:.68rem;color:#a99eb8;padding:0 3px}
+.avatar-gallery-note{font-size:.76rem;color:#a99eb8;line-height:1.45;margin:0 0 10px}
+@media(max-width:620px){.avatar-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.avatar-card{padding:7px}.avatar-card img{aspect-ratio:5/4;object-position:center 22%}.avatar-card strong{font-size:.82rem}}
+
 </style>
 </head>
 <body>
@@ -97,7 +109,15 @@ main>p{max-width:780px;color:#b8b0c5}
 <div id="voiceModeWrap" class="hidden"><label for="voiceMode">Sauti ya Talking Avatar</label><select id="voiceMode"><option value="upload">Nina sauti yangu (upload)</option><option value="script">Andika script · AI itazungumza</option></select></div>
 <div id="ttsVoiceWrap" class="hidden"><label for="ttsVoice">Chagua sauti ya AI</label><select id="ttsVoice"><option>Aria</option><option>Sarah</option><option>Roger</option><option>Laura</option><option>Charlie</option><option>George</option><option>Matilda</option><option>Jessica</option></select></div>
 <div id="promptWrap"><label for="prompt">Eleza video au kitendo cha avatar</label><textarea id="prompt" maxlength="6000" placeholder="Mfano: Ngina anatembea ndani ya duka la kisasa, anachukua pakiti ya kahawa na kuionyesha kamera. Mwanga wa kitaalamu, movement ya asili..."></textarea></div>
-<div id="imageWrap"><section class="panel" style="margin:12px 0;padding:14px;border-color:#343434"><h2 style="font-size:1.05rem;margin:0 0 8px">Avatar za Mlimani</h2><p class="help">Chagua avatar rasmi ya Mlimani. Picha ya uso hutumika kwa Talking Avatar; picha ya mwili mzima kwa Full Motion.</p><div class="grid"><div><label for="officialAvatar">Chagua avatar</label><select id="officialAvatar"><option value="">Chagua avatar rasmi...</option><option value="ngina">Ngina</option><option value="ethan">Ethan</option><option value="ashura">Ashura</option><option value="blessing">Blessing</option><option value="jackson">Jackson</option><option value="mariam">Mariam</option></select></div><div><label for="officialAvatarView">Aina ya picha</label><select id="officialAvatarView"><option value="face">Picha ya uso</option><option value="full">Mwili mzima</option></select></div></div><div id="officialAvatarPreviewWrap" class="hidden" style="margin-top:12px"><img id="officialAvatarPreview" alt="Muonekano wa avatar iliyochaguliwa" style="display:block;width:min(100%,260px);max-height:300px;object-fit:contain;border-radius:14px;background:#111;border:1px solid #333"><p class="help" id="officialAvatarHint"></p></div></section><label for="imageFile">Au pakia picha yako / picha nyingine</label><input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><label for="imageUrl">Au kiungo cha picha (HTTPS)</label><input id="imageUrl" type="url" placeholder="https://...">
+<div id="imageWrap"><section class="panel" style="margin:12px 0;padding:14px;border-color:#343434"><h2 style="font-size:1.05rem;margin:0 0 8px">Avatar za Mlimani</h2><p class="help">Chagua avatar rasmi ya Mlimani. Picha ya uso hutumika kwa Talking Avatar; picha ya mwili mzima kwa Full Motion.</p><p class="help">Chagua mhusika kwa kugusa picha. Ngina na Ethan ni wahusika wakuu wa Mlimani Studio.</p>
+<div class="avatar-gallery" id="avatarGallery" aria-label="Chagua avatar ya Mlimani">
+<button type="button" class="avatar-card" data-avatar="ngina" aria-pressed="false"><img src="/pichaa/avatars/ngina-face.jpg" alt="Ngina avatar" loading="lazy"><strong>Ngina</strong><small>Female presenter</small></button>
+<button type="button" class="avatar-card" data-avatar="ethan" aria-pressed="false"><img src="/pichaa/avatars/ethan-face.jpg" alt="Ethan avatar" loading="lazy"><strong>Ethan</strong><small>Male presenter</small></button>
+<button type="button" class="avatar-card" data-avatar="ashura" aria-pressed="false"><img src="/pichaa/avatars/ashura-face.jpg" alt="Ashura avatar" loading="lazy"><strong>Ashura</strong><small>Studio avatar</small></button>
+<button type="button" class="avatar-card" data-avatar="blessing" aria-pressed="false"><img src="/pichaa/avatars/blessing-face.jpg" alt="Blessing avatar" loading="lazy"><strong>Blessing</strong><small>Studio avatar</small></button>
+<button type="button" class="avatar-card" data-avatar="jackson" aria-pressed="false"><img src="/pichaa/avatars/jackson-face.jpg" alt="Jackson avatar" loading="lazy"><strong>Jackson</strong><small>Studio avatar</small></button>
+<button type="button" class="avatar-card" data-avatar="mariam" aria-pressed="false"><img src="/pichaa/avatars/mariam-face.jpg" alt="Mariam avatar" loading="lazy"><strong>Mariam</strong><small>Studio avatar</small></button>
+</div><div class="grid"><div><label for="officialAvatar">Chagua avatar</label><select id="officialAvatar"><option value="">Chagua avatar rasmi...</option><option value="ngina">Ngina</option><option value="ethan">Ethan</option><option value="ashura">Ashura</option><option value="blessing">Blessing</option><option value="jackson">Jackson</option><option value="mariam">Mariam</option></select></div><div><label for="officialAvatarView">Aina ya picha</label><select id="officialAvatarView"><option value="face">Picha ya uso</option><option value="full">Mwili mzima</option></select></div></div><div id="officialAvatarPreviewWrap" class="hidden" style="margin-top:12px"><img id="officialAvatarPreview" alt="Muonekano wa avatar iliyochaguliwa" style="display:block;width:min(100%,260px);max-height:300px;object-fit:contain;border-radius:14px;background:#111;border:1px solid #333"><p class="help" id="officialAvatarHint"></p></div></section><label for="imageFile">Au pakia picha yako / picha nyingine</label><input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><label for="imageUrl">Au kiungo cha picha (HTTPS)</label><input id="imageUrl" type="url" placeholder="https://...">
 <label for="savedAvatar">Au tumia avatar/picha uliyohifadhi awali</label><div class="grid"><select id="savedAvatar"><option value="">Chagua kutoka kwenye maktaba yako...</option></select><button id="refreshAvatars" type="button" class="secondary">Onyesha upya</button></div><p class="help">Picha utakazopakia hapa zitahifadhiwa kwenye Maktaba ya Studio (Cloudflare R2) na utaweza kuzitumia tena kwenye video zako.</p><p class="help">Talking Avatar: tumia picha ya uso iliyo wazi. Full Motion: picha ya mwili mzima husaidia movement. Tumia picha unayomiliki au una ruhusa ya kuitumia.</p></div>
 <div id="audioWrap"><label for="audioFile">Sauti / soundtrack (hiari kwa Video Creator na Full Motion; lazima kwa Talking Avatar ikiwa unatumia upload)</label><input id="audioFile" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/webm"><label for="audioUrl">Au kiungo cha sauti (HTTPS)</label><input id="audioUrl" type="url" placeholder="https://..."><p class="help">Talking Avatar hutumia sauti hii kulandanisha midomo. Hakikisha una haki ya kutumia sauti na ruhusa ya mtu husika.</p></div>
 <div class="grid">
@@ -191,6 +211,18 @@ async function loadAvatarLibrary(){
 $('refreshAvatars').addEventListener('click',loadAvatarLibrary);
 function updateOfficialAvatarPreview(){const name=$('officialAvatar').value,view=task.value==='motion'?'full':$('officialAvatarView').value;const wrap=$('officialAvatarPreviewWrap');if(!name){wrap.classList.add('hidden');return}const src='/pichaa/avatars/'+name+'-'+view+'.jpg';$('officialAvatarPreview').src=src;$('officialAvatarHint').textContent=(view==='face'?'Picha ya uso':'Picha ya mwili mzima')+' · '+name.charAt(0).toUpperCase()+name.slice(1);wrap.classList.remove('hidden')}
 $('officialAvatar').addEventListener('change',()=>{if($('officialAvatar').value){$('imageFile').value='';$('imageUrl').value='';$('savedAvatar').value=''}updateOfficialAvatarPreview();invalidateEstimate()});
+document.querySelectorAll('[data-avatar]').forEach(card=>card.addEventListener('click',()=>{
+ const name=card.dataset.avatar;
+ $('officialAvatar').value=name;
+ $('imageFile').value='';$('imageUrl').value='';$('savedAvatar').value='';
+ document.querySelectorAll('[data-avatar]').forEach(item=>item.setAttribute('aria-pressed',String(item===card)));
+ updateOfficialAvatarPreview();invalidateEstimate();
+}));
+function syncAvatarCards(){
+ const selected=$('officialAvatar').value;
+ document.querySelectorAll('[data-avatar]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.avatar===selected)));
+}
+
 $('officialAvatarView').addEventListener('change',()=>{updateOfficialAvatarPreview();invalidateEstimate()});
 task.addEventListener('change',updateOfficialAvatarPreview);
 
@@ -307,7 +339,7 @@ const startup=new URLSearchParams(location.search);
 const initialTask=['video','motion','avatar_video'].includes(startup.get('task'))?startup.get('task'):'video';
 task.value=initialTask;
 document.querySelectorAll('[data-service]').forEach(b=>b.classList.toggle('active',b.dataset.service===initialTask));
-fields();updateOfficialAvatarPreview();
+fields();updateOfficialAvatarPreview();syncAvatarCards();
 function openWallet(){const w=$('walletPanel');if(w){w.open=true;w.scrollIntoView({behavior:'smooth',block:'start'});refreshWallet();}}
 document.querySelector('.brand')?.insertAdjacentHTML('afterend',' <a href="#walletPanel" id="walletQuickLink" style="font-size:.82rem;color:#d8c3ff">Wallet / Add Funds</a>');
 $('walletQuickLink')?.addEventListener('click',e=>{e.preventDefault();openWallet()});
