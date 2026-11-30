@@ -76,5 +76,6 @@ Tests and static module-audit entries were added for these modules. The latest c
 - Fixed the bot plan-limit test fixture so it matches PostgreSQL `COUNT(*)` query text.
 - Fixed the LiveAvatar ownership test fixture so it returns a session only when both session ID and user ID match.
 - These are test-fixture corrections, not a claim that the production route logic has passed a fresh CI run.
-- Next implementation area: migrate Composio connected-account linking, verification, tool schema loading/execution and free-tier usage caps to async PostgreSQL. Keep plugin credentials encrypted, scoped by user, and keep monthly free usage caps concurrency-safe.
+- Added `composio-postgres.js` for Composio connected-account linking/verification, provider tool schema loading, tenant-scoped execution, and concurrency-safe monthly free usage reservations. Added focused tests and included the module in the static PostgreSQL audit. This module is still standalone and is not mounted in the active server runtime.
+- Remaining plugin work includes integrating this module with the existing catalog/tool-call planner, verifying write-action consent in the shared tool loop, and end-to-end testing free-tier caps and provider failures.
 - The strict SQLite audit remains a release blocker. No runtime cutover, Render deployment, or PawaPay Live activation has occurred.
