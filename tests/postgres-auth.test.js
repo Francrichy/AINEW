@@ -6,7 +6,7 @@ const env = { JWT_SECRET: 'a'.repeat(48) };
 
 test('PostgreSQL auth middleware loads the authenticated user asynchronously', async () => {
   const db = { query: async (sql, values) => {
-    assert.match(sql, /SELECT \\* FROM users WHERE id=\\$1/);
+    assert.match(sql, /SELECT \* FROM users WHERE id=\$1/);
     assert.deepEqual(values, [9]);
     return { rows: [{ id: 9, email: 'test@example.com', plan: 'free', expires: 0 }] };
   } };
@@ -22,7 +22,7 @@ test('PostgreSQL auth clears expired paid plans before exposing the user', async
   const calls = [];
   const db = { query: async (sql, values) => {
     calls.push({ sql, values });
-    if (/SELECT \\* FROM users/.test(sql)) return { rows: [{ id: 10, plan: 'biashara', expires: 1 }] };
+    if (/SELECT \* FROM users/.test(sql)) return { rows: [{ id: 10, plan: 'biashara', expires: 1 }] };
     return { rows: [] };
   } };
   const auth = createPostgresAuth({ db, env });
