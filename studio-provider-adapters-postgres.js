@@ -138,7 +138,7 @@ export async function registerPostgresStudioProviderRoutes(app, { db, need, env,
     const charge = await price('studio_image_tzs');
     const expected = Number(req.body?.expectedChargeTzs);
     if (!Number.isFinite(expected) || expected !== charge || charge <= 0) return res.status(409).json({ error: 'Bei haijaidhinishwa au imebadilika. Kagua makadirio mapya.' });
-    try { reserve(req.user.id, charge, 'Mlimani Studio Image reservation'); }
+    try { await reserve(req.user.id, charge, 'Mlimani Studio Image reservation'); }
     catch (error) { return res.status(error.status || 402).json({ error: error.message }); }
     let reserved = true;
     try {
@@ -156,7 +156,7 @@ export async function registerPostgresStudioProviderRoutes(app, { db, need, env,
       res.set({ 'Content-Type': response.headers.get('content-type') || 'image/png', 'Content-Disposition': 'attachment; filename="mlimani-image.png"', 'Cache-Control': 'private, no-store', 'X-Studio-Charged-Tzs': String(charge) });
       return res.send(image);
     } catch (error) {
-      if (reserved) { try { refund(req.user.id, charge, 'Refund ya Stability AI Image iliyoshindwa'); } catch (e) { console.error('Stability refund failed:', e.message); } }
+      if (reserved) { try { await refund(req.user.id, charge, 'Refund ya Stability AI Image iliyoshindwa'); } catch (e) { console.error('Stability refund failed:', e.message); } }
       console.error('Stability image error:', error.message);
       return res.status(502).json({ error: 'Imeshindikana kutengeneza picha. ' + error.message.slice(0, 300) });
     }
