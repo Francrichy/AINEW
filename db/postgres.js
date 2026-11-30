@@ -59,7 +59,7 @@ function createExecutor(execute) {
         },
         async run(...values) {
           const result = await execute(normalizeSql(sql), values);
-          return { changes: result.rowCount || 0, rows: result.rows || [] };
+          return { changes: result.rowCount || 0, rows: result.rows || [], lastInsertRowid: result.rows?.[0]?.id };
         },
       });
     },
