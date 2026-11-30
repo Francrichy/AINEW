@@ -27,7 +27,7 @@ async function parseBody(response) {
   if (!response.ok) throw Object.assign(new Error(String(body.message || body.error || body.error_message || body.detail || 'HTTP ' + response.status).slice(0, 500)), { status: response.status });
   return body;
 }
-const voiceSeconds = script => Math.max(5, Math.min(600, Math.ceil(String(script || '').trim().split(/\\s+/).filter(Boolean).length / 2.5)));
+const voiceSeconds = script => Math.max(5, Math.min(600, Math.ceil(String(script || '').trim().split(/\s+/).filter(Boolean).length / 2.5)));
 
 export function normalizeStudioAsyncJob(provider, data) {
   if (provider === 'runway') {
