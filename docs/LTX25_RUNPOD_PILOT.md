@@ -46,3 +46,21 @@ The current Node Film Worker is Agnes-only and uses FFmpeg to concatenate clips.
 
 ## Current state
 This document is preparation only. No RunPod endpoint has been created, no GPU worker has been launched, no inference request has been sent, no RunPod credits have been purchased, and no production code has been changed.
+
+
+## Billing verification (checked 2026-12-01)
+- RunPod billing documentation says credits are prepaid and deducted as resources are used; the account spend limit is USD 80/hour across resources by default, not a USD 3 lifetime or per-endpoint cap.
+- RunPod billing documentation says new users can start with as little as USD 10; credits are non-refundable. The exact minimum and permitted custom amount must be confirmed in the live Billing console before any payment.
+- Serverless billing includes worker cold start/model loading, execution, and idle timeout. A failed request can still incur worker charges.
+- Max workers = 1, Flex min workers = 0, idle timeout = 5 seconds, execution timeout, and disabled retries reduce exposure but do NOT create a hard USD 3 cap.
+- A zero account balance may stop compute, but it is not a reliable USD 3 cap because charges can be accrued before billing settles, and other resources/storage may also consume balance.
+- Therefore RunPod cannot currently be safely authorized under this USD 3 cap using only the documented standard account controls. Do not top up USD 10, do not enable auto-pay, and do not create or invoke a paid endpoint.
+
+## Model implementation findings
+- Official LTX-2.5 documentation recommends ComfyUI templates for quickest visual workflow, or the native Python `ltx-pipelines` package for automated integration.
+- Official Python stack currently specifies Python >=3.12, CUDA >=12.7, PyTorch ~=2.7. The LTX-2.5 model is split into multiple component weights; first-time Hugging Face access requires accepting the model terms.
+- The official LTX-2.5 text-to-video workflow generates synchronized video and audio, but intelligible controlled Swahili/English speech still requires a separate acceptance test. Native audio is not a promise of specific spoken words.
+- Do not use the older LTX-Video v0.9 repository as the implementation target; use the official LTX-2.5 repository and current docs.
+
+## Safer next step
+Continue only with no-cost work: draft and validate the Python worker/container and API contract locally, without downloading large model weights, connecting a paid GPU, or making any hosted inference call. Keep production disabled. Revisit RunPod inference only if the provider offers a genuine per-pilot hard cap at or below USD 3, or the user separately approves a different budget.
