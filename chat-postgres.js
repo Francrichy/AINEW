@@ -77,7 +77,7 @@ export function registerPostgresChatRoutes(app,{
   if(p.st.sessionExpiresAt&&now()>=p.st.sessionExpiresAt){pending.delete(id);return responseError(res,410,'Muda wa kikao umeisha. Anza mazungumzo mapya.');}
   pending.delete(id);
   try{
-   p.st.messages.push({role:'tool',tool_call_id:p.call.id,content:req.body?.allow?await safeExecute(p.st.u.id,p.call.function.name,p.args,{approved:true}):'Mtumiaji amekataa kitendo hiki.'});
+   p.st.messages.push({role:'tool',tool_call_id:p.call.id,content:req.body?.allow===true?await safeExecute(p.st.u.id,p.call.function.name,p.args,{approved:true}):'Mtumiaji amekataa kitendo hiki.'});
    const out=await runAgent(p.st);req.user=(await db.query('SELECT * FROM users WHERE id=$1',[req.user.id])).rows[0]||req.user;
    return res.json({...out,me:await info(req),sessionExpiresAt:p.st.sessionExpiresAt});
   }catch(e){return responseError(res,e.status||502,e.status===402?e.message:'Samahani, huduma ina shida kwa sasa.');}
