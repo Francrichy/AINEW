@@ -1,3 +1,5 @@
+import { hashPostgresApiKey } from './api-keys-postgres.js';
+export { hashPostgresApiKey };
 import { createPostgresBilling } from './db/billing-postgres.js';
 
 const asyncRoute = handler => (req,res,next) => Promise.resolve(handler(req,res,next)).catch(next);
