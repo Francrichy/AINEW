@@ -133,3 +133,9 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - Studio Async submission now treats ambiguous network timeouts/resets as a manual capture-review case instead of issuing an automatic Wallet refund, because the provider may have accepted the generation request before the connection failed. A focused regression test protects this behavior.
 
 - For ambiguous Studio provider submission outcomes, the route returns HTTP 202 with a `submission_review` job state and an explicit instruction not to submit the same generation again, reducing the risk of duplicate provider jobs and duplicate charges.
+
+
+### Mlimani Fleet chat adapter (2026-11-30)
+- Added `createPostgresFleetAgentAdapter` to load only the authenticated tenant's active, unexpired Fleet MCP tools, expose function schemas to the chat agent, and call the stored tenant-specific endpoint/token.
+- The adapter re-reads the owner-scoped connection before every tool execution, checks expiry, and enforces explicit approval for the Fleet write-approval tool.
+- Added tests for tenant scoping, expiry, token use, MCP execution and write-action approval. This is still not mounted in the production runtime.
