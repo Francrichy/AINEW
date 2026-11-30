@@ -66,3 +66,7 @@ The following standalone modules have since been added on the migration branch. 
 - `bots-partners-postgres.js`: owner-scoped bot CRUD and partner application submission.
 
 Tests and static module-audit entries were added for these modules. The latest commit containing these changes is `28ed33eb8d3e1e828e022ab9990824fa4fab94a8`. CI status for this exact head has not yet been returned by the GitHub Actions lookup, so these latest additions must not be described as CI-verified. Runtime wiring and end-to-end tests remain outstanding.
+
+- `fleet-connector-postgres.js`: PostgreSQL-backed Mlimani Fleet MCP token verification, encrypted connection storage, owner-scoped disconnect and tenant-scoped tool metadata.
+- Corresponding tests were added in `tests/postgres-fleet-connector.test.js`.
+- Latest branch head at this update: `9fdb2a6a15763c1670e31f4aed17aef3442a6371`. GitHub reports no status checks for this exact head; the earlier 104/104 green CI result applies only to its earlier verified commit, not these later additions.
