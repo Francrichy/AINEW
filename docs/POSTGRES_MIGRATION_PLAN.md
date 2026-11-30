@@ -198,3 +198,10 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - Added `runtime-postgres-app.js`, which initializes and mounts the PostgreSQL core routes first, then composes the AI/Studio/plugin/Film Jobs/PawaPay routes using the same Wallet, user-auth middleware and Platform Admin middleware.
 - Added an integration-style route registration test checking no duplicate method/path pairs, core authentication routes, chat/image/API endpoints, and the PawaPay webhook/router mounts.
 - This is now the combined route composition entry point for a future `server-postgres.js`, but it still does not replace the current `server.js`: static asset serving, the legacy `/api/video` workflow, background worker lifecycle, complete endpoint parity and a full PostgreSQL runtime smoke test remain release blockers.
+
+
+### Legacy `/api/video` PostgreSQL port (2026-11-30)
+- Added ordered migration `0002_video_jobs.sql` for durable video jobs and short-lived reference images. The migration runner now applies all numbered SQL migrations once using the `schema_migrations` ledger.
+- Added `video-postgres.js` with `/api/video/reference`, `/api/video/estimate`, `/api/video`, job status/file endpoints, atomic Wallet reservation + EAT daily quota enforcement, provider polling, output storage, refunds for explicit provider failures, and a manual-review/no-auto-refund path for ambiguous provider outcomes.
+- Startup recovery resumes queued jobs and OpenRouter jobs with stored provider IDs; interrupted synchronous Pollinations jobs are marked for review rather than submitted twice. Reference images are retained while a job remains in review.
+- The AI/Studio route composition mounts video routes and runs queued-job recovery. Tests cover Wallet reservation, successful capture, failure refunds, ambiguous timeouts, and reference image serving. Full UI/API parity and long-running worker behavior still need staging validation before cutover.
