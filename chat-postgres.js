@@ -25,7 +25,7 @@ export function registerPostgresChatRoutes(app,{
  const info=async req=>meInfo(req);
  const responseError=(res,status,message)=>res.status(status).json({error:message});
  const toolSpec=(specs)=>Array.isArray(specs)?specs:[];
- async function safeExecute(userId,name,args){try{return JSON.stringify(await executeTool(userId,name,args)).slice(0,6000);}catch(e){return 'Hitilafu: '+String(e.message||e).slice(0,500);}}
+ async function safeExecute(userId,name,args,options={approved:false}){try{return JSON.stringify(await executeTool(userId,name,args,options)).slice(0,6000);}catch(e){return 'Hitilafu: '+String(e.message||e).slice(0,500);}}
  async function askModel({model,models,maxTokens,messages,tools,timeout=60000}){
   const response=await fetchImpl(OR_URL+'/chat/completions',{method:'POST',signal:AbortSignal.timeout(timeout),headers:{Authorization:'Bearer '+OR_KEY,'Content-Type':'application/json','HTTP-Referer':env.SITE_URL||'https://mlimani.net','X-Title':'Mlimani'},body:JSON.stringify({model,...(models?.length>1?{models}:{}),max_tokens:maxTokens,usage:{include:true},...(tools?.length?{tools,tool_choice:'auto'}:{}),messages})});
   const data=await response.json().catch(()=>({}));
@@ -45,7 +45,7 @@ export function registerPostgresChatRoutes(app,{
     const descriptor=await getTool(st.u,name);
     if(!descriptor){st.messages.push({role:'tool',tool_call_id:call.id,content:'Zana haipo.'});continue;}
     if(descriptor.w){for(const [pendingId,item] of pending)if(now()-item.createdAt>10*60*1000)pending.delete(pendingId);const id=uuid();pending.set(id,{st,call,args,uid:st.u.id,createdAt:now()});return{pending:{id,tool:name,summary:String(descriptor.summary||name).slice(0,500)}};}
-    st.messages.push({role:'tool',tool_call_id:call.id,content:await safeExecute(st.u.id,name,args)});
+    st.messages.push({role:'tool',tool_call_id:call.id,content:await safeExecute(st.u.id,name,args,{approved:false})});
    }
    if(st.step++>=maxToolSteps)return{reply:'Nimefikia kikomo cha hatua. Jaribu ombi dogo zaidi.'};
    const freeToolMode=st.u.plan==='free'&&!st.cashPayg&&st.freeQuotaAvailable&&(!st.walletChat||await wallet.walletAvailable(st.u.id,'chat')<=0);
@@ -77,7 +77,7 @@ export function registerPostgresChatRoutes(app,{
   if(p.st.sessionExpiresAt&&now()>=p.st.sessionExpiresAt){pending.delete(id);return responseError(res,410,'Muda wa kikao umeisha. Anza mazungumzo mapya.');}
   pending.delete(id);
   try{
-   p.st.messages.push({role:'tool',tool_call_id:p.call.id,content:req.body?.allow?await safeExecute(p.st.u.id,p.call.function.name,p.args):'Mtumiaji amekataa kitendo hiki.'});
+   p.st.messages.push({role:'tool',tool_call_id:p.call.id,content:req.body?.allow?await safeExecute(p.st.u.id,p.call.function.name,p.args,{approved:true}):'Mtumiaji amekataa kitendo hiki.'});
    const out=await runAgent(p.st);req.user=(await db.query('SELECT * FROM users WHERE id=$1',[req.user.id])).rows[0]||req.user;
    return res.json({...out,me:await info(req),sessionExpiresAt:p.st.sessionExpiresAt});
   }catch(e){return responseError(res,e.status||502,e.status===402?e.message:'Samahani, huduma ina shida kwa sasa.');}
