@@ -19,7 +19,7 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
  const price=async key=>number((await db.query('SELECT customer_price FROM admin_pricing WHERE config_key=$1',[key])).rows[0]?.customer_price);
  const videoEstimate=async(duration,quality,balance)=>{
   const selected=qualityMap[quality];if(!selected)return{enabled:false,error:'Chagua ubora wa avatar unaotakiwa.'};
-  const rate=await price(selected.key),charge=rate*Math.ceil(duration/5),configured=provider==='openrouter'?Boolean(orKey):provider==='pollinations'?Boolean(pollinationsKey):false;
+  const rate=await price(selected.key),charge=rate*Math.ceil(duration/5),configured=provider==='openrouter'?Boolean(orKey&&env.OPENROUTER_VIDEO_MODEL):provider==='pollinations'?Boolean(pollinationsKey):false;
   return{quality,qualityLabel:selected.label,duration,customerPricePer5SecondsTzs:rate,estimatedChargeTzs:charge,walletBalanceTzs:balance,enabled:Boolean(configured&&rate>0&&balance>=charge),provider,note:!configured?'API ya mtoa huduma wa video haijaunganishwa au VIDEO_PROVIDER si sahihi.':rate<=0?'Admin bado hajaweka bei ya ubora huu.':balance<charge?'Salio la Wallet halitoshi.':'Bei na salio viko tayari.'};
  };
  const markReview=async(id,message)=>db.query("UPDATE video_jobs SET status='review',billing_status='review',error=$1,updated_at=$2 WHERE id=$3 AND billing_status='reserved'",[String(message).slice(0,500),now(),id]);
@@ -50,8 +50,8 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
      const submitted=await request(orUrl+'/videos',{method:'POST',headers:{Authorization:'Bearer '+orKey,'Content-Type':'application/json'},body:JSON.stringify(payload)},30000),data=await parseJson(submitted);
      if(!submitted.ok||!data.id||!data.polling_url){const e=new Error('OpenRouter: '+String(data.error?.message||data.error||data.message||'Ombi halikukubaliwa.').slice(0,400));e.status=submitted.status;throw e;}
      const parsed=new URL(data.polling_url,orUrl+'/');if(parsed.origin!==new URL(orUrl).origin)throw new Error('OpenRouter polling URL haikubaliki.');
-     providerId=String(data.id);pollingUrl=parsed.toString();
-     await db.query('UPDATE video_jobs SET provider_job_id=$1,polling_url=$2,updated_at=$3 WHERE id=$4',[providerId,pollingUrl,now(),id]);job.provider_job_id=providerId;job.polling_url=pollingUrl;
+     providerId=String(data.id);pollingUrl=parsed.toString();job.provider_job_id=providerId;job.polling_url=pollingUrl;
+     await db.query('UPDATE video_jobs SET provider_job_id=$1,polling_url=$2,updated_at=$3 WHERE id=$4',[providerId,pollingUrl,now(),id]);
     }
     const deadline=now()+12*60*1000;let completed=null;
     while(now()<deadline){
@@ -86,7 +86,7 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
    else{try{await refundJob(id,error.message);}catch(refundError){logger.error('Video refund failed:',id,refundError.message);try{await markReview(id,'Refund review required: '+refundError.message);}catch{}}}
    logger.error('PostgreSQL video job failed:',id,error.message);
   }finally{
-   if(job.reference_id){try{await db.query('DELETE FROM video_reference_images WHERE id=$1',[job.reference_id]);}catch(e){logger.error('Video reference cleanup failed:',e.message);}}
+   if(job.reference_id){try{const latest=await db.query('SELECT status FROM video_jobs WHERE id=$1',[id]);if(['done','error'].includes(latest.rows[0]?.status))await db.query('DELETE FROM video_reference_images WHERE id=$1',[job.reference_id]);}catch(e){logger.error('Video reference cleanup failed:',e.message);}}
   }
  };
  app.post('/api/video/reference',express.raw({type:['image/jpeg','image/png','image/webp'],limit:'5mb'}),need,asyncRoute(async(req,res)=>{
@@ -94,7 +94,7 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
   if(!Buffer.isBuffer(req.body)||!req.body.length)return res.status(400).json({error:'Chagua picha ya bidhaa kwanza.'});
   if(!['image/jpeg','image/png','image/webp'].includes(type))return res.status(415).json({error:'Picha lazima iwe JPG, PNG au WEBP.'});
   if(req.body.length>5*1024*1024)return res.status(413).json({error:'Picha isizidi MB 5.'});
-  const id=uuid(),stamp=now(),expires=stamp+10*60*1000;
+  const id=uuid(),stamp=now(),expires=stamp+20*60*1000;
   await db.query('INSERT INTO video_reference_images(id,user_id,content_type,image_data,created_at,expires_at) VALUES($1,$2,$3,$4,$5,$6)',[id,req.user.id,type,req.body,stamp,expires]);
   return res.json({referenceId:id,expiresAt:expires});
  }));
@@ -113,14 +113,14 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
   const user=req.user,duration=Number(req.body?.duration||5),quality=String(req.body?.avatarQuality||'realistic');
   if(![5,15].includes(duration))return res.status(400).json({error:'Kwa sasa video za sekunde 5 au 15 pekee ndizo zinazotumika.'});
   if(!qualityMap[quality])return res.status(400).json({error:'Chagua ubora sahihi wa avatar.'});
+  if(!['pollinations','openrouter'].includes(provider))return res.status(503).json({error:'VIDEO_PROVIDER lazima iwe pollinations au openrouter.'});
+  if(provider==='pollinations'&&!pollinationsKey)return res.status(503).json({error:'Pollinations API key haijawekwa kwenye Render.'});
+  if(provider==='openrouter'&&(!orKey||!env.OPENROUTER_VIDEO_MODEL))return res.status(503).json({error:'OpenRouter video API key au model haijawekwa kwenye Render.'});
   const estimate=await videoEstimate(duration,quality,await wallet.cashWalletBalance(user.id));
   if(estimate.customerPricePer5SecondsTzs<=0)return res.status(503).json({error:estimate.note});
   const expected=Number(req.body?.expectedChargeTzs);
   if(!Number.isFinite(expected)||Math.abs(expected-estimate.estimatedChargeTzs)>0.01)return res.status(409).json({error:'Bei imebadilika. Tafadhali kagua makadirio mapya kabla ya kuendelea.',currentEstimate:estimate});
   if(!estimate.enabled)return res.status(402).json({error:'Salio la Wallet halitoshi kwa ubora huu wa video. Ongeza salio kuendelea.'});
-  if(!['pollinations','openrouter'].includes(provider))return res.status(503).json({error:'VIDEO_PROVIDER lazima iwe pollinations au openrouter.'});
-  if(provider==='pollinations'&&!pollinationsKey)return res.status(503).json({error:'Pollinations API key haijawekwa kwenye Render.'});
-  if(provider==='openrouter'&&(!orKey||!env.OPENROUTER_VIDEO_MODEL))return res.status(503).json({error:'OpenRouter video API key au model haijawekwa kwenye Render.'});
   const aspect=['9:16','16:9','1:1'].includes(req.body?.aspectRatio)?req.body.aspectRatio:'9:16',purpose=req.body?.purpose==='advertisement'&&duration===15?'advertisement':'video',credits=Math.ceil(duration/5),referenceId=String(req.body?.referenceId||'');
   let reference=null;
   if(referenceId){const found=await db.query('SELECT id FROM video_reference_images WHERE id=$1 AND user_id=$2 AND expires_at>$3',[referenceId,user.id,now()]);reference=found.rows[0];if(!reference)return res.status(400).json({error:'Picha ya bidhaa imeisha muda. Chagua picha tena.'});if(duration!==15||purpose!=='advertisement')return res.status(400).json({error:'Picha ya bidhaa inatumika kwenye tangazo la sekunde 15 pekee.'});}
