@@ -1,5 +1,6 @@
 import express from 'express';
 import { randomUUID } from 'crypto';
+import { getPawaPayLiveGate } from './pawapay-live-gate.js';
 
 // PawaPay callbacks are treated only as notifications. The callback body itself
 // never authorizes a credit: we query PawaPay's authenticated API for the
@@ -11,6 +12,7 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     : 'https://api.pawapay.io')).replace(/\/+$/, '');
 
   const configured = () => Boolean(env.PAWAPAY_API_TOKEN);
+  const liveGate = () => getPawaPayLiveGate(env);
   async function getDeposit(depositId) {
     if (!configured()) throw new Error('PawaPay API token haijawekwa.');
     const response = await fetch(base + '/v2/deposits/' + encodeURIComponent(depositId), {
@@ -32,7 +34,8 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
       callbackPath: '/api/webhooks/pawapay/deposits',
       supports: ['subscription', 'wallet_topup', 'video_package'],
       readyForPayments: false,
-      note: 'Deposit initiation and merchant correspondent mapping must be configured and tested before enabling checkout.'
+      liveGate: liveGate(),
+      note: 'Malipo ya Live hubaki yamefungwa hadi runtime yote iwe PostgreSQL, majaribio ya callback/idempotency yapite, na ruhusa ya Live iwekwe wazi.'
     });
   });
 
@@ -86,7 +89,7 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
   // correspondents explicitly listed in PAWAPAY_TZA_CORRESPONDENTS are accepted.
   router.post('/deposits', need, async (req, res) => {
     if (!configured()) return res.status(503).json({ error: 'PawaPay haijaunganishwa.' });
-    if (env.PAWAPAY_ENV !== 'sandbox') return res.status(403).json({ error: 'Deposit initiation imefungwa nje ya Sandbox kwa sasa.' });
+    if (env.PAWAPAY_ENV !== 'sandbox' && !liveGate().allowed) return res.status(403).json({ error: 'PawaPay Live imefungwa hadi PostgreSQL runtime, ukaguzi wa malipo, token na mipangilio yote ithibitishwe.', liveGate: liveGate() });
     const amount = Math.round(Number(req.body?.amountTzs));
     const phoneRaw = String(req.body?.phone || '').replace(/[\s()+.-]/g, '');
     let phone = phoneRaw;
