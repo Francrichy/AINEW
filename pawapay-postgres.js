@@ -4,7 +4,7 @@ import { getPawaPayLiveGate } from './pawapay-live-gate.js';
 import { creditCashWalletInTransaction } from './db/billing-postgres.js';
 import { activatePostgresSubscription, activatePostgresVideoPackage } from './db/subscriptions-postgres.js';
 
-export function registerPostgresPawaPayRoutes(app, { db, need, env, videoPackages = {}, notify = async () => {} }) {
+export function registerPostgresPawaPayRoutes(app, { db, need, env, videoPackages = {}, notify = async () => {}, fetchImpl = globalThis.fetch, clock = () => Date.now(), uuid = randomUUID }) {
   const router = express.Router();
   const base = String(env.PAWAPAY_API_URL || (env.PAWAPAY_ENV === 'sandbox'
     ? 'https://api.sandbox.pawapay.io' : 'https://api.pawapay.io')).replace(/\/+$/, '');
@@ -13,7 +13,7 @@ export function registerPostgresPawaPayRoutes(app, { db, need, env, videoPackage
 
   async function getDeposit(depositId) {
     if (!configured()) throw new Error('PawaPay API token haijawekwa.');
-    const response = await fetch(base + '/v2/deposits/' + encodeURIComponent(depositId), {
+    const response = await fetchImpl(base + '/v2/deposits/' + encodeURIComponent(depositId), {
       headers: { Authorization: 'Bearer ' + env.PAWAPAY_API_TOKEN, Accept: 'application/json' },
       signal: AbortSignal.timeout(15000),
     });
@@ -53,7 +53,7 @@ export function registerPostgresPawaPayRoutes(app, { db, need, env, videoPackage
       }
       const expected = Number(payment.amount_tzs || 0);
       const received = Number(verified.depositAmount || verified.depositedAmount || verified.amount || 0);
-      if (!(expected > 0) || !(received >= expected)) return res.status(409).json({ error: 'Kiasi kilichopokelewa hakilingani na kiasi kilichotarajiwa.' });
+      if (!(expected > 0) || received !== expected) return res.status(409).json({ error: 'Kiasi kilichopokelewa hakilingani na kiasi kilichotarajiwa.' });
 
       const applied = await db.transaction(async tx => {
         const locked = await tx.query("SELECT * FROM payments WHERE id=$1 AND ref=$2 FOR UPDATE", [payment.id, depositId]);
@@ -98,15 +98,15 @@ export function registerPostgresPawaPayRoutes(app, { db, need, env, videoPackage
     if (!allowed.length) return res.status(503).json({ error: 'Mitandao ya PawaPay Tanzania haijasanidiwa na Admin bado.' });
     if (!allowed.includes(correspondent)) return res.status(400).json({ error: 'Mtandao uliochagua haujaidhinishwa kwenye usanidi wa PawaPay.' });
 
-    const depositId = randomUUID();
-    const customerTimestamp = new Date().toISOString();
+    const depositId = uuid();
+    const customerTimestamp = new Date(clock()).toISOString();
     const payer = { type: 'MSISDN', address: { value: phone } };
     await db.query(
       "INSERT INTO payments(user_id,plan,phone,ref,created,amount_tzs,status) VALUES($1,'wallet_topup',$2,$3,$4,$5,'pending')",
-      [req.user.id, phone, depositId, Date.now(), amount],
+      [req.user.id, phone, depositId, clock(), amount],
     );
     try {
-      const response = await fetch(base + '/v2/deposits', {
+      const response = await fetchImpl(base + '/v2/deposits', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + env.PAWAPAY_API_TOKEN, 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ depositId, amount: String(amount), currency: 'TZS', country: 'TZA', correspondent, payer, customerTimestamp, statementDescription: 'Mlimani Wallet' }),
