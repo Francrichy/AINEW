@@ -44,5 +44,3 @@ export function registerPostgresApiKeyRoutes(app, { db, need, wallet, now = () =
   }));
   return app;
 }
-
-export const hashPostgresApiKey = key => createHash('sha256').update(String(key)).digest('hex');
