@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "db:migrate": "node scripts/migrate-postgres.js"
+    "db:migrate": "node scripts/migrate-postgres.js",
+    "db:audit": "node scripts/audit-sqlite-runtime.js"
   },
   "engines": {
     "node": ">=20"
