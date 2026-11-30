@@ -139,3 +139,9 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - Added `createPostgresFleetAgentAdapter` to load only the authenticated tenant's active, unexpired Fleet MCP tools, expose function schemas to the chat agent, and call the stored tenant-specific endpoint/token.
 - The adapter re-reads the owner-scoped connection before every tool execution, checks expiry, and enforces explicit approval for the Fleet write-approval tool.
 - Added tests for tenant scoping, expiry, token use, MCP execution and write-action approval. This is still not mounted in the production runtime.
+
+
+### Shared plugin-agent composition (2026-11-30)
+- Added `plugin-agent-postgres.js` to combine multiple PostgreSQL plugin adapters behind the chat agent's `activeTools`, `getTool`, and `executeTool` contract.
+- It merges function schemas/notes, tracks the owning provider per user and tool name, prevents cross-tenant descriptor lookup, and forwards explicit approval context to the provider adapter.
+- Composio and Mlimani Fleet adapters can now be composed into one PostgreSQL chat tool layer. Built-in tools and GitHub/Render connectors still need their own PostgreSQL adapters before the full catalog can be mounted.
