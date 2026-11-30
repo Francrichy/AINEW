@@ -96,3 +96,10 @@ Tests and static module-audit entries were added for these modules. The latest c
 - The adapter remains standalone and is not yet mounted into the live runtime. Production integration requires the full PostgreSQL runtime cutover and worker/recovery validation.
 
 - Additional Studio Async tests exercise an atomic Wallet debit + job insert, provider job ID persistence, tenant-scoped polling, and transition from `reserved` to `captured` when generation completes.
+
+
+### PawaPay PostgreSQL payment verification hardening (2026-11-30)
+- Deposit callback verification now requires the provider-reported TZA/TZS amount to exactly match the amount stored for the pending payment before any Wallet/subscription credit is applied.
+- Provider fetch, clock and deposit ID generation are injectable for deterministic tests.
+- Added tests proving amount mismatches do not enter the credit transaction and PawaPay Live initiation remains blocked unless every explicit readiness gate is enabled.
+- PawaPay Live remains disabled in the active runtime; this is test coverage only, not a live payment activation.
