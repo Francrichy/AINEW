@@ -21,7 +21,7 @@ export function registerPostgresAdminAccountRoutes(app, { db, admin, plans = {},
       : await db.query('SELECT id FROM users WHERE phone=$1', [normalizePhone(login)]);
     const user = result.rows[0];
     if (!user) return res.status(404).json({ error: 'Mtumiaji au mpango haupatikani.' });
-    const days = Math.max(1, Math.min(3650, Math.round(Number(req.body?.days) || 30)));
+    const days = Math.max(1, Math.min(366, Math.round(Number(req.body?.days) || 30)));
     await db.transaction(tx => activatePostgresSubscription(tx, user.id, plan, days, null));
     return res.json({ ok: 1 });
   }));
