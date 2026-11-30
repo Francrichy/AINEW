@@ -15,7 +15,7 @@ test('PostgreSQL AI and Studio route composition mounts chat, plugins, image, St
  const result=await registerPostgresAiStudioRoutes(app,{db,env:{PAWAPAY_ENV:'sandbox'},plans:{free:{name:'Bure',bots:2},kawaida:{name:'Kawaida',bots:1}},videoPackages:{},wallet,need,admin,pluginRuntimeOptions,chatOptions,imageOptions,apiChatOptions,liveAvatarOptions});
  const keys=app.routes.map(x=>x[0]+' '+x[1]);
  assert.equal(new Set(keys).size,keys.length,'AI/Studio routes must not be registered twice');
- for(const path of ['/api/chat','/api/approve','/api/image','/v1/chat','/api/studio/motion/jobs','/api/liveavatar/session-token'])assert.ok(keys.includes((path==='/v1/chat'?'POST':'POST')+' '+path),path+' route missing');
+ for(const path of ['/api/chat','/api/approve','/api/image','/api/video','/api/video/estimate','/v1/chat','/api/studio/motion/jobs','/api/liveavatar/session-token'])assert.ok(keys.includes((path==='/v1/chat'?'POST':'POST')+' '+path),path+' route missing');
  assert.ok(app.mounts.some(x=>x[0]==='/api/pawapay'),'PawaPay/Studio router mount missing');
- assert.ok(result.plugins.agent);
+ assert.ok(result.plugins.agent);assert.ok(result.video);
 });
