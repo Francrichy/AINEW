@@ -42,12 +42,26 @@ test('Long Video Creator supports 10/20-minute projects and independent scene ed
   assert.match(billing, /Long Video Creator kwa sekunde/);
 });
 
-test('legacy studio route redirects to the current Mlimani home page', () => {
+test('legacy studio route opens the authenticated production workspace', () => {
   const legacy = readFileSync(path.join('public', 'studio.html'), 'utf8');
-  const home = readFileSync(path.join('public', 'index.html'), 'utf8');
-  assert.ok(legacy.includes('content="0;url=/'));
-  assert.ok(legacy.includes("location.replace('/')"));
-  assert.match(home, /Mlimani Studio/);
+  const studio = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
+  assert.ok(legacy.includes('content="0;url=/production-studio.html'));
+  assert.ok(legacy.includes("location.replace('/production-studio.html')"));
+  assert.match(studio, /Mlimani Studio/);
+});
+
+test('registration and login return users to their signed-in account', () => {
+  const login = readFileSync(path.join('public', 'login.html'), 'utf8');
+  const register = readFileSync(path.join('public', 'register.html'), 'utf8');
+  const server = readFileSync('server.js', 'utf8');
+  const store = readFileSync('auth-store.js', 'utf8');
+  assert.ok(login.includes("location.href='/chat.html'"));
+  assert.ok(register.includes("location.href='/chat.html'"));
+  assert.match(server, /createPersistentUserStore/);
+  assert.match(server, /await persistentUsers\.save\(user\)/);
+  assert.match(server, /await persistentUsers\.ready/);
+  assert.match(store, /CREATE TABLE IF NOT EXISTS ainew_users/);
+  assert.match(store, /AINEW_CONFIG_DATABASE_URL/);
 });
 
 test('AI Video offers quality tiers with upfront estimates and Admin-controlled prices', () => {
