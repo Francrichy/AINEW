@@ -30,6 +30,14 @@ const DEFAULT_PRICING = [
   ['studio_motion_second_tzs','Mlimani Motion Studio kwa sekunde','studio_motion','per_second',0,0,'TZS','Bei ya mteja kwa sekunde; weka baada ya kuthibitisha gharama za Runway/Luma.'],
   ['studio_avatar_video_second_tzs','Mlimani Avatar Video kwa sekunde','studio_avatar_video','per_second',0,0,'TZS','Bei ya mteja kwa sekunde; weka baada ya kuthibitisha gharama za HeyGen.'],
   ['studio_animation_tzs','Mlimani Animation Studio kwa kazi','studio_animation','per_animation',0,0,'TZS','Bei ya mteja kwa animation moja; weka baada ya kuchagua model na kuthibitisha gharama za Replicate.'],
+  ['fal_image_tzs','fal.ai Image','studio_fal','per_image',0,0,'TZS','Bei ya mteja kwa picha; weka baada ya kuthibitisha bei ya supplier.'],
+  ['fal_video_second_tzs','fal.ai Video','studio_fal','per_second',0,0,'TZS','Bei ya mteja kwa sekunde ya video; weka baada ya kuthibitisha bei ya supplier.'],
+  ['fal_music_minute_tzs','fal.ai Music','studio_fal','per_minute',0,0,'TZS','Bei ya mteja kwa dakika ya muziki; weka baada ya kuthibitisha bei ya supplier.'],
+  ['fal_voice_1000_chars_tzs','fal.ai Voice','studio_fal','per_1000_chars',0,0,'TZS','Bei ya mteja kwa herufi 1,000; weka baada ya kuthibitisha bei ya supplier.'],
+  ['fal_speech_minute_tzs','fal.ai Speech','studio_fal','per_minute',0,0,'TZS','Bei ya mteja kwa dakika ya speech recognition; weka baada ya kuthibitisha bei ya supplier.'],
+  ['fal_animation_tzs','fal.ai Animation','studio_fal','per_job',0,0,'TZS','Bei ya mteja kwa animation moja; weka baada ya kuthibitisha bei ya supplier.'],
+  ['fal_motion_second_tzs','fal.ai Motion','studio_fal','per_second',0,0,'TZS','Bei ya mteja kwa sekunde ya motion; weka baada ya kuthibitisha bei ya supplier.'],
+  ['fal_avatar_video_second_tzs','fal.ai Avatar Video','studio_fal','per_second',0,0,'TZS','Bei ya mteja kwa sekunde ya avatar video; weka baada ya kuthibitisha bei ya supplier.'],
 ];
 
 export async function initializePostgresBilling(db) {
