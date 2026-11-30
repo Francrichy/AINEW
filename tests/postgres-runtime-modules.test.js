@@ -25,6 +25,7 @@ const postgresModules = [
   'chat-postgres.js',
   'plugin-agent-postgres.js',
   'builtin-plugins-postgres.js',
+  'plugin-runtime-postgres.js',
   'admin-auth-postgres.js',
   'image-postgres.js',
   'db/billing-postgres.js',
