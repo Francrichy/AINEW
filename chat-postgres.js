@@ -60,7 +60,7 @@ export function registerPostgresChatRoutes(app,{
    const message=data.choices[0].message;
    const usage=data.usage||{};
    const rates=await pricing();
-   const usd=freeToolMode?0:(number(usage.cost)||(number(usage.prompt_tokens)*number(candidates[0].p)+number(usage.completion_tokens)*number(candidates[0].c)));
+   const usd=freeToolMode?0:(usage.cost!==undefined&&usage.cost!==null?number(usage.cost):(number(usage.prompt_tokens)*number(candidates[0].p)+number(usage.completion_tokens)*number(candidates[0].c)));
    const charge=usd*rates.markup*rates.fx*(st.multiplier||1);
    if(charge>0&&st.cashPayg)await wallet.consumeWalletCredits(st.u.id,'cash',charge,'Matumizi ya AI Chat');
    else if(charge>0&&st.walletChat)await wallet.consumeWalletCredits(st.u.id,'chat',charge,'Matumizi ya AI Chat');
@@ -107,6 +107,7 @@ export function registerPostgresChatRoutes(app,{
     const check=await db.query('SELECT * FROM studio_chat_sessions WHERE session_id=$1',[sessionId]);
     if(!check.rows[0]||check.rows[0].owner_key!==ownerKey)return responseError(res,404,'Kikao hiki hakipatikani.');
     if(check.rows[0].duration_tier!==durationTier)return responseError(res,409,'Huwezi kubadilisha muda katikati ya kikao. Anza mazungumzo mapya.');
+    if(number(check.rows[0].expires_at)<=stamp)return responseError(res,410,'Muda wa kikao umeisha. Anza mazungumzo mapya.');
     sessionExpiresAt=number(check.rows[0].expires_at);
    }else sessionExpiresAt=number(existing.rows[0].expires_at);
   }
