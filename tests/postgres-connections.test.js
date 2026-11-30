@@ -5,12 +5,12 @@ import { registerPostgresConnectionRoutes } from '../connections-postgres.js';
 function response() {
   return { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
 }
-function setup({ plan = 'kawaida', balance = 0, fetchImpl } = {}) {
+function setup({ plan = 'kawaida', balance = 0, fetchImpl, pluginPlans } = {}) {
   const app = { routes: [], get(path, ...handlers) { this.routes.push(['GET',path,handlers]); }, post(path, ...handlers) { this.routes.push(['POST',path,handlers]); }, delete(path, ...handlers) { this.routes.push(['DELETE',path,handlers]); } };
   const calls = [];
   const db = { query: async (sql, values=[]) => { calls.push({sql,values}); return { rows: [{ provider:'github', meta:'{"login":"owner"}', created:123 }] }; } };
   const wallet = { cashWalletBalance: async () => balance };
-  registerPostgresConnectionRoutes(app,{db,need:(_req,_res,next)=>next(),wallet,enc:value=>'encrypted:'+value,env:{},fetchImpl:fetchImpl|| (async()=>({ok:true,json:async()=>({login:'owner'})}))});
+  registerPostgresConnectionRoutes(app,{db,need:(_req,_res,next)=>next(),wallet,enc:value=>'encrypted:'+value,env:{},pluginPlans:pluginPlans||['free','kawaida','biashara','kampuni'],fetchImpl:fetchImpl|| (async()=>({ok:true,json:async()=>({login:'owner'})}))});
   return {app,calls};
 }
 
@@ -34,7 +34,7 @@ test('GitHub connection verifies token and stores only encrypted secret', async(
 });
 
 test('Free accounts without wallet balance cannot connect external providers',async()=>{
-  const {app,calls}=setup({plan:'free',balance:0});
+  const {app,calls}=setup({plan:'free',balance:0,pluginPlans:['kawaida','biashara','kampuni']});
   const route=app.routes.find(x=>x[0]==='POST'&&x[1]==='/api/connections/:provider')[2].at(-1),res=response();
   await route({user:{id:8,plan:'free'},params:{provider:'github'},body:{token:'github-token-123'}},res);
   assert.equal(res.statusCode,402);
