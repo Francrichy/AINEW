@@ -41,7 +41,7 @@ function fakeDb({ balances = [], existing = null, fail = null } = {}) {
   return {
     state,
     query,
-    transaction: async callback => { state.txCount++; return callback({ query }); },
+    transaction: async callback => { state.txCount++; const beforeBalances = state.balances.map(row => ({ ...row })); const beforeLedger = state.ledger.map(row => ({ ...row })); try { return await callback({ query }); } catch (error) { state.balances = beforeBalances; state.ledger = beforeLedger; throw error; } },
   };
 }
 
