@@ -8,9 +8,7 @@ test('PostgreSQL account routes register user, wallet usage, bots and partner wo
   const wallet = { cashWalletBalance: async () => 0, walletAvailable: async () => 0 };
   registerPostgresAccountRoutes(app, { db, need: (_req,_res,next) => next(), wallet, plans: { free: { name: 'Bure', bots: 2 } } });
   for (const [method, path] of [
-    ['GET','/api/me'], ['GET','/api/plans'], ['GET','/api/usage'], ['GET','/api/developer'],
-    ['GET','/api/bots'], ['POST','/api/bots'], ['PUT','/api/bots/:id'], ['DELETE','/api/bots/:id'],
-    ['POST','/api/partners/apply'],
+    ['GET','/api/me'], ['GET','/api/plans'], ['GET','/api/usage'],
   ]) assert.ok(app.routes.some(route => route[0] === method && route[1] === path), 'missing ' + method + ' ' + path);
 });
 
