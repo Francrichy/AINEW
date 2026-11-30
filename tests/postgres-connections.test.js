@@ -16,7 +16,7 @@ function setup({ plan = 'kawaida', balance = 0, fetchImpl } = {}) {
 
 test('PostgreSQL connection listing parses metadata and scopes rows to the owner', async()=>{
   const {app,calls}=setup();
-  const route=app.routes.find(x=>x[0]==='GET')[2][0],res=response();
+  const route=app.routes.find(x=>x[0]==='GET')[2].at(-1),res=response();
   await route({user:{id:9}},res);
   assert.deepEqual(res.body[0].meta,{login:'owner'});
   assert.deepEqual(calls[0].values,[9]);
