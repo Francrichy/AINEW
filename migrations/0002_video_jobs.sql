@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS video_reference_images (
   content_type TEXT NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
   image_data BYTEA NOT NULL,
   created_at BIGINT NOT NULL,
-  expires_at BIGINT NOT NULL
+  expires_at BIGINT NOT NULL,
+  daily_day DATE NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS video_reference_images_expiry_idx
