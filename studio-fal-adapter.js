@@ -12,7 +12,9 @@ const TASKS = {
   avatar_video: ['FAL_AVATAR_VIDEO_MODEL','FAL_AVATAR_VIDEO_INPUT_TEMPLATE','fal_avatar_video_second_tzs','Talking avatar · lip-sync','per_second',['imageUrl','audioUrl']]
 };
 const VIDEO_TOKEN_RATES = Object.freeze({ standard: 350, high: 2000 });
-const VIDEO_RESOLUTIONS = Object.freeze({ standard: '480P', high: '768P', premium: '1080P' });
+const VIDEO_RESOLUTIONS = Object.freeze({ standard: '480P', high: '768P' });
+const VIDEO_MODELS = Object.freeze({ standard: 'minimax/h3-max-turbo', high: 'minimax/h3-max' });
+const videoEndpoint = (quality, hasImage) => (VIDEO_MODELS[quality]||VIDEO_MODELS.standard)+(hasImage?'/image-to-video':'/text-to-video');
 const videoRate = quality => VIDEO_TOKEN_RATES[String(quality||'standard')] || 0;
 const fail = (message,status=400) => Object.assign(new Error(message),{status});
 const json = async r => { const d=await r.json().catch(()=>({})); if(!r.ok) throw fail(String(d.detail||d.message||d.error||'fal.ai HTTP '+r.status).slice(0,500),r.status); return d; };
@@ -147,6 +149,7 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
     const taskId=req.params.task,t=TASKS[taskId];if(!t)return res.status(404).json({error:'Task haijulikani.'});
     const cfg=config(taskId),secs=Math.max(1,Math.min(taskId==='video'?15:600,Math.round(+req.query.durationSeconds||5))),characters=Math.max(1,Math.min(12000,Math.round(+req.query.characters||1000)));
     const quality=String(req.query.quality||'standard'),isVideo=taskId==='video';
+    if(isVideo&&!VIDEO_TOKEN_RATES[quality])return res.status(400).json({error:'Kwa sasa chagua Standard au High Quality.'});
     const rate=isVideo?videoRate(quality):price(t[2]);
     const units=t[4]==='per_1000_chars'?Math.ceil(characters/1000):t[4]==='per_minute'?Math.ceil(secs/60):t[4]==='per_second'?secs:1;
     const charge=units*rate,balance=cashWalletBalance(db,req.user.id);
@@ -158,7 +161,9 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
     const taskId=req.params.task,t=TASKS[taskId];if(!t)return res.status(404).json({error:'Task haijulikani.'});
     let model,input,secs,charge,id;
     try{
-      const cfg=config(taskId),configuredModel=String(cfg.model||'');model=taskId==='video'?configuredModel.replace(/\/(text-to-video|image-to-video)$/,'')+(req.body?.imageUrl?'/image-to-video':'/text-to-video'):configuredModel;const path=root(model);if(!key())throw fail('FAL_API_KEY haijawekwa kwenye Render.',503);if(!cfg.template)throw fail('Admin aweke input template kwenye Provider Management.',503);
+      const cfg=config(taskId),configuredModel=String(cfg.model||''),quality=String(req.body?.quality||'standard');
+      if(taskId==='video'&&!VIDEO_TOKEN_RATES[quality])throw fail('Kwa sasa chagua Standard au High Quality.');
+      model=taskId==='video'?videoEndpoint(quality,!!req.body?.imageUrl):configuredModel;const path=root(model);if(!key())throw fail('FAL_API_KEY haijawekwa kwenye Render.',503);if(!cfg.template)throw fail('Admin aweke input template kwenye Provider Management.',503);
       const promptText=String(req.body?.prompt||req.body?.text||'').trim().slice(0,6000);if(t[5].includes('prompt')&&!promptText)throw fail('Andika maelezo ya video kwanza.');const prompt=taskId==='motion'?'Image 1 is the main avatar. Preserve the same identity, face, hairstyle and outfit from Image 1 throughout the video. '+promptText:promptText;secs=Math.max(1,Math.min(600,Math.round(+req.body?.durationSeconds||1)));
       if((taskId==='video'||taskId==='motion')&&secs>15)throw fail('Video Creator Lite na Full Motion kwa sasa zinatengeneza clips za hadi sekunde 15. Unganisha clips kwa video ndefu.',400);
       const rawImage=String(req.body?.imageUrl||''),imageUrl=rawImage.startsWith('/pichaa/avatars/')?'https://mlimani.net'+rawImage:https(rawImage,'Image URL'),vars={prompt,durationSeconds:secs,aspectRatio:['16:9','9:16','1:1','3:4','4:5','3:2','2:3'].includes(req.body?.aspectRatio)?req.body.aspectRatio:'16:9',audioUrl:https(req.body?.audioUrl,'Audio URL'),imageUrl,voiceId:String(req.body?.voiceId||'').slice(0,200),language:['sw','en'].includes(req.body?.language)?req.body.language:'',resolution:taskId==='video'?VIDEO_RESOLUTIONS[quality]||VIDEO_RESOLUTIONS.standard:(['768P','1080P','480P'].includes(req.body?.resolution)?req.body.resolution:'768P')};
