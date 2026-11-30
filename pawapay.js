@@ -34,7 +34,6 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
       callbackPath: '/api/webhooks/pawapay/deposits',
       supports: ['subscription', 'wallet_topup', 'video_package'],
       readyForPayments: false,
-      liveGate: liveGate(),
       note: 'Malipo ya Live hubaki yamefungwa hadi runtime yote iwe PostgreSQL, majaribio ya callback/idempotency yapite, na ruhusa ya Live iwekwe wazi.'
     });
   });
@@ -89,7 +88,7 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
   // correspondents explicitly listed in PAWAPAY_TZA_CORRESPONDENTS are accepted.
   router.post('/deposits', need, async (req, res) => {
     if (!configured()) return res.status(503).json({ error: 'PawaPay haijaunganishwa.' });
-    if (env.PAWAPAY_ENV !== 'sandbox' && !liveGate().allowed) return res.status(403).json({ error: 'PawaPay Live imefungwa hadi PostgreSQL runtime, ukaguzi wa malipo, token na mipangilio yote ithibitishwe.', liveGate: liveGate() });
+    if (env.PAWAPAY_ENV !== 'sandbox' && !liveGate().allowed) return res.status(403).json({ error: 'PawaPay Live imefungwa hadi PostgreSQL runtime, ukaguzi wa malipo, token na mipangilio yote ithibitishwe.' });
     const amount = Math.round(Number(req.body?.amountTzs));
     const phoneRaw = String(req.body?.phone || '').replace(/[\s()+.-]/g, '');
     let phone = phoneRaw;
