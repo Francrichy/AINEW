@@ -19,7 +19,7 @@ test('Composio connection is encrypted and scoped to the authenticated user',asy
 test('Composio tool execution reserves free quota and sends tenant-specific identity',async()=>{
  const calls=[],remote=[];
  const db={
-  query:async(sql,values=[])=>{calls.push({sql,values});if(/SELECT plan FROM users/.test(sql))return{rows:[{plan:'free'}]};if(/SELECT secret FROM connections/.test(sql))return{rows:[{secret:'encrypted:acct-2'}]};return{rows:[],rowCount:1};},
+  query:async(sql,values=[])=>{calls.push({sql,values});if(/SELECT plan FROM users/.test(sql))return{rows:[{plan:'free'}]};if(/SELECT secret,meta FROM connections/.test(sql))return{rows:[{secret:'encrypted:acct-2',meta:'{"status":"active"}'}]};return{rows:[],rowCount:1};},
   transaction:async fn=>fn({query:async(sql,values=[])=>{calls.push({sql,values});if(/SELECT calls FROM composio_usage/.test(sql))return{rows:[{calls:0}]};if(/SUM\(calls\)/.test(sql))return{rows:[{calls:0}]};return{rows:[]};}})
  };
  const plugin=createPostgresComposio({db,configs:config,plans:['free','paid'],freePluginIds:['google_drive'],apiKey:'test',encrypt:v=>v,decrypt:v=>v.replace('encrypted:',''),now:()=>Date.UTC(2026,10,30),fetchImpl:async(url,options)=>{remote.push({url,options});return{ok:true,json:async()=>({successful:true,data:{files:[]}})};}});
@@ -75,4 +75,10 @@ test('Composio chat adapter enforces explicit approval for write tools',async()=
  const result=await adapter.executeTool(33,tool.name,{}, {approved:true});
  assert.deepEqual(result,{ok:true});
  assert.equal(executed,1);
+});
+
+test('Composio execution refuses a pending or unverified connection',async()=>{
+ const db={query:async(sql)=>{if(/SELECT plan FROM users/.test(sql))return{rows:[{plan:'paid'}]};if(/SELECT secret,meta FROM connections/.test(sql))return{rows:[{secret:'secret',meta:'{"status":"pending"}'}]};return{rows:[]};}};
+ const plugin=createPostgresComposio({db,configs:config,plans:['free','paid'],freePluginIds:['google_drive'],apiKey:'test',encrypt:v=>v,decrypt:v=>v,fetchImpl:async()=>{throw new Error('provider must not be called');}});
+ await assert.rejects(plugin.execute(8,{plugin:'google_drive',slug:'GOOGLEDRIVE_LIST_FILES'},{}),/bado haujathibitishwa/);
 });
