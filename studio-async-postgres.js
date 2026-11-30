@@ -114,13 +114,14 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
     } catch (error) {
       const ambiguousProviderResult = providerAccepted || (providerRequestStarted && (['AbortError','TimeoutError'].includes(error.name) || ['ETIMEDOUT','ECONNRESET'].includes(error.code) || error instanceof TypeError));
       if (ambiguousProviderResult) {
-        // Do not refund automatically after a provider accepted a generation request:
-        // the remote job may still run and incur provider charges.
+        // A timeout/reset can happen after the provider accepted the request.
+        // Keep the reservation and tell the client not to submit the same job again.
         try {
           await db.query("UPDATE studio_async_jobs SET provider_job_id=COALESCE($1,provider_job_id),billing_status='capture_review',status='processing',error=$2,updated_at=$3 WHERE id=$4 AND billing_status='reserved'", [providerId ? String(providerId) : null, String(error.message).slice(0, 500), clock(), id]);
         } catch (reviewError) {
-          console.error('Studio provider accepted but PostgreSQL update failed:', id, reviewError.message);
+          console.error('Studio provider submission requires manual review:', id, reviewError.message);
         }
+        return res.status(202).json({ jobId: id, provider: responseProvider, status: 'submission_review', durationSeconds: seconds, chargedTzs: charge, message: 'Ombi linaweza kuwa limepokelewa na mtoa huduma. Tafadhali usitume kazi hii tena; tunahitaji kuthibitisha hali yake.' });
       } else {
         try { await refundJob(id, 'Refund ya ' + type + ': ' + error.message); }
         catch (refundError) { console.error('Studio async refund failed:', id, refundError.message); await markRefundReview(id, 'Refund review required'); }
