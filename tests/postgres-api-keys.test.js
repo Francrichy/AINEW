@@ -32,6 +32,7 @@ test('PostgreSQL API key creation stores only a SHA-256 digest and returns the k
   assert.equal(insert.values[2], 'mlm_aaaaaa');
   assert.equal(insert.values[3], createHash('sha256').update(res.body.key).digest('hex'));
   assert.equal(insert.values[4], 99);
+  assert.ok(calls.some(x => /pg_advisory_xact_lock/.test(x.sql)), 'API key limit is checked under a per-user transaction lock');
 });
 
 test('PostgreSQL API key creation enforces wallet funding and a five-key limit', async () => {
