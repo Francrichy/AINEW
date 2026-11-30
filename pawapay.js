@@ -93,7 +93,7 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     else if (/^[67]\d{8}$/.test(phone)) phone = '255' + phone;
     const allowed = String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
     if (!Number.isInteger(amount) || amount < 1000 || amount > 2000000) return res.status(400).json({ error: 'Kiasi kiwe kati ya TZS 1,000 na TZS 2,000,000.' });
-    if (!/^255[67]\\d{8}$/.test(phone)) return res.status(400).json({ error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania.' });
+    if (!/^255[67]\d{8}$/.test(phone)) return res.status(400).json({ error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania.' });
     // Tanzanian mobile number ranges; determine the operator server-side.
     const networkByPrefix = {
       '25561': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
