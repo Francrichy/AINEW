@@ -90,8 +90,8 @@ test('PostgreSQL billing initialization seeds default plans and prices idempoten
     }),
   };
   await initializePostgresBilling(db);
-  assert.equal(statements.length, 26);
+  assert.equal(statements.length, 34);
   assert.ok(statements.filter(item => /subscription_plans/.test(item.sql)).length === 4);
-  assert.ok(statements.filter(item => /admin_pricing/.test(item.sql)).length === 22);
+  assert.ok(statements.filter(item => /admin_pricing/.test(item.sql)).length === 30);
   assert.ok(statements.every(item => /ON CONFLICT/.test(item.sql)));
 });
