@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import crypto from 'node:crypto';
 
 const { Pool } = pg;
 const connectionString = process.env.DATABASE_URL;
@@ -45,6 +46,41 @@ test('PostgreSQL migration applies the AINEW schema without creating Fleet stora
     assert.match(paymentRefIndex.rows[0].indexdef, /UNIQUE INDEX.*\(ref\).*WHERE \(ref IS NOT NULL\)/i);
 
   } finally {
+    await pool.end();
+  }
+});
+
+
+test('PostgreSQL rejects duplicate non-null PawaPay payment references', {
+  skip: !connectionString,
+}, async () => {
+  const pool = new Pool({
+    connectionString,
+    ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: false },
+    max: 1,
+  });
+  const client = await pool.connect();
+  const reference = 'test-pawapay-' + crypto.randomUUID();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      "INSERT INTO payments (ref, status) VALUES ($1, 'pending')",
+      [reference],
+    );
+    await assert.rejects(
+      client.query(
+        "INSERT INTO payments (ref, status) VALUES ($1, 'pending')",
+        [reference],
+      ),
+      (error) => error.code === '23505',
+      'duplicate provider reference must fail with PostgreSQL unique_violation',
+    );
+    await client.query('ROLLBACK');
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {}
+    throw error;
+  } finally {
+    client.release();
     await pool.end();
   }
 });
