@@ -146,9 +146,12 @@ $('topupSubmit').addEventListener('click',async()=>{const button=$('topupSubmit'
 let estimate=null,uploadedImageUrl='',uploadedAudioUrl='',audioSeconds=0,generatedVoiceUrl='';
 function assetsModeLabel(){return $('imageFile').files[0]||$('imageUrl').value.trim()||$('savedAvatar').value||$('officialAvatar').value?'Image-to-Video':'Text-to-Video';}
 const task=$('task');
+function syncVideoDuration(){const premium=task.value==='video'&&$('resolution').value==='premium',duration=$('duration'),current=Number(duration.value);duration.innerHTML=premium?'<option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option>':'<option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option>';duration.value=premium?(current<=4?'4':current<=6?'6':'8'):(current<=5?'5':current<=10?'10':'15');}
+$('resolution').addEventListener('change',()=>{syncVideoDuration();estimate=null;$('generate').disabled=true;setStatus('Ubora umebadilika. Kagua quotation mpya kabla ya kutengeneza video.');});
 function setStatus(message){$('status').textContent=message}
 function scriptMode(){return task.value==='avatar_video'&&$('voiceMode').value==='script'}
 function fields(){
+ syncVideoDuration();
  const t=task.value,tts=scriptMode(),standaloneVoice=t==='voice',musicTask=t==='music';
  const copy={
   video:{title:'AI Video',description:'Tengeneza cinematic scenes kutoka kwenye wazo au picha. Kwa filamu ndefu tumia Long Video Creator.',prompt:'Eleza hadithi, mazingira, wahusika, vitendo na mwendo wa kamera unaotaka AI itengeneze.'},
