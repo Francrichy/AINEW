@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPostgresComposio } from '../composio-postgres.js';
+import { createPostgresComposio, createPostgresComposioAgentAdapter } from '../composio-postgres.js';
 
 function response(){return{statusCode:200,body:null,status(code){this.statusCode=code;return this;},json(body){this.body=body;return this;}};}
 const config=[{id:'google_drive',authConfigId:'auth-drive',tools:['GOOGLEDRIVE_LIST_FILES'],write:[]}];
@@ -57,4 +57,22 @@ test('Composio active tools ignore pending connections and paid-only plugins on 
  const plugin=createPostgresComposio({db,configs:[{...config[0]},{id:'paid_app',authConfigId:'auth-paid',tools:['PAID_TOOL']}],plans:['free','paid'],freePluginIds:[],apiKey:'test',encrypt:v=>v,decrypt:v=>v,fetchImpl:async()=>({ok:true,json:async()=>({input_parameters:{type:'object'}})})});
  const result=await plugin.toolsForUser({id:7,plan:'free'});
  assert.equal(result.tools.length,0);
+});
+
+test('Composio chat adapter enforces explicit approval for write tools',async()=>{
+ let executed=0;
+ const tool={name:'cx_google_drive_create_file',plugin:'google_drive',slug:'GOOGLEDRIVE_CREATE_FILE',w:true,d:'Create file',schema:{type:'object'}};
+ const adapter=createPostgresComposioAgentAdapter({
+  toolsForUser:async()=>({tools:[tool],specs:[{type:'function',function:{name:tool.name,parameters:tool.schema}}],notes:[]}),
+  execute:async()=>{executed++;return{ok:true};},
+ });
+ const user={id:33,plan:'free'};
+ const active=await adapter.activeTools(user);
+ assert.equal(active.specs.length,1);
+ assert.equal((await adapter.getTool(user,tool.name)).w,true);
+ await assert.rejects(adapter.executeTool(33,tool.name,{}),/inahitaji idhini/);
+ assert.equal(executed,0);
+ const result=await adapter.executeTool(33,tool.name,{}, {approved:true});
+ assert.deepEqual(result,{ok:true});
+ assert.equal(executed,1);
 });
