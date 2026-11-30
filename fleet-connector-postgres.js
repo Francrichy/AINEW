@@ -52,7 +52,7 @@ export function createPostgresFleetAgentAdapter({db,decrypt,fetchImpl=globalThis
   if(!row)throw new Error('Muunganisho wa Mlimani Fleet haupo.');
   const meta=safeMeta(row);
   if(meta.status!=='active'||Number(meta.expiresAt)<=now())throw new Error('Token ya Mlimani Fleet imeisha. Unganisha tena.');
-  const response=await fetchImpl(String(meta.endpoint||'https://app.mlimani.net').replace(/\\/+$/,'')+'/api/mcp',{
+  const response=await fetchImpl(String(meta.endpoint||'https://app.mlimani.net').replace(/\/+$/,'')+'/api/mcp',{
    method:'POST',signal:AbortSignal.timeout(30000),headers:{Authorization:'Bearer '+decrypt(row.secret),'Content-Type':'application/json'},
    body:JSON.stringify({jsonrpc:'2.0',id:randomUUID(),method:'tools/call',params:{name,arguments:args||{}}})
   });
