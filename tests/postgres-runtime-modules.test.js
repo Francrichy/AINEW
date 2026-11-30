@@ -8,7 +8,7 @@ const postgresModules = [
   'pawapay-postgres.js',
   'studio-provider-adapters-postgres.js',
   'studio-fal-postgres.js',
-  'studio-async-postgres.js',
+  'studio-async-postgres.js',\n  'auth-postgres.js',
   'db/billing-postgres.js',
   'db/subscriptions-postgres.js',
 ];
