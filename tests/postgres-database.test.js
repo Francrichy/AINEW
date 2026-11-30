@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createPostgresDatabase } from '../db/postgres.js';
+
+function fakePoolClass({ failAt = null } = {}) {
+  const state = { poolQueries: [], clientQueries: [], released: 0, ended: 0, connects: 0 };
+  class FakePool {
+    constructor(config) { state.config = config; }
+    async query(sql, values) {
+      state.poolQueries.push({ sql, values });
+      if (failAt === sql) throw new Error('query failed');
+      return { rows: [{ ok: 1 }] };
+    }
+    async connect() {
+      state.connects++;
+      return {
+        query: async (sql, values) => {
+          state.clientQueries.push({ sql, values });
+          if (failAt === sql) throw new Error('query failed');
+          return { rows: [] };
+        },
+        release: () => { state.released++; },
+      };
+    }
+    async end() { state.ended++; }
+  }
+  return { PoolClass: FakePool, state };
+}
+
+test('PostgreSQL database requires a connection string and uses AINEW pool identity', () => {
+  assert.throws(() => createPostgresDatabase({ connectionString: '' }), /DATABASE_URL/);
+  const { PoolClass, state } = fakePoolClass();
+  const db = createPostgresDatabase({ connectionString: 'postgres://test', PoolClass });
+  assert.equal(state.config.application_name, 'ainew');
+  assert.equal(state.config.max, 10);
+  return db.close();
+});
+
+test('query uses parameterized values and healthcheck checks the connection', async () => {
+  const { PoolClass, state } = fakePoolClass();
+  const db = createPostgresDatabase({ connectionString: 'postgres://test', PoolClass });
+  await db.query('SELECT $1::int', [7]);
+  assert.deepEqual(state.poolQueries[0], { sql: 'SELECT $1::int', values: [7] });
+  assert.equal(await db.healthcheck(), true);
+  await db.close();
+});
+
+test('transaction commits and releases its client', async () => {
+  const { PoolClass, state } = fakePoolClass();
+  const db = createPostgresDatabase({ connectionString: 'postgres://test', PoolClass });
+  const value = await db.transaction(async tx => {
+    await tx.query('UPDATE wallet_balances SET balance=$1 WHERE user_id=$2', [12, 3]);
+    return 'committed';
+  });
+  assert.equal(value, 'committed');
+  assert.deepEqual(state.clientQueries.map(x => x.sql), ['BEGIN', 'UPDATE wallet_balances SET balance=$1 WHERE user_id=$2', 'COMMIT']);
+  assert.equal(state.released, 1);
+  await db.close();
+});
+
+test('transaction rolls back on failure and releases its client', async () => {
+  const { PoolClass, state } = fakePoolClass({ failAt: 'UPDATE wallet_balances SET balance=$1' });
+  const db = createPostgresDatabase({ connectionString: 'postgres://test', PoolClass });
+  await assert.rejects(db.transaction(async tx => {
+    await tx.query('UPDATE wallet_balances SET balance=$1', [0]);
+  }), /query failed/);
+  assert.deepEqual(state.clientQueries.map(x => x.sql), ['BEGIN', 'UPDATE wallet_balances SET balance=$1', 'ROLLBACK']);
+  assert.equal(state.released, 1);
+  await db.close();
+});
+
+test('closed pool rejects further queries and closes only once', async () => {
+  const { PoolClass, state } = fakePoolClass();
+  const db = createPostgresDatabase({ connectionString: 'postgres://test', PoolClass });
+  await db.close();
+  await db.close();
+  await assert.rejects(db.query('SELECT 1'), /imefungwa/);
+  assert.equal(state.ended, 1);
+});
