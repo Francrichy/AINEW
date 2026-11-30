@@ -5,12 +5,12 @@ import { registerPostgresChatRoutes } from '../chat-postgres.js';
 function response(){return{statusCode:200,body:null,status(code){this.statusCode=code;return this;},json(body){this.body=body;return this;}};}
 function setup({activeTools=async()=>({specs:[],notes:[]}),getTool=()=>null,fetchSequence=[]}={}){
  const app={routes:[],post(path,...handlers){this.routes.push({method:'POST',path,handlers});}};
- const calls=[];let fetchIndex=0;
+ const calls=[];let fetchIndex=0,executed=0;
  const db={query:async(sql,values=[])=>{calls.push({sql,values});if(/SELECT n FROM daily/.test(sql))return{rows:[{n:0}]};if(/INSERT INTO daily/.test(sql))return{rows:[{n:1}]};if(/SELECT config_key,customer_price/.test(sql))return{rows:[{config_key:'markup_multiplier',customer_price:4},{config_key:'usd_tzs',customer_price:2600}]};if(/SELECT \* FROM users WHERE id/.test(sql))return{rows:[{id:5,plan:'free',credit_used:0}]};return{rows:[],rowCount:1};}};
  const wallet={cashWalletBalance:async()=>0,walletAvailable:async()=>0,walletModeEnabled:async()=>false,consumeWalletCredits:async()=>({})};
  const fetchImpl=async()=>({ok:true,json:async()=>fetchSequence[Math.min(fetchIndex++,fetchSequence.length-1)]||{choices:[{message:{content:'hello'}}],usage:{prompt_tokens:2,completion_tokens:2,cost:0}}});
- registerPostgresChatRoutes(app,{db,env:{OPENROUTER_API_KEY:'test-key',FREE_FIRST:'true'},plans:{free:{name:'Pay As You Go',price:0,bots:10,maxTokens:1000,tier:'eco'}},wallet,need:(_req,_res,next)=>next(),cheapest:async()=>[],freeModels:async()=>[{id:'free:chat',p:0,c:0}],freeToolModels:async()=>[{id:'free:tools:free',p:0,c:0}],activeTools,getTool,executeTool:async()=>({ok:true}),limitFor:async()=>3,keyFor:req=>'u'+req.user.id,meInfo:async()=>({loggedIn:true}),fetchImpl,now:()=>1000,uuid:()=> 'approval-1'});
- return{app,calls};
+ registerPostgresChatRoutes(app,{db,env:{OPENROUTER_API_KEY:'test-key',FREE_FIRST:'true'},plans:{free:{name:'Pay As You Go',price:0,bots:10,maxTokens:1000,tier:'eco'}},wallet,need:(_req,_res,next)=>next(),cheapest:async()=>[],freeModels:async()=>[{id:'free:chat',p:0,c:0}],freeToolModels:async()=>[{id:'free:tools:free',p:0,c:0}],activeTools,getTool,executeTool:async()=>{executed++;return{ok:true};},limitFor:async()=>3,keyFor:req=>'u'+req.user.id,meInfo:async()=>({loggedIn:true}),fetchImpl,now:()=>1000,uuid:()=> 'approval-1'});
+ return{app,calls,get executed(){return executed;}};
 }
 
 test('PostgreSQL chat route uses free model and increments EAT daily usage',async()=>{
@@ -38,7 +38,8 @@ test('PostgreSQL chat agent requires owner approval for write tools',async()=>{
  await approve({user:{id:99},body:{id:'approval-1',allow:true}},wrong);
  assert.equal(wrong.statusCode,404);
  const denied=response();
- await approve({user:{id:5},body:{id:'approval-1',allow:false}},denied);
+ await approve({user:{id:5},body:{id:'approval-1',allow:'false'}},denied);
  assert.equal(denied.statusCode,200);
  assert.equal(denied.body.reply,'Sawa, nimeacha bila kufanya mabadiliko.');
+ assert.equal(h.executed,0,'a string value must not count as explicit user approval');
 });
