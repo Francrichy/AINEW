@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-function secretFrom(env) {
+const asyncRoute = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);\n\nfunction secretFrom(env) {
   const secret = String(env.JWT_SECRET || '');
   if (secret.length < 32 || secret === 'badilisha-hii') throw new Error('JWT_SECRET lazima iwe siri salama yenye angalau herufi 32 kabla ya AINEW PostgreSQL kuanzishwa.');
   return secret;
@@ -44,7 +44,7 @@ export function createPostgresAuth({ db, env = process.env }) {
 
 export function registerPostgresAuthRoutes(app, { db, env = process.env }) {
   const auth = createPostgresAuth({ db, env });
-  app.post('/api/register', async (req, res) => {
+  app.post('/api/register', asyncRoute(async (req, res) => {
     const { login, email, phone, name, password } = req.body || {};
     let normalizedEmail = null, normalizedPhone = null, invalidPhone = false;
     for (const value of [login, phone, email]) {
@@ -74,7 +74,7 @@ export function registerPostgresAuthRoutes(app, { db, env = process.env }) {
     }
   });
 
-  app.post('/api/login', async (req, res) => {
+  app.post('/api/login', asyncRoute(async (req, res) => {
     const login = String(req.body?.login || req.body?.email || '').trim();
     const userResult = login.includes('@')
       ? await db.query('SELECT * FROM users WHERE email=$1', [login.toLowerCase()])
