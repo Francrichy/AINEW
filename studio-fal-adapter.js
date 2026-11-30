@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createFalConfigStore } from './fal-config-store.js';
 
 const TASKS = {
   image: ['FAL_IMAGE_MODEL','FAL_IMAGE_INPUT_TEMPLATE','fal_image_tzs','Image','per_image',['prompt']],
@@ -65,17 +66,16 @@ export function makeInput(templateText,vars) {
 export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance,consumeWalletCredits,creditCashWallet}) {
   const now=()=>Date.now(), key=()=>env.FAL_API_KEY||env.FAL_KEY;
   db.exec(`CREATE TABLE IF NOT EXISTS studio_fal_config(task TEXT PRIMARY KEY,model TEXT NOT NULL DEFAULT '',input_template TEXT NOT NULL DEFAULT '',updated_at INTEGER NOT NULL)`);
-  const config = task => {
-    const row=db.prepare('SELECT model,input_template FROM studio_fal_config WHERE task=?').get(task);
-    const t=TASKS[task];
-    return { model:row?.model || env[t[0]] || '', template:row?.input_template || env[t[1]] || '' };
-  };
-  const price=k=>Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(k)?.customer_price||0);
+  const falStore = createFalConfigStore({ db, env, tasks: TASKS });
+  const config = task => falStore.getConfig(task);
+  const price = key => falStore.getPrice(key);
   for(const [id,t] of Object.entries(TASKS)){
     const [,,p,label,unit]=t;
     db.prepare("INSERT OR IGNORE INTO admin_pricing(config_key,label,service,unit,provider_cost,customer_price,currency,notes,updated_at) VALUES(?,?,?, ?,0,0,'TZS',?,?)")
       .run(p,'fal.ai · '+label,'fal_'+id,unit,'Weka provider cost na bei ya mteja baada ya kuthibitisha model.',now());
   }
+  app.use('/api/admin/fal', falStore.middleware);
+  app.use('/api/studio/fal', falStore.middleware);
   db.exec("CREATE TABLE IF NOT EXISTS studio_fal_jobs(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,task TEXT NOT NULL,model TEXT NOT NULL,request_id TEXT NOT NULL,status TEXT NOT NULL,charge_tzs REAL NOT NULL,billing_status TEXT NOT NULL,result_json TEXT,output_url TEXT,error TEXT,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL)");
   const refund=(j,reason)=>{if(j.billing_status!=='reserved')return;creditCashWallet(db,j.user_id,j.charge_tzs,'studio-fal-refund:'+j.id,reason);db.prepare("UPDATE studio_fal_jobs SET status='FAILED',billing_status='refunded',error=?,updated_at=? WHERE id=?").run(String(reason).slice(0,500),now(),j.id)};
   const headers=()=>{if(!key())throw fail('Admin aweke FAL_API_KEY kwenye Render.',503);return {Authorization:'Key '+key(),'Content-Type':'application/json'}};
@@ -96,7 +96,7 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
     res.set('Cache-Control','no-store');
     res.json({tasks:Object.entries(TASKS).map(([id,t])=>({id,label:t[3],model:config(id).model,template:config(id).template,modelVariable:t[0],templateVariable:t[1],priceKey:t[2],presets:modelPresets[id]||[]}))});
   });
-  app.post('/api/admin/fal/config',admin,(req,res)=>{
+  app.post('/api/admin/fal/config',admin,async(req,res)=>{
     const task=String(req.body?.task||''), t=TASKS[task];
     if(!t)return res.status(400).json({error:'Huduma ya fal.ai haijulikani.'});
     const model=String(req.body?.model||'').trim(), template=String(req.body?.template||'').trim();
@@ -105,9 +105,13 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
       if(!template || template.length>20000)throw fail('Weka input template ya JSON isiyozidi 20KB.');
       makeInput(template,{prompt:'test',durationSeconds:5,aspectRatio:'16:9',audioUrl:'https://example.com/audio.mp3',imageUrl:'https://example.com/image.jpg',voiceId:'test',language:'sw',resolution:'768P'});
     } catch(e) { return res.status(400).json({error:e.message}); }
-    db.prepare(`INSERT INTO studio_fal_config(task,model,input_template,updated_at) VALUES(?,?,?,?)
-      ON CONFLICT(task) DO UPDATE SET model=excluded.model,input_template=excluded.input_template,updated_at=excluded.updated_at`).run(task,model,template,now());
-    res.json({ok:true,task,model,templateSaved:true});
+    try {
+      await falStore.saveConfig(task,model,template,now());
+      res.json({ok:true,task,model,templateSaved:true});
+    } catch (error) {
+      console.error('fal.ai config save failed:',error.message);
+      res.status(503).json({error:'Imeshindikana kuhifadhi mipangilio kwenye PostgreSQL. Hakikisha AINEW_CONFIG_DATABASE_URL imewekwa.'});
+    }
   });
   // Sync live supplier price and convert it into the app's billing unit before applying the minimum x4 markup.
   app.get('/api/admin/fal/pricing/:task',admin,async(req,res)=>{
@@ -130,7 +134,7 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
       const providerCost=normalized.providerCost,customerPrice=normalized.customerPrice,factor=normalized.factor;
       const stamp=now(),priceKey=t[2];
       const note=('fal.ai live price · '+model+' · USD '+item.unit_price+'/'+unit+' · FX '+fx+' TZS/USD · unit factor '+factor+' · synced '+new Date(stamp).toISOString()).slice(0,500);
-      db.prepare("UPDATE admin_pricing SET provider_cost=?,customer_price=?,currency='TZS',notes=?,updated_at=? WHERE config_key=?").run(providerCost,customerPrice,note,stamp,priceKey);
+      await falStore.savePrice(task,{providerCost,customerPrice,currency:'TZS',notes:note,updatedAt:stamp});
       res.json({ok:true,task,model,sourceUnit:unit,sourceUnitPrice:Number(item.unit_price),currency:'USD',exchangeRate:fx,billingUnit:t[4],unitFactor:factor,providerCostTzs:providerCost,customerPriceTzs:customerPrice,markup:4,priceKey,updatedAt:stamp});
     }catch(e){res.status(e.status||502).json({error:'Imeshindikana kupata bei ya fal.ai: '+e.message.slice(0,350)});}
   });
@@ -192,4 +196,16 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
       res.json(view(db.prepare('SELECT * FROM studio_fal_jobs WHERE id=?').get(j.id)));
     }catch(e){res.status(e.status||502).json({error:'Imeshindikana kupata matokeo ya fal.ai: '+e.message.slice(0,200)})}
   });
+  return async (key, customerPrice) => {
+    const task = Object.keys(TASKS).find(id => TASKS[id][2] === key);
+    if (!task) return;
+    const existing = db.prepare('SELECT provider_cost,currency,notes FROM admin_pricing WHERE config_key=?').get(key);
+    await falStore.savePrice(task, {
+      providerCost: Number(existing?.provider_cost || 0),
+      customerPrice: Number(customerPrice),
+      currency: existing?.currency || 'TZS',
+      notes: existing?.notes || '',
+      updatedAt: now(),
+    });
+  };
 }

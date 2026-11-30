@@ -10,6 +10,8 @@ services:
         value: 20
       - key: SITE_URL
         value: https://www.mlimani.net
+      - key: AINEW_CONFIG_DATABASE_URL
+        sync: false
       - key: OPENROUTER_API_KEY
         sync: false
       - key: POLLINATIONS_API_KEY
