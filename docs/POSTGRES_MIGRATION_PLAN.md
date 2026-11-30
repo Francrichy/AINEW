@@ -152,3 +152,8 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 ### Platform Admin middleware (2026-11-30)
 - Added a PostgreSQL-runtime-compatible admin middleware preserving the existing `x-admin-key` contract, using constant-time comparison and failing closed when `ADMIN_KEY` is absent.
 - Added tests for valid, invalid, and unconfigured admin-key behavior. The runtime bootstrap must supply this middleware to admin/billing routes.
+
+
+### PostgreSQL image route (2026-11-30)
+- Added `image-postgres.js` for the `/api/image` route using PostgreSQL EAT daily usage counters, the existing prompt safety filter, optional OpenRouter prompt translation, Pollinations image generation, and quota rollback on provider failure.
+- Added tests for image response encoding, unsafe prompt rejection before quota use, and daily usage rollback. The route is standalone and not mounted in production.
