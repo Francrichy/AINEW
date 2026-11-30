@@ -9,7 +9,7 @@ test('PostgreSQL bot creation enforces plan limit and scopes data to user',async
  assert.equal(res.body.id,55);assert.deepEqual(s.calls.at(-1).values,[8,'Support','Help customers']);
 });
 test('PostgreSQL bot creation rejects over-limit users',async()=>{
- const s=setup({count:2}),route=s.app.routes.find(x=>x.path==='/api/bots').handlers.at(-1),res=response();
+ const s=setup({count:2}),route=s.app.routes.find(x=>x.method==='POST'&&x.path==='/api/bots').handlers.at(-1),res=response();
  await route({user:{id:8,plan:'free'},body:{name:'Third',prompt:'Help'}},res);
  assert.equal(res.statusCode,403);
 });
