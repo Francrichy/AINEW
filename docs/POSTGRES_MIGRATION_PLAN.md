@@ -127,3 +127,5 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - The module accepts the Composio/plugin catalog and execution adapters as dependencies so it can share the existing tool descriptors without reaching into SQLite.
 - Added tests for normal free-model chat usage and the user approval gate for plugin write operations; included the module in the static PostgreSQL audit.
 - The chat module is still standalone and not mounted in the active server. Runtime composition must supply verified user info, tool metadata, and tenant-scoped execution functions before cutover.
+
+- Added `createPostgresComposioAgentAdapter` to bridge active Composio descriptors into the PostgreSQL chat agent, retaining tenant-scoped descriptors and requiring an explicit `approved: true` signal before executing write-capable Composio tools. The chat route now passes that approval context only after the user approves the pending action.
