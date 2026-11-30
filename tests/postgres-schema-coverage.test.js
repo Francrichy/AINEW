@@ -12,7 +12,7 @@ const runtimeSchemaFiles = [
 
 function extractCreateTables(source) {
   const tables = new Map();
-  const declaration = /CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+[`"]?([a-zA-Z_][a-zA-Z0-9_]*)[`"]?\\s*\\(/gi;
+  const declaration = /CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+[`"]?([a-zA-Z_][a-zA-Z0-9_]*)[`"]?\s*\(/gi;
   let match;
   while ((match = declaration.exec(source))) {
     let depth = 1;
@@ -21,7 +21,7 @@ function extractCreateTables(source) {
     for (; end < source.length && depth > 0; end++) {
       const char = source[end];
       if (quote) {
-        if (char === quote && source[end - 1] !== '\\\\') quote = null;
+        if (char === quote && source[end - 1] !== '\\') quote = null;
         continue;
       }
       if (char === "'" || char === '"' || char === '`') quote = char;
@@ -101,7 +101,7 @@ test('PostgreSQL baseline includes every column created by AINEW runtime modules
 
 test('AINEW PostgreSQL migration does not reference MlimaniFleet storage in executable SQL', async () => {
   const migration = await readFile(new URL('../migrations/0001_ainew_baseline.sql', import.meta.url), 'utf8');
-  const executableSql = migration.replace(/^\\s*--.*$/gm, '');
-  assert.doesNotMatch(executableSql, /\\bapp_kv\\b/i);
-  assert.doesNotMatch(executableSql, /\\bmlimanifleet\\b/i);
+  const executableSql = migration.replace(/^\s*--.*$/gm, '');
+  assert.doesNotMatch(executableSql, /\bapp_kv\b/i);
+  assert.doesNotMatch(executableSql, /\bmlimanifleet\b/i);
 });
