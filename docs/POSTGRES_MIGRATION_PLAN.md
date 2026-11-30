@@ -3,7 +3,7 @@
 ## Status
 Work branch: `ainew-postgres-migration`
 Target branch: `main`
-Status: assessment complete; implementation not yet complete.
+Status: PostgreSQL baseline and disposable-database CI validation complete; runtime conversion not yet complete.
 
 ## Why a connection-string change is insufficient
 The runtime currently opens a local SQLite database with `better-sqlite3` in `server.js`. The database interface is synchronous (`db.prepare(...).get/all/run`, `db.exec`, and `db.transaction`). PostgreSQL clients for Node.js are asynchronous and use different placeholders, result shapes, transaction handling, and conflict/returning semantics. Replacing the package or adding `DATABASE_URL` alone would break authentication, billing, wallet, Studio jobs, and payment callbacks.
@@ -19,6 +19,12 @@ The current runtime files contain approximately 194 database access points:
 - `pawapay.js`
 
 The current schema includes account/authentication, usage limits, bots, API keys, plugin connections, payments, partner applications, billing plans, subscriptions, wallet balances and ledger, Live Talk sessions, and Studio job/configuration tables.
+
+## Verified progress
+- The baseline migration was applied successfully in GitHub Actions to a disposable PostgreSQL 18 database.
+- The CI integration test verified that the migration version is recorded, all 20 expected AINEW tables exist, and `public.app_kv` is not created in the AINEW database.
+- Static schema checks compare runtime-created tables and columns against the PostgreSQL baseline.
+- Both current PR checks passed: Node checks (including the PostgreSQL migration integration test) and Studio validation.
 
 ## Required implementation sequence
 1. Introduce a PostgreSQL pool using `DATABASE_URL`, TLS settings appropriate for Render, bounded pool size, connection timeouts, and safe shutdown.
