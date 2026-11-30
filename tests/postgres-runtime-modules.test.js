@@ -28,6 +28,7 @@ const postgresModules = [
   'plugin-runtime-postgres.js',
   'admin-auth-postgres.js',
   'image-postgres.js',
+  'runtime-postgres-core.js',
   'db/billing-postgres.js',
   'db/subscriptions-postgres.js',
 ];
