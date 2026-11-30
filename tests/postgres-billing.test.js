@@ -79,5 +79,5 @@ test('wallet consumption rejects insufficient funds so the transaction can roll 
   ] });
   const billing = createPostgresBilling(db);
   await assert.rejects(billing.consumeWalletCredits(9, 'video', 3), error => error.code === 'INSUFFICIENT_WALLET');
-  assert.equal(db.state.balances[0].balance, 0);
+  assert.equal(db.state.balances[0].balance, 2, 'failed charge must roll back the balance update');
 });
