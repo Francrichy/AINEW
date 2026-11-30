@@ -17,6 +17,7 @@ const postgresModules = [
   'api-chat-postgres.js',
   'connections-postgres.js',
   'plugin-preferences-postgres.js',
+  'liveavatar-postgres.js',
   'db/billing-postgres.js',
   'db/subscriptions-postgres.js',
 ];
