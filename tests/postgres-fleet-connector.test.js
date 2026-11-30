@@ -40,3 +40,11 @@ test('Fleet chat adapter excludes expired or foreign tenant connections',async()
  assert.equal((await adapter.toolsForUser({id:1})).tools.length,0);
  assert.equal((await adapter.toolsForUser({id:2})).tools.length,0);
 });
+
+test('Fleet chat adapter rechecks tool membership before every provider call',async()=>{
+ const active={status:'active',endpoint:'https://fleet.example',expiresAt:5000,tools:[{name:'mlimani_list_vehicles',inputSchema:{type:'object'}}]};
+ const db={query:async(sql)=>/SELECT meta FROM connections/.test(sql)?{rows:[{meta:JSON.stringify(active)}]}:/SELECT secret,meta FROM connections/.test(sql)?{rows:[{secret:'enc',meta:JSON.stringify({...active,tools:[]})}]}:{rows:[]}};
+ const adapter=createPostgresFleetAgentAdapter({db,decrypt:v=>v,now:()=>1000,fetchImpl:async()=>{throw new Error('must not call provider');}});
+ await adapter.toolsForUser({id:4});
+ await assert.rejects(adapter.executeTool(4,'mlimani_list_vehicles',{}),/haipo tena/);
+});
