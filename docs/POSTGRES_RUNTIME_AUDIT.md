@@ -32,8 +32,9 @@ The count is a source-level call-site inventory, not a count of SQL statements o
 1. Authentication middleware runs for essentially every request and synchronously loads the user from `users`. Converting only `/api/register` and `/api/login` would leave authenticated requests tied to SQLite.
 2. Registration relies on SQLite's `lastInsertRowid`; PostgreSQL must use `INSERT ... RETURNING id`.
 3. The billing and wallet modules use synchronous transaction callbacks. These must become awaited PostgreSQL transactions with explicit rollback and connection release; replacing `better-sqlite3` with `pg` without rewriting callers is unsafe.
-4. PawaPay callback processing must atomically lock/claim the pending payment and credit the wallet exactly once after authenticated provider verification. A normal read followed by independent writes is not sufficient under concurrent callbacks.
-5. Studio/film job creation, provider callbacks, charging, and refunds must be tenant/user-owned and transaction-safe.
+4. PawaPay callback processing must atomically lock/claim the pending payment and credit the wallet exactly once after authenticated provider verification. A normal read followed by independent writes is not sufficient under concurrent callbacks. The baseline now also enforces a unique, non-null `payments.ref` so one provider deposit ID cannot be linked to multiple application payments; the integration test verifies this index.
+5. Live PawaPay must remain disabled until the PostgreSQL payment flow, callback concurrency/idempotency tests, merchant correspondent allowlist, and Render secret configuration have all been verified. A Live token being issued does not itself make checkout safe to enable. Never put the token in source code, GitHub, logs, or chat.
+6. Studio/film job creation, provider callbacks, charging, and refunds must be tenant/user-owned and transaction-safe.
 6. The current SQLite initialization executes DDL and data cleanup during server startup. PostgreSQL schema changes must instead be owned by versioned migrations; production startup must not silently create a local SQLite fallback.
 7. The root `server.js` also contains many synchronous reads/writes outside auth and billing. A partial adapter would create split-brain data and is not an acceptable intermediate production state.
 
@@ -45,8 +46,8 @@ The count is a source-level call-site inventory, not a count of SQL statements o
 4. Convert wallet balance, ledger, debit/credit, refunds and billing to atomic transactions; add concurrency and idempotency tests.
 5. Convert PawaPay initiation/callback persistence and prove duplicate/concurrent callbacks cannot double-credit. Keep the environment disabled until separately configured and tested; never make a real charge during CI.
 6. Convert Studio provider adapters, Live Talk, film jobs and async job persistence; test ownership, failure/refund paths and retry behavior.
-7. Remove the production SQLite dependency and fallback only after all runtime call sites have migrated. Keep MlimaniFleet on a separate database.
-8. Run full PostgreSQL integration, security/tenant-isolation, billing, wallet, payment callback and Studio suites before making the PR ready or merging.
+8. Remove the production SQLite dependency and fallback only after all runtime call sites have migrated. Keep MlimaniFleet on a separate database.
+9. Run full PostgreSQL integration, security/tenant-isolation, billing, wallet, payment callback and Studio suites before making the PR ready or merging.
 
 ## Non-negotiable boundaries
 
