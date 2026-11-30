@@ -21,6 +21,7 @@ const postgresModules = [
   'db/daily-usage-postgres.js',
   'bots-partners-postgres.js',
   'fleet-connector-postgres.js',
+  'composio-postgres.js',
   'db/billing-postgres.js',
   'db/subscriptions-postgres.js',
 ];
