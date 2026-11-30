@@ -77,3 +77,39 @@ test('closed pool rejects further queries and closes only once', async () => {
   await assert.rejects(db.query('SELECT 1'), /imefungwa/);
   assert.equal(state.ended, 1);
 });
+
+test('async prepared statements bind SQLite-style placeholders safely', async () => {
+  const { PoolClass, state } = fakePoolClass();
+  const db = createPostgresDatabase({ connectionString: 'postgres://test', PoolClass });
+  await db.prepare("SELECT * FROM users WHERE email=? AND note='? value' -- ? ignored\nAND id=?").get('a@example.com', 9);
+  assert.deepEqual(state.poolQueries[0], {
+    sql: "SELECT * FROM users WHERE email=$1 AND note='? value' -- ? ignored\nAND id=$2",
+    values: ['a@example.com', 9]
+  });
+  await db.close();
+});
+
+test('async prepared statements translate INSERT OR IGNORE and reject unsafe REPLACE', async () => {
+  const { PoolClass, state } = fakePoolClass();
+  const db = createPostgresDatabase({ connectionString: 'postgres://test', PoolClass });
+  await db.prepare('INSERT OR IGNORE INTO plugin_prefs(user_id,plugin_id) VALUES(?,?)').run(4, 'drive');
+  assert.equal(state.poolQueries[0].sql, 'INSERT INTO plugin_prefs(user_id,plugin_id) VALUES($1,$2) ON CONFLICT DO NOTHING');
+  await assert.rejects(db.prepare('INSERT OR REPLACE INTO users(id,email) VALUES(?,?)').run(1, 'x'), /haihamishiki/);
+  await db.close();
+});
+
+test('transaction exposes the same async prepared query helpers', async () => {
+  const { PoolClass, state } = fakePoolClass();
+  const db = createPostgresDatabase({ connectionString: 'postgres://test', PoolClass });
+  await db.transaction(async tx => {
+    await tx.prepare('UPDATE users SET name=? WHERE id=?').run('Francis', 1);
+    await tx.prepare('SELECT * FROM users WHERE id=?').get(1);
+  });
+  assert.deepEqual(state.clientQueries.map(x => x.sql), [
+    'BEGIN',
+    'UPDATE users SET name=$1 WHERE id=$2',
+    'SELECT * FROM users WHERE id=$1',
+    'COMMIT'
+  ]);
+  await db.close();
+});
