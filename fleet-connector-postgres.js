@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 const asyncRoute=handler=>(req,res,next)=>Promise.resolve(handler(req,res,next)).catch(next);
 export function registerPostgresFleetConnectorRoutes(app,{db,need,requirePluginTest,enc,env=process.env,fetchImpl=globalThis.fetch,now=()=>Date.now()}){
  if(!db?.query||typeof need!=='function'||typeof requirePluginTest!=='function'||typeof enc!=='function')throw new TypeError('PostgreSQL, auth and encryption are required.');
