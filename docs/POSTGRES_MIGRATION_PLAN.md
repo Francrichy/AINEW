@@ -163,3 +163,12 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - Corrected PostgreSQL account summary to preserve the existing daily message policy: anonymous users receive `ANON_DAILY`, free users without Cash Wallet funds receive `FREE_DAILY`, and users with Cash Wallet funds or paid plans have no daily message cap.
 - The summary now reads anonymous daily/image usage as well as signed-in usage, applies the anonymous/free/paid image limits, and preserves legacy video credits until that account enters the new Wallet-credit mode.
 - Added tests for anonymous limits, free-user limits, Cash Wallet unlimited usage, and legacy video credit display.
+
+
+### Built-in plugin PostgreSQL adapter (2026-11-30)
+- Added `builtin-plugins-postgres.js` to expose the existing built-in catalog tools through the PostgreSQL plugin-agent contract: weather, currency rates, Swahili headlines, Wikipedia, calculator, Tanzania time, VAT, and loan calculations.
+- Built-in tools are exposed only when the authenticated user's `plugin_prefs` row is enabled and their current plan is eligible. Execution rechecks both the user's current plan and the enabled preference on every call, so a stale chat tool descriptor cannot continue after a plugin is switched off.
+- Replaced the legacy calculator's dynamic `Function` evaluation with a bounded arithmetic parser for numbers, parentheses, +, -, *, / and exponentiation. Invalid expressions and non-finite results are rejected.
+- Added focused tests for tenant-scoped tool visibility, preference rechecks, calculator safety, VAT, and loan calculations.
+- On commit `da10e54a20a72562bd0d9cd0ce4466239be98a56`, GitHub Actions Node checks passed **151/151 tests (0 failures)**, PostgreSQL baseline migration succeeded against the disposable CI database, and Studio validation passed.
+- The active server still uses the synchronous SQLite runtime. The reporting audit still counts 194 legacy call sites; the strict zero-call-site release gate has not passed. These standalone modules are not a production cutover.
