@@ -87,7 +87,7 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
   const view=j=>({jobId:j.id,task:j.task,status:j.status,outputUrl:j.output_url||null,result:j.result_json?JSON.parse(j.result_json):null,chargedTokens:j.task==='video'?j.charge_tzs:undefined,chargedTzs:j.task==='video'?undefined:j.charge_tzs,billingStatus:j.billing_status,error:j.error||null});
   const modelPresets = {
     image:['fal-ai/flux/schnell','fal-ai/flux/dev','fal-ai/flux-pro'],
-    video:['minimax/h3-max/image-to-video'],
+    video:['minimax/h3-max-turbo','minimax/h3-max'],
     music:['fal-ai/lyria2','fal-ai/minimax-music'],
     voice:['fal-ai/elevenlabs/tts/eleven-v3'],
     speech:['fal-ai/whisper','fal-ai/elevenlabs/speech-to-text'],
