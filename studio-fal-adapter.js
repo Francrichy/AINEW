@@ -11,6 +11,9 @@ const TASKS = {
   motion: ['FAL_MOTION_MODEL','FAL_MOTION_INPUT_TEMPLATE','fal_motion_second_tzs','Full-motion avatar','per_second',['prompt','imageUrl']],
   avatar_video: ['FAL_AVATAR_VIDEO_MODEL','FAL_AVATAR_VIDEO_INPUT_TEMPLATE','fal_avatar_video_second_tzs','Talking avatar · lip-sync','per_second',['imageUrl','audioUrl']]
 };
+const VIDEO_TOKEN_RATES = Object.freeze({ standard: 350, high: 2000, premium: 3000 });
+const VIDEO_RESOLUTIONS = Object.freeze({ standard: '480P', high: '768P', premium: '1080P' });
+const videoRate = quality => VIDEO_TOKEN_RATES[String(quality||'standard')] || 0;
 const fail = (message,status=400) => Object.assign(new Error(message),{status});
 const json = async r => { const d=await r.json().catch(()=>({})); if(!r.ok) throw fail(String(d.detail||d.message||d.error||'fal.ai HTTP '+r.status).slice(0,500),r.status); return d; };
 export function normalizeSupplierPrice(task,unit,unitPrice,exchangeRate) {
@@ -81,7 +84,7 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
   const headers=()=>{if(!key())throw fail('Admin aweke FAL_API_KEY kwenye Render.',503);return {Authorization:'Key '+key(),'Content-Type':'application/json'}};
   const root=model=>'https://queue.fal.run/'+modelPath(model);
   const outputUrl=d=>[d?.video?.url,d?.audio?.url,d?.image?.url,d?.url,d?.images?.[0]?.url,d?.videos?.[0]?.url,d?.audios?.[0]?.url,d?.data?.url].find(x=>typeof x==='string'&&x.startsWith('https://'))||null;
-  const view=j=>({jobId:j.id,task:j.task,status:j.status,outputUrl:j.output_url||null,result:j.result_json?JSON.parse(j.result_json):null,chargedTzs:j.charge_tzs,billingStatus:j.billing_status,error:j.error||null});
+  const view=j=>({jobId:j.id,task:j.task,status:j.status,outputUrl:j.output_url||null,result:j.result_json?JSON.parse(j.result_json):null,chargedTokens:j.task==='video'?j.charge_tzs:undefined,chargedTzs:j.task==='video'?undefined:j.charge_tzs,billingStatus:j.billing_status,error:j.error||null});
   const modelPresets = {
     image:['fal-ai/flux/schnell','fal-ai/flux/dev','fal-ai/flux-pro'],
     video:['minimax/h3-max/image-to-video'],
@@ -140,30 +143,27 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
   });
   app.get('/api/admin/fal/status',admin,(_q,res)=>res.json({keyConfigured:!!key(),tasks:Object.entries(TASKS).map(([id,t])=>{const c=config(id);return {id,label:t[3],modelVariable:t[0],modelConfigured:!!c.model,templateVariable:t[1],templateConfigured:!!c.template,priceKey:t[2],priceConfigured:price(t[2])>0,ready:!!(key()&&c.model&&c.template&&price(t[2])>0)}})}));
   app.get('/api/studio/fal/:task/estimate',need,(req,res)=>{
-    const t=TASKS[req.params.task];if(!t)return res.status(404).json({error:'Task haijulikani.'});
-    const cfg=config(req.params.task);
-    const secs=Math.max(1,Math.min(600,Math.round(+req.query.durationSeconds||1))),rate=price(t[2]),characters=Math.max(1,Math.min(12000,Math.round(+req.query.characters||1000)));
-    const units=t[4]==='per_1000_chars'?Math.ceil(characters/1000):t[4]==='per_minute'?Math.ceil(secs/60):t[4]==='per_second'?secs:1,multiplier=req.params.task==='avatar_video'&&secs>15?1.2:1;
-    const avatarCosts=req.params.task==='avatar_video'?calculateTalkingAvatarCharge(secs,rate,price('fal_video_second_tzs'),multiplier):null;
-    const lipSyncCharge=avatarCosts?.lipSyncChargeTzs||0;
-    const videoUnits=avatarCosts?.videoUnits||0;
-    const videoRate=req.params.task==='avatar_video'?price('fal_video_second_tzs'):0;
-    const videoGenerationCharge=avatarCosts?.videoGenerationChargeTzs||0;
-    const charge=avatarCosts?avatarCosts.totalChargeTzs:units*rate*multiplier;
-    const balance=cashWalletBalance(db,req.user.id);
-    res.json({provider:'fal.ai',task:req.params.task,modelConfigured:!!cfg.model,templateConfigured:!!cfg.template,durationSeconds:secs,characters,units,unit:t[4],customerPricePerUnitTzs:rate,pricingMultiplier:multiplier,lipSyncChargeTzs:lipSyncCharge,videoGenerationSeconds:videoUnits,videoGenerationPricePerSecondTzs:videoRate,videoGenerationChargeTzs:videoGenerationCharge,estimatedChargeTzs:charge,walletBalanceTzs:balance,enabled:!!(key()&&cfg.model&&cfg.template&&rate>0&&(req.params.task!=='avatar_video'||videoRate>0)&&balance>=charge)});
+    const taskId=req.params.task,t=TASKS[taskId];if(!t)return res.status(404).json({error:'Task haijulikani.'});
+    const cfg=config(taskId),secs=Math.max(1,Math.min(15,Math.round(+req.query.durationSeconds||5))),characters=Math.max(1,Math.min(12000,Math.round(+req.query.characters||1000)));
+    const quality=String(req.query.quality||'standard'),isVideo=taskId==='video';
+    const rate=isVideo?videoRate(quality):price(t[2]);
+    const units=t[4]==='per_1000_chars'?Math.ceil(characters/1000):t[4]==='per_minute'?Math.ceil(secs/60):t[4]==='per_second'?secs:1;
+    const charge=units*rate,balance=cashWalletBalance(db,req.user.id);
+    res.json(isVideo
+      ? {task:taskId,quality,durationSeconds:secs,pricePerSecondTokens:rate,estimatedTokens:charge,walletBalanceTokens:balance,modelConfigured:!!cfg.model,templateConfigured:!!cfg.template,enabled:!!(key()&&cfg.model&&cfg.template&&rate>0&&balance>=charge)}
+      : {provider:'fal.ai',task:taskId,durationSeconds:secs,estimatedChargeTzs:charge,walletBalanceTzs:balance,enabled:!!(key()&&cfg.model&&cfg.template&&rate>0&&balance>=charge)});
   });
   app.post('/api/studio/fal/:task/jobs',need,async(req,res)=>{
     const taskId=req.params.task,t=TASKS[taskId];if(!t)return res.status(404).json({error:'Task haijulikani.'});
     let model,input,secs,charge,id;
     try{
       const cfg=config(taskId);model=String(cfg.model||'');const path=root(model);if(!key())throw fail('FAL_API_KEY haijawekwa kwenye Render.',503);if(!cfg.template)throw fail('Admin aweke input template kwenye Provider Management.',503);
-      const promptText=String(req.body?.prompt||req.body?.text||'').trim().slice(0,6000);if(t[5].includes('prompt')&&!promptText)throw fail('Andika maelezo au script kwanza.');const prompt=taskId==='motion'?'Image 1 is the main avatar. Preserve the same identity, face, hairstyle and outfit from Image 1 throughout the video. '+promptText:promptText;secs=Math.max(1,Math.min(600,Math.round(+req.body?.durationSeconds||1)));
+      const promptText=String(req.body?.prompt||req.body?.text||'').trim().slice(0,6000);if(t[5].includes('prompt')&&!promptText)throw fail('Andika maelezo ya video kwanza.');const prompt=taskId==='motion'?'Image 1 is the main avatar. Preserve the same identity, face, hairstyle and outfit from Image 1 throughout the video. '+promptText:promptText;secs=Math.max(1,Math.min(600,Math.round(+req.body?.durationSeconds||1)));
       if((taskId==='video'||taskId==='motion')&&secs>15)throw fail('Video Creator Lite na Full Motion kwa sasa zinatengeneza clips za hadi sekunde 15. Unganisha clips kwa video ndefu.',400);
-      const vars={prompt,durationSeconds:secs,aspectRatio:['16:9','9:16','1:1','3:4','4:5','3:2','2:3'].includes(req.body?.aspectRatio)?req.body.aspectRatio:'16:9',audioUrl:https(req.body?.audioUrl,'Audio URL'),imageUrl:https(req.body?.imageUrl,'Image URL'),voiceId:String(req.body?.voiceId||'').slice(0,200),language:['sw','en'].includes(req.body?.language)?req.body.language:'',resolution:['768P','1080P','480P'].includes(req.body?.resolution)?req.body.resolution:'768P'};
+      const quality=String(req.body?.quality||'standard'),vars={prompt,durationSeconds:secs,aspectRatio:['16:9','9:16','1:1','3:4','4:5','3:2','2:3'].includes(req.body?.aspectRatio)?req.body.aspectRatio:'16:9',audioUrl:https(req.body?.audioUrl,'Audio URL'),imageUrl:https(req.body?.imageUrl,'Image URL'),voiceId:String(req.body?.voiceId||'').slice(0,200),language:['sw','en'].includes(req.body?.language)?req.body.language:'',resolution:taskId==='video'?VIDEO_RESOLUTIONS[quality]||VIDEO_RESOLUTIONS.standard:(['768P','1080P','480P'].includes(req.body?.resolution)?req.body.resolution:'768P')};
       for(const v of t[5])if(!vars[v])throw fail(v==='audioUrl'?'Pakia sauti au weka kiungo cha sauti cha HTTPS.':v==='imageUrl'?'Pakia picha ya avatar au weka kiungo cha picha cha HTTPS.':'Andika maelezo ya video kwanza.');
       input=makeInput(cfg.template,vars);if(JSON.stringify(input).length>20000)throw fail('Input ni kubwa mno.',413);
-      const rate=price(t[2]),units=t[4]==='per_1000_chars'?Math.ceil(prompt.length/1000):t[4]==='per_5_seconds'?Math.ceil(secs/5):t[4]==='per_minute'?Math.ceil(secs/60):t[4]==='per_second'?secs:1,multiplier=taskId==='avatar_video'&&secs>15?1.2:1;
+      const rate=taskId==='video'?videoRate(quality):price(t[2]),units=t[4]==='per_1000_chars'?Math.ceil(prompt.length/1000):t[4]==='per_5_seconds'?Math.ceil(secs/5):t[4]==='per_minute'?Math.ceil(secs/60):t[4]==='per_second'?secs:1,multiplier=taskId==='avatar_video'&&secs>15?1.2:1;
       if(taskId==='avatar_video'){
         const videoRate=price('fal_video_second_tzs');
         if(videoRate<=0)throw fail('Bei ya Video Generation kwa sekunde haijawekwa na Admin. Talking Avatar haiwezi kuanza mpaka bei zote mbili ziwekwe.',503);
@@ -171,7 +171,7 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
       }else charge=units*rate*multiplier;
       const dailyJobs=db.prepare('SELECT COUNT(*) AS n FROM studio_fal_jobs WHERE user_id=? AND created_at>?').get(req.user.id,now()-86400000).n;
       if(dailyJobs>=Math.max(1,Number(env.FAL_DAILY_JOBS||20)))throw fail('Umefikia kikomo cha kazi za fal.ai kwa saa 24. Jaribu baadaye.',429);
-      if(charge<=0||Number(req.body?.expectedChargeTzs)!==charge)throw fail('Bei haijaidhinishwa au imebadilika. Kagua makadirio mapya.',409);
+      if(charge<=0||Number(taskId==='video'?req.body?.expectedChargeTokens:req.body?.expectedChargeTzs)!==charge)throw fail('Bei haijaidhinishwa au imebadilika. Kagua makadirio mapya.',409);
       if(cashWalletBalance(db,req.user.id)<charge)throw fail('Salio la Wallet halitoshi.',402);
       id=randomUUID();
     }catch(e){return res.status(e.status||400).json({error:e.message})}
@@ -181,7 +181,7 @@ export function registerStudioFalRoutes(app,{db,need,admin,env,cashWalletBalance
       if(!submitted.request_id||!submitted.status_url||!submitted.response_url)throw fail('fal.ai haikurudisha queue request kamili.',502);
       if(new URL(submitted.status_url).hostname!=='queue.fal.run'||new URL(submitted.response_url).hostname!=='queue.fal.run')throw fail('fal.ai imerudisha URL isiyoruhusiwa.',502);
       db.prepare("INSERT INTO studio_fal_jobs(id,user_id,task,model,request_id,status,charge_tzs,billing_status,created_at,updated_at) VALUES(?,?,?,?,?,'IN_QUEUE',?,'reserved',?,?)").run(id,req.user.id,taskId,model,String(submitted.request_id),charge,now(),now());
-      res.status(202).json({jobId:id,provider:'fal.ai',task:taskId,status:'IN_QUEUE',queuePosition:submitted.queue_position??null,chargedTzs:charge});
+      res.status(202).json({jobId:id,task:taskId,status:'IN_QUEUE',queuePosition:submitted.queue_position??null,...(taskId==='video'?{chargedTokens:charge}:{chargedTzs:charge})});
     }catch(e){try{creditCashWallet(db,req.user.id,charge,'studio-fal-refund:'+id,'Refund ya fal.ai iliyoshindwa kuanzishwa')}catch(x){console.error('fal refund failed',x.message)}res.status(e.status||502).json({error:'fal.ai imeshindwa kuanzisha kazi: '+e.message.slice(0,250)})}
   });
   app.get('/api/studio/fal/jobs/:id',need,async(req,res)=>{
