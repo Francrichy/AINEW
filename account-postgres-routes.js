@@ -8,29 +8,36 @@ export function registerPostgresAccountRoutes(app, { db, need, plans = {}, env =
 
   app.get('/api/me', asyncRoute(async (req, res) => {
     const user = req.user || null;
-    if (!user) return res.json({ loggedIn: false, plan: 'free', planName: plans.free?.name || 'Pay As You Go', dailyLeft: null, dailyLimit: null, imgLeft: 0, creditLeft: null, cashBalanceTzs: 0, botsMax: 0, expires: null, phone: null, videoCredits: 0, videoExpires: null, walletCredits: {}, pending: [] });
-    const plan = plans[user.plan] || plans.free || { name: user.plan || 'Bure', bots: 0 };
     const day = today();
-    const key = 'u' + user.id;
-    const [daily, images, cash, video, chat, liveTalk, ads, pending] = await Promise.all([
+    const key = user ? 'u' + user.id : 'ip' + String(req.ip || 'unknown');
+    const [daily, images, cash, video, chat, liveTalk, ads, videoWalletMode, pending] = await Promise.all([
       db.query('SELECT n FROM daily WHERE k=$1 AND d=$2', [key, day]),
       db.query('SELECT n FROM daily WHERE k=$1 AND d=$2', ['img:' + key, day]),
-      wallet.cashWalletBalance(user.id),
-      wallet.walletAvailable(user.id, 'video'),
-      wallet.walletAvailable(user.id, 'chat'),
-      wallet.walletAvailable(user.id, 'live_talk'),
-      wallet.walletAvailable(user.id, 'advertisement'),
-      db.query("SELECT plan,ref,created,amount_tzs FROM payments WHERE user_id=$1 AND status='pending'", [user.id]),
+      user ? wallet.cashWalletBalance(user.id) : 0,
+      user ? wallet.walletAvailable(user.id, 'video') : 0,
+      user ? wallet.walletAvailable(user.id, 'chat') : 0,
+      user ? wallet.walletAvailable(user.id, 'live_talk') : 0,
+      user ? wallet.walletAvailable(user.id, 'advertisement') : 0,
+      user && typeof wallet.walletModeEnabled === 'function' ? wallet.walletModeEnabled(user.id, 'video') : false,
+      user ? db.query("SELECT plan,ref,created,amount_tzs FROM payments WHERE user_id=$1 AND status='pending'", [user.id]) : Promise.resolve({ rows: [] }),
     ]);
-    const limit = number(user.plan === 'free' ? env.FREE_DAILY ?? 6 : env.PAID_DAILY ?? 100);
-    const imageLimit = number(user.plan === 'free' ? env.IMG_FREE_DAILY ?? 2 : env.IMG_PAID_DAILY ?? 20);
+    const limit = user ? (user.plan === 'free' && cash <= 0 ? number(env.FREE_DAILY ?? 6) : null) : number(env.ANON_DAILY ?? 3);
+    const imageLimit = user ? number(user.plan === 'free' ? env.IMG_FREE_DAILY ?? 2 : env.IMG_PAID_DAILY ?? 20) : number(env.IMG_ANON_DAILY ?? 1);
+    if (!user) return res.json({
+      loggedIn: false, plan: 'free', planName: plans.free?.name || 'Pay As You Go',
+      dailyLeft: limit === null ? null : Math.max(0, limit - number(daily.rows[0]?.n)), dailyLimit: limit,
+      imgLeft: Math.max(0, imageLimit - number(images.rows[0]?.n)), creditLeft: null, cashBalanceTzs: 0,
+      botsMax: 0, expires: null, phone: null, videoCredits: 0, videoExpires: null, walletCredits: {}, pending: [],
+    });
+    const plan = plans[user.plan] || plans.free || { name: user.plan || 'Bure', bots: 0 };
+    const legacyVideo = number(user.video_expires) > Date.now() ? number(user.video_credits) : 0;
     return res.json({
       loggedIn: true, email: user.email, name: user.name, plan: user.plan || 'free', planName: plan.name,
-      dailyLeft: Math.max(0, limit - number(daily.rows[0]?.n)), dailyLimit: limit,
+      dailyLeft: limit === null ? null : Math.max(0, limit - number(daily.rows[0]?.n)), dailyLimit: limit,
       imgLeft: Math.max(0, imageLimit - number(images.rows[0]?.n)),
       creditLeft: Math.max(0, Math.round(cash)), cashBalanceTzs: Math.round(cash * 100) / 100,
       botsMax: number(plan.bots), expires: user.expires || null, phone: user.phone || null,
-      videoCredits: video, videoExpires: number(user.video_expires) > Date.now() ? user.video_expires : null,
+      videoCredits: videoWalletMode ? video : legacyVideo, videoExpires: number(user.video_expires) > Date.now() ? user.video_expires : null,
       walletCredits: { cash, chat, video, live_talk: liveTalk, advertisement: ads }, pending: pending.rows,
     });
   }));
