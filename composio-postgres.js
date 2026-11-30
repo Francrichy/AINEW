@@ -28,7 +28,7 @@ export function createPostgresComposio({
     const data = await call(apiUrl.replace(/\/+$/, '') + '/api/v3/tools/' + encodeURIComponent(slug), { headers: { 'x-api-key': apiKey } });
     const schema = data.input_parameters || data.inputParameters;
     if (!schema || schema.type !== 'object') return null;
-    const tool = { name: 'cx_' + slug.toLowerCase(), plugin: cfg.id, slug, description: String(data.description || slug).slice(0, 300), parameters: schema, write: (cfg.write || []).includes(slug) };
+    const tool = { cx: true, name: 'cx_' + slug.toLowerCase(), plugin: cfg.id, slug, w: (cfg.write || []).includes(slug), d: String(data.description || slug).slice(0, 300), schema };
     toolCache.set(key, tool);
     return tool;
   }
@@ -89,12 +89,13 @@ export function createPostgresComposio({
       for (const slug of cfg.tools) {
         try {
           const tool = await loadTool(cfg, slug);
-          if (tool) tools.push({ ...tool, description: tool.description + (tool.write ? ' (inahitaji ruhusa ya mtumiaji)' : '') });
+          if (tool) tools.push(tool);
         } catch (error) { logger.error('Composio tool schema:', slug, error.message); }
       }
       notes.push('Composio ' + cfg.id + ' imeunganishwa kwenye akaunti hii.');
     }
-    return { tools, notes };
+    const specs = tools.map(tool => ({ type: 'function', function: { name: tool.name, description: tool.d + (tool.w ? ' (inahitaji ruhusa ya mtumiaji)' : ''), parameters: tool.schema } }));
+    return { tools, specs, notes };
   }
 
   function registerRoutes(app, { need, requirePluginTest = (_req,_res,next) => next() } = {}) {
