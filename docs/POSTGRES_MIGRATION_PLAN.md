@@ -24,7 +24,7 @@ The current schema includes account/authentication, usage limits, bots, API keys
 - The baseline migration was applied successfully in GitHub Actions to a disposable PostgreSQL 18 database.
 - The CI integration test verified that the migration version is recorded, all 20 expected AINEW tables exist, and `public.app_kv` is not created in the AINEW database.
 - Static schema checks compare runtime-created tables and columns against the PostgreSQL baseline.
-- Both current PR checks passed: Node checks (including the PostgreSQL migration integration test) and Studio validation.
+- The latest CI run recorded 117 tests: 115 passed, 2 failed. The failures were traced to test doubles that did not correctly model the bot-count query and LiveAvatar owner-scoped lookup. Those two test fixtures have since been corrected in commits `eee8dd4b902c7f2f298c33a38677c4992543a16c` and `dd2b97baf5d88d3c33413531548fdc75d85cf46a`; a new Actions run for the corrected head is still required.
 
 ## Required implementation sequence
 1. Introduce a PostgreSQL pool using `DATABASE_URL`, TLS settings appropriate for Render, bounded pool size, connection timeouts, and safe shutdown.
@@ -69,4 +69,12 @@ Tests and static module-audit entries were added for these modules. The latest c
 
 - `fleet-connector-postgres.js`: PostgreSQL-backed Mlimani Fleet MCP token verification, encrypted connection storage, owner-scoped disconnect and tenant-scoped tool metadata.
 - Corresponding tests were added in `tests/postgres-fleet-connector.test.js`.
-- Latest branch head at this update: `9fdb2a6a15763c1670e31f4aed17aef3442a6371`. GitHub reports no status checks for this exact head; the earlier 104/104 green CI result applies only to its earlier verified commit, not these later additions.
+- Latest branch head before the two test-fixture corrections was `d8646ca1215c5753e8d1617ed7c6917603276e18`; CI failed on that head. The corrected branch head is now `dd2b97baf5d88d3c33413531548fdc75d85cf46a`. GitHub Actions has not yet returned a run for this corrected head, so no green CI claim is made. The earlier 104/104 green result applies only to its earlier verified commit.
+
+
+## Current continuation checkpoint (2026-11-30)
+- Fixed the bot plan-limit test fixture so it matches PostgreSQL `COUNT(*)` query text.
+- Fixed the LiveAvatar ownership test fixture so it returns a session only when both session ID and user ID match.
+- These are test-fixture corrections, not a claim that the production route logic has passed a fresh CI run.
+- Next implementation area: migrate Composio connected-account linking, verification, tool schema loading/execution and free-tier usage caps to async PostgreSQL. Keep plugin credentials encrypted, scoped by user, and keep monthly free usage caps concurrency-safe.
+- The strict SQLite audit remains a release blocker. No runtime cutover, Render deployment, or PawaPay Live activation has occurred.
