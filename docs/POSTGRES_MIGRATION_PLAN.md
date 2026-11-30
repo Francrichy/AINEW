@@ -120,3 +120,10 @@ The strict audit currently reports 194 synchronous SQLite call sites in the acti
 | **Total** | **174** | **14** | **6** | **194** |
 
 The corresponding PostgreSQL modules are standalone ports and are not yet mounted in the production Express runtime. The next critical milestone is a complete runtime composition/cutover (including the primary chat/tool loop, login middleware, subscription and Wallet flows, all Studio routes, and payment callbacks), followed by a strict audit of zero legacy call sites and end-to-end tests. No SQLite trial rows or Fleet data have been deleted.
+
+
+### PostgreSQL chat/agent route port (2026-11-30)
+- Added `chat-postgres.js` with PostgreSQL-backed `/api/chat` and `/api/approve` routes, EAT daily usage counters, owner-scoped Studio chat sessions, Ethan/Ngina session prompts, bot instructions, model fallback, Wallet charging, tool execution, and explicit approval before write-capable plugin tools.
+- The module accepts the Composio/plugin catalog and execution adapters as dependencies so it can share the existing tool descriptors without reaching into SQLite.
+- Added tests for normal free-model chat usage and the user approval gate for plugin write operations; included the module in the static PostgreSQL audit.
+- The chat module is still standalone and not mounted in the active server. Runtime composition must supply verified user info, tool metadata, and tenant-scoped execution functions before cutover.
