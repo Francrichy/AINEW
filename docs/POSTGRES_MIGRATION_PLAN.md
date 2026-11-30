@@ -48,3 +48,10 @@ The owner authorized removing the existing Fleet test records from `public.app_k
 
 ## Release gate
 Do not merge this branch into `main` while the runtime still depends on `better-sqlite3`, while any runtime module still performs synchronous SQLite queries, or while PostgreSQL integration tests are failing.
+
+
+## PawaPay Live safety gate (added 2026-11-30)
+- Live deposit initiation now requires all of: `PAWAPAY_ENV=live`, `PAWAPAY_LIVE_ENABLED=true`, `AINEW_POSTGRES_RUNTIME_READY=true`, a non-empty `PAWAPAY_API_TOKEN`, and an approved Tanzania correspondent list in `PAWAPAY_TZA_CORRESPONDENTS`.
+- The runtime-ready flag must not be set until every AINEW runtime database call site has moved to PostgreSQL and payment callback concurrency/idempotency integration tests pass.
+- Missing any one requirement blocks Live initiation. Automated tests use a fake token and never contact PawaPay or initiate a real deposit.
+- This is an additional safety gate, not evidence that the PostgreSQL runtime conversion is complete. The application still uses SQLite until the full refactor is finished.
