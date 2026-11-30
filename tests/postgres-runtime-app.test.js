@@ -17,7 +17,7 @@ test('combined PostgreSQL application mounts core and AI/Studio routes without d
  const result=await registerPostgresApplicationRoutes(app,{db,env,plans,videoPackages:{},aiOptions});
  const keys=app.routes.map(x=>x[0]+' '+x[1]);
  assert.equal(new Set(keys).size,keys.length,'combined runtime must not register duplicate method/path pairs');
- for(const endpoint of ['POST /api/register','POST /api/login','GET /api/me','GET /api/developer','POST /api/keys','POST /api/bots','POST /api/chat','POST /api/approve','POST /api/image','POST /v1/chat','POST /api/webhooks/pawapay/deposits'])assert.ok(keys.includes(endpoint),endpoint+' missing');
+ for(const endpoint of ['POST /api/register','POST /api/login','GET /api/me','GET /api/developer','POST /api/keys','POST /api/bots','POST /api/chat','POST /api/approve','POST /api/image','POST /api/video','POST /v1/chat','POST /api/webhooks/pawapay/deposits'])assert.ok(keys.includes(endpoint),endpoint+' missing');
  assert.equal(app.middleware.length,1);
  assert.ok(app.mounts.some(x=>x[0]==='/api'));
  assert.ok(app.mounts.some(x=>x[0]==='/api/pawapay'));
