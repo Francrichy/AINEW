@@ -91,12 +91,30 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     let phone = phoneRaw;
     if (/^0[67]\d{8}$/.test(phone)) phone = '255' + phone.slice(1);
     else if (/^[67]\d{8}$/.test(phone)) phone = '255' + phone;
-    const correspondent = String(req.body?.correspondent || '').trim().toUpperCase();
     const allowed = String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
     if (!Number.isInteger(amount) || amount < 1000 || amount > 2000000) return res.status(400).json({ error: 'Kiasi kiwe kati ya TZS 1,000 na TZS 2,000,000.' });
-    if (!/^255[67]\d{8}$/.test(phone)) return res.status(400).json({ error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania.' });
-    if (!allowed.length) return res.status(503).json({ error: 'Mitandao ya PawaPay Tanzania haijasanidiwa na Admin bado.' });
-    if (!allowed.includes(correspondent)) return res.status(400).json({ error: 'Mtandao uliochagua haujaidhinishwa kwenye usanidi wa PawaPay.' });
+    if (!/^255[67]\\d{8}$/.test(phone)) return res.status(400).json({ error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania.' });
+    // Tanzanian mobile number ranges; determine the operator server-side.
+    const networkByPrefix = {
+      '25561': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
+      '25562': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
+      '25565': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
+      '25567': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
+      '25568': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
+      '25569': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
+      '25571': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
+      '25573': { code: 'TTCL_TZA', name: 'TTCL / T-Pesa' },
+      '25574': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
+      '25575': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
+      '25576': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
+      '25577': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
+      '25578': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
+      '25579': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' }
+    };
+    const detected = networkByPrefix[phone.slice(0, 5)];
+    if (!detected) return res.status(400).json({ error: 'Hatujatambua mtandao wa namba hii. Hakikisha ni namba ya simu ya Tanzania inayotumika.' });
+    const correspondent = detected.code;
+    if (!allowed.includes(correspondent)) return res.status(400).json({ error: 'Mtandao uliotambuliwa (' + detected.name + ') haujawezeshwa kwenye akaunti yako ya PawaPay. Wasiliana na Admin.' });
 
     const depositId = randomUUID();
     const customerTimestamp = new Date().toISOString();
