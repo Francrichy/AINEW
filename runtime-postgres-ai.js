@@ -14,7 +14,8 @@ export async function registerPostgresAiStudioRoutes(app,{
  pluginRuntimeOptions={},chatOptions={},imageOptions={},apiChatOptions={},liveAvatarOptions={},
 }){
  if(!db?.query||!wallet||typeof need!=='function'||typeof admin!=='function'||!plans)throw new TypeError('PostgreSQL, auth, admin, Wallet and plans are required.');
- const plugins=registerPostgresPluginRuntime(app,{db,need,env,wallet,...pluginRuntimeOptions});
+ const planKeys=Object.keys(plans);
+ const plugins=registerPostgresPluginRuntime(app,{db,need,env,wallet,plans:planKeys,builtinPlans:planKeys,pluginPlans:planKeys,composioPlans:planKeys,...pluginRuntimeOptions});
  registerPostgresChatRoutes(app,{db,env,plans,wallet,need,activeTools:plugins.agent.activeTools,getTool:plugins.agent.getTool,executeTool:plugins.agent.executeTool,...chatOptions});
  registerPostgresImageRoute(app,{db,env,...imageOptions});
  registerPostgresApiChatRoute(app,{db,env,plans,wallet,...apiChatOptions});
