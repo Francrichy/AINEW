@@ -49,7 +49,7 @@ export function normalizeStudioAsyncJob(provider, data) {
   return { status: ['completed', 'success', 'succeeded'].includes(status) ? 'completed' : ['failed', 'error', 'cancelled', 'canceled'].includes(status) ? 'failed' : 'processing', outputUrl: video.video_url || video.url || video.download_url || null, error: video.error || video.error_message || null };
 }
 
-export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process.env, wallet = createPostgresBilling(db), fetchImpl = globalThis.fetch, clock = () => Date.clock(), uuid = randomUUID }) {
+export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process.env, wallet = createPostgresBilling(db), fetchImpl = globalThis.fetch, clock = () => Date.now(), uuid = randomUUID }) {
   if (!db?.query || !db?.transaction || typeof need !== 'function') throw new TypeError('PostgreSQL db and authentication middleware are required.');
   const jsonError = (res, error, fallback = 'Huduma haikufanya kazi kwa sasa.') => res.status(error.status || (error.code === 'INSUFFICIENT_WALLET' ? 402 : 502)).json({ error: String(error.message || fallback).slice(0, 500) });
   const price = async key => {
@@ -57,7 +57,7 @@ export function registerPostgresStudioAsyncRoutes(app, { db, need, env = process
     return amount(result.rows[0]?.customer_price);
   };
   const providerKey = provider => provider === 'runway' ? env.RUNWAY_API_KEY : provider === 'luma' ? env.LUMA_AGENTS_API_KEY : provider === 'heygen' ? env.HEYGEN_API_KEY : provider === 'replicate' ? env.REPLICATE_API_TOKEN : null;
-  const request = async (url, options = {}, timeout = 30000) => parseBody(await fetch(url, { ...options, signal: AbortSignal.timeout(timeout) }));
+  const request = async (url, options = {}, timeout = 30000) => parseBody(await fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeout) }));
   const runwayCreate = (prompt, duration, ratio) => request('https://api.dev.runwayml.com/v1/text_to_video', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RUNWAY_API_KEY, 'X-Runway-Version': '2024-11-06', 'X-Runway-Tags': 'product:mlimani,service:motion', 'Content-Type': 'application/json' }, body: JSON.stringify({ model: env.RUNWAY_MODEL || 'seedance2_5', promptText: prompt, ratio, duration }) }, 60000);
   const lumaCreate = (prompt, duration, ratio, userId) => request('https://agents.lumalabs.ai/v1/generations', { method: 'POST', headers: { Authorization: 'Bearer ' + env.LUMA_AGENTS_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, model: env.LUMA_VIDEO_MODEL || 'ray-3.2', type: 'video', aspect_ratio: ratio, video: { duration: duration + 's', resolution: env.LUMA_VIDEO_RESOLUTION || '720p' }, user_id: String(userId) }) }, 60000);
   const replicateCreate = input => {
