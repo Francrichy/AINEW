@@ -59,59 +59,5 @@ export function registerPostgresAccountRoutes(app, { db, need, plans = {}, env =
     return res.json({ plan: 'pay_as_you_go', monthlyLimitTzs: 0, usedTzs: 0, remainingTzs: balance, cashBalanceTzs: balance, expires: null, currency: 'TZS', wallet: true });
   }));
 
-  app.get('/api/developer', need, asyncRoute(async (req, res) => {
-    const balance = await wallet.cashWalletBalance(req.user.id);
-    if (req.user.plan === 'free' && balance <= 0) return res.status(402).json({ error: 'Ongeza salio la Wallet kutumia API.' });
-    return res.json({
-      baseUrl: (env.SITE_URL || '').replace(/\/$/, ''), endpoint: '/v1/chat',
-      authentication: 'Bearer mlm_...', pricing: 'Matumizi halisi ya tokens hukatwa kwenye Cash Wallet kwa TZS.',
-      limits: { walletBalanceTzs: balance, maxTokens: apiMax, requestsPerMinute: apiRpm },
-      example: { method: 'POST', path: '/v1/chat', headers: { Authorization: 'Bearer YOUR_MLIMANI_API_KEY', 'Content-Type': 'application/json' }, body: { messages: [{ role: 'user', content: 'Habari Mlimani' }] } },
-    });
-  }));
-
-  app.get('/api/bots', need, asyncRoute(async (req, res) => {
-    const result = await db.query('SELECT id,name,prompt FROM bots WHERE user_id=$1 ORDER BY id', [req.user.id]);
-    return res.json(result.rows);
-  }));
-
-  app.post('/api/bots', need, asyncRoute(async (req, res) => {
-    const plan = plans[req.user.plan] || plans.free || { bots: 0 };
-    const maximum = number(plan.bots);
-    const count = await db.query('SELECT COUNT(*)::int AS count FROM bots WHERE user_id=$1', [req.user.id]);
-    if (number(count.rows[0]?.count) >= maximum) return res.status(403).json({ error: maximum ? `Mpango wako unaruhusu boti ${maximum} tu.` : 'Kuunda boti kunahitaji mpango wa kulipia.' });
-    const name = String(req.body?.name || '').slice(0, 60).trim(), prompt = String(req.body?.prompt || '').slice(0, 2000).trim();
-    if (!name || !prompt) return res.status(400).json({ error: 'Weka jina na maelekezo ya boti.' });
-    const result = await db.query('INSERT INTO bots(user_id,name,prompt) VALUES($1,$2,$3) RETURNING id', [req.user.id, name, prompt]);
-    return res.json({ id: result.rows[0].id });
-  }));
-
-  app.put('/api/bots/:id', need, asyncRoute(async (req, res) => {
-    const name = String(req.body?.name || '').slice(0, 60).trim(), prompt = String(req.body?.prompt || '').slice(0, 2000).trim();
-    if (!name || !prompt) return res.status(400).json({ error: 'Weka jina na maelekezo ya boti.' });
-    const result = await db.query('UPDATE bots SET name=$1,prompt=$2 WHERE id=$3 AND user_id=$4', [name, prompt, req.params.id, req.user.id]);
-    if (!result.rowCount) return res.status(404).json({ error: 'Boti haipatikani.' });
-    return res.json({ ok: 1 });
-  }));
-
-  app.delete('/api/bots/:id', need, asyncRoute(async (req, res) => {
-    await db.query('DELETE FROM bots WHERE id=$1 AND user_id=$2', [req.params.id, req.user.id]);
-    return res.json({ ok: 1 });
-  }));
-
-  app.post('/api/partners/apply', asyncRoute(async (req, res) => {
-    const body = req.body || {};
-    const company = String(body.company || '').trim().slice(0, 120), contact = String(body.contact || '').trim().slice(0, 100);
-    const email = String(body.email || '').trim().slice(0, 160), website = String(body.website || '').trim().slice(0, 250);
-    const apiUrl = String(body.apiUrl || '').trim().slice(0, 500), description = String(body.description || '').trim().slice(0, 2000);
-    if (!company || !contact || !email || !description) return res.status(400).json({ error: 'Jaza jina la kampuni, mtu wa mawasiliano, barua pepe na maelezo ya mfumo.' });
-    const result = await db.query(
-      'INSERT INTO partner_applications(company,contact,email,website,api_url,description,created) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',
-      [company, contact, email, website, apiUrl, description, Date.now()],
-    );
-    await notify('Ombi jipya la Mlimani Plugin Partner: ' + company + ' / ' + email);
-    return res.json({ ok: 1, id: result.rows[0].id, message: 'Ombi limepokelewa. Timu ya Mlimani italipitia kabla ya kuorodhesha plugin.' });
-  }));
-
   return app;
 }
