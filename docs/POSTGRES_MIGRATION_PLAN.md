@@ -147,3 +147,8 @@ The corresponding PostgreSQL modules are standalone ports and are not yet mounte
 - Composio and Mlimani Fleet adapters can now be composed into one PostgreSQL chat tool layer. Built-in tools and GitHub/Render connectors still need their own PostgreSQL adapters before the full catalog can be mounted.
 
 - Fleet chat execution rechecks the active connection, expiry, and current tool membership in the owner's stored MCP tool list on every call, preventing stale cached descriptors from invoking removed tools.
+
+
+### Platform Admin middleware (2026-11-30)
+- Added a PostgreSQL-runtime-compatible admin middleware preserving the existing `x-admin-key` contract, using constant-time comparison and failing closed when `ADMIN_KEY` is absent.
+- Added tests for valid, invalid, and unconfigured admin-key behavior. The runtime bootstrap must supply this middleware to admin/billing routes.
