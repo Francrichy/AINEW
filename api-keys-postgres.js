@@ -1,12 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto';
 
+export const hashPostgresApiKey = key => createHash('sha256').update(String(key)).digest('hex');
+
 const asyncRoute = handler => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
 export function registerPostgresApiKeyRoutes(app, { db, need, wallet, now = () => Date.now(), makeKey = () => 'mlm_' + randomBytes(24).toString('hex') }) {
   if (!db?.query || !db?.transaction || typeof need !== 'function' || typeof wallet?.cashWalletBalance !== 'function') {
     throw new TypeError('PostgreSQL database, authentication middleware and wallet are required.');
   }
-  const digest = key => createHash('sha256').update(String(key)).digest('hex');
+  const digest = hashPostgresApiKey;
 
   app.post('/api/keys', need, asyncRoute(async (req, res) => {
     if (req.user.plan === 'free' && await wallet.cashWalletBalance(req.user.id) <= 0) {
