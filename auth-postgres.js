@@ -72,7 +72,7 @@ export function registerPostgresAuthRoutes(app, { db, env = process.env }) {
       if (error.code === '23505') return res.status(409).json({ error: 'Namba ya simu au barua pepe hii tayari imesajiliwa.' });
       throw error;
     }
-  });
+  }));
 
   app.post('/api/login', asyncRoute(async (req, res) => {
     const login = String(req.body?.login || req.body?.email || '').trim();
