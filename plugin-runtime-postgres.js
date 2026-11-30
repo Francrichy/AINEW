@@ -61,7 +61,7 @@ export function registerPostgresPluginRuntime(app, {
   ...COMPOSIO_SUGGESTIONS.map(item=>({...item,kind:'composio'})),
   ...composioConfigs.filter(item=>item.name&&!COMPOSIO_SUGGESTIONS.some(s=>s.id===item.id)).map(item=>({id:item.id,icon:item.icon||'🔌',name:item.name,desc:item.desc||'',cats:item.cats||['uzalishaji'],kind:'composio'})),
  ];
- app.get('/api/plugins',need,async(req,res,next)=>{
+ app.get('/api/plugins',need,requirePluginTest,async(req,res,next)=>{
   try {
    const [connections,prefs]=await Promise.all([
     db.query('SELECT provider,meta FROM connections WHERE user_id=$1',[req.user.id]),
