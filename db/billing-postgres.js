@@ -59,6 +59,37 @@ function number(value) {
   return Number.isFinite(result) ? result : 0;
 }
 
+
+export async function creditCashWalletInTransaction(tx, userId, amount, reference, description = 'Kuongeza salio la Wallet') {
+  const value = number(amount), ref = String(reference || '').trim();
+  if (value <= 0 || !ref) throw new Error('Kiasi au kumbukumbu ya malipo si sahihi.');
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ref]);
+  const existing = await tx.query('SELECT id FROM credits_ledger WHERE reference=$1 LIMIT 1', [ref]);
+  if (existing.rows[0]) {
+    const balance = await tx.query(
+      "SELECT COALESCE(SUM(balance),0) AS balance FROM wallet_balances WHERE user_id=$1 AND service='cash' AND (expires_at IS NULL OR expires_at>$2)",
+      [userId, Date.now()],
+    );
+    return { credited: false, balance: number(balance.rows[0]?.balance), ledgerId: existing.rows[0].id };
+  }
+  const now = Date.now();
+  const updated = await tx.query(
+    `INSERT INTO wallet_balances(user_id,service,bucket,balance,expires_at,updated_at)
+     VALUES($1,'cash','purchased',$2,NULL,$3)
+     ON CONFLICT(user_id,service,bucket)
+     DO UPDATE SET balance=wallet_balances.balance+EXCLUDED.balance,expires_at=NULL,updated_at=EXCLUDED.updated_at
+     RETURNING balance`,
+    [userId, value, now],
+  );
+  const balance = number(updated.rows[0]?.balance);
+  const ledger = await tx.query(
+    `INSERT INTO credits_ledger(user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
+     VALUES($1,'cash','purchased','cash_topup',$2,$3,$4,$5,$6) RETURNING id`,
+    [userId, value, balance, ref, String(description).slice(0, 300), now],
+  );
+  return { credited: true, balance, ledgerId: ledger.rows[0]?.id ?? null };
+}
+
 export function createPostgresBilling(db) {
   if (!db || typeof db.query !== 'function' || typeof db.transaction !== 'function') {
     throw new TypeError('PostgreSQL database adapter is required.');
