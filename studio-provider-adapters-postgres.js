@@ -80,7 +80,8 @@ export async function registerPostgresStudioProviderRoutes(app, { db, need, env,
     const minutes = Math.ceil(seconds / 60);
     const rate = await price('studio_speech_minute_tzs');
     const charge = minutes * rate;
-    res.json({ durationSeconds: seconds, billedMinutes: minutes, customerPricePerMinuteTzs: rate, estimatedChargeTzs: charge, walletBalanceTzs: cashWalletBalance(db, req.user.id), enabled: Boolean(env.DEEPGRAM_API_KEY && rate > 0 && cashWalletBalance(db, req.user.id) >= charge), provider: 'Deepgram' });
+    const balance = await cashWalletBalance(req.user.id);
+    res.json({ durationSeconds: seconds, billedMinutes: minutes, customerPricePerMinuteTzs: rate, estimatedChargeTzs: charge, walletBalanceTzs: balance, enabled: Boolean(env.DEEPGRAM_API_KEY && rate > 0 && balance >= charge), provider: 'Deepgram' });
   });
 
   app.post('/api/studio/speech/transcribe', express.raw({ type: ['audio/*', 'video/*', 'application/octet-stream'], limit: '25mb' }), need, async (req, res) => {
@@ -91,7 +92,7 @@ export async function registerPostgresStudioProviderRoutes(app, { db, need, env,
     if (!env.DEEPGRAM_API_KEY) return res.status(503).json({ error: 'Deepgram haijaunganishwa. Admin aweke DEEPGRAM_API_KEY kwenye Render.' });
     const expectedSeconds = Math.round(Number(req.headers['x-audio-duration-seconds']) || 0);
     if (!Number.isFinite(expectedSeconds) || expectedSeconds < 1 || expectedSeconds > 600) return res.status(400).json({ error: 'Muda wa sauti lazima uwe kati ya sekunde 1 na 600.' });
-    const rate = price('studio_speech_minute_tzs');
+    const rate = await price('studio_speech_minute_tzs');
     const reservedMinutes = Math.ceil(expectedSeconds / 60);
     const reservedCharge = reservedMinutes * rate;
     try { reserve(req.user.id, reservedCharge, 'Mlimani Speech Recognition reservation (' + reservedMinutes + ' dakika)'); }
@@ -125,7 +126,8 @@ export async function registerPostgresStudioProviderRoutes(app, { db, need, env,
 
   app.get('/api/studio/image/estimate', need, async (_req, res) => {
     const rate = await price('studio_image_tzs');
-    res.json({ customerPricePerImageTzs: rate, estimatedChargeTzs: rate, walletBalanceTzs: await cashWalletBalance(_req.user.id), enabled: Boolean(env.STABILITY_API_KEY && rate > 0 && cashWalletBalance(db, _req.user.id) >= rate), provider: 'Stability AI' });
+    const balance = await cashWalletBalance(_req.user.id);
+    res.json({ customerPricePerImageTzs: rate, estimatedChargeTzs: rate, walletBalanceTzs: balance, enabled: Boolean(env.STABILITY_API_KEY && rate > 0 && balance >= rate), provider: 'Stability AI' });
   });
 
   app.post('/api/studio/image', need, async (req, res) => {
