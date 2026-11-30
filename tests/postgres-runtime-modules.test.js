@@ -13,6 +13,7 @@ const postgresModules = [
   'account-postgres-routes.js',
   'developer-postgres-routes.js',
   'admin-account-postgres.js',
+  'api-keys-postgres.js',
   'db/billing-postgres.js',
   'db/subscriptions-postgres.js',
 ];
