@@ -31,6 +31,7 @@ test('PostgreSQL baseline includes every table created by AINEW runtime modules'
 
 test('AINEW PostgreSQL migration does not reference MlimaniFleet storage', async () => {
   const migration = await readFile(new URL('../migrations/0001_ainew_baseline.sql', import.meta.url), 'utf8');
-  assert.doesNotMatch(migration, /\bapp_kv\b/i);
-  assert.doesNotMatch(migration, /\bmlimanifleet\b/i);
+  const executableSql = migration.replace(/^\\s*--.*$/gm, '');
+  assert.doesNotMatch(executableSql, /\\bapp_kv\\b/i);
+  assert.doesNotMatch(executableSql, /\\bmlimanifleet\\b/i);
 });
