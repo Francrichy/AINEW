@@ -121,7 +121,7 @@ main>p{max-width:780px;color:#b8b0c5}
 <div id="audioWrap"><label for="audioFile">Soundtrack ya ziada (hiari — video yenyewe itatengenezwa ikiwa na sauti)</label><input id="audioFile" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/webm"><label for="audioUrl">Au kiungo cha sauti (HTTPS)</label><input id="audioUrl" type="url" placeholder="https://..."><p class="help">Talking Avatar hutumia sauti hii kulandanisha midomo. Hakikisha una haki ya kutumia sauti na ruhusa ya mtu husika.</p></div>
 <div class="grid">
 <div><label for="duration">Muda wa video (sekunde)</label><select id="duration"><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15" selected>15 seconds</option></select></div>
-<div><label for="resolution">Ubora na gharama</label><select id="resolution"><option value="standard" selected>Standard · 350 tokens/sec · 480p</option><option value="high">High Quality · 2,000 tokens/sec · 768p</option><option value="premium">Premium · 3,000 tokens/sec · 1080p</option></select></div>
+<div><label for="resolution">Ubora na gharama</label><select id="resolution"><option value="standard" selected>Standard · 350 tokens/sec · 480p</option><option value="high">High Quality · 2,000 tokens/sec · 768p</option></select></div>
 </div>
 <div class="grid">
 <div><label for="ratio">Muundo wa video</label><select id="ratio"><option value="9:16">Vertical · TikTok / Reels / Shorts</option><option value="16:9">Landscape · YouTube</option><option value="1:1">Square · Social media</option><option value="3:4">Portrait · 3:4</option></select></div>
@@ -146,12 +146,9 @@ $('topupSubmit').addEventListener('click',async()=>{const button=$('topupSubmit'
 let estimate=null,uploadedImageUrl='',uploadedAudioUrl='',audioSeconds=0,generatedVoiceUrl='';
 function assetsModeLabel(){return $('imageFile').files[0]||$('imageUrl').value.trim()||$('savedAvatar').value||$('officialAvatar').value?'Image-to-Video':'Text-to-Video';}
 const task=$('task');
-function syncVideoDuration(){const premium=task.value==='video'&&$('resolution').value==='premium',duration=$('duration'),current=Number(duration.value);duration.innerHTML=premium?'<option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8">8 seconds</option>':'<option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option>';duration.value=premium?(current<=4?'4':current<=6?'6':'8'):(current<=5?'5':current<=10?'10':'15');}
-$('resolution').addEventListener('change',()=>{syncVideoDuration();estimate=null;$('generate').disabled=true;setStatus('Ubora umebadilika. Kagua quotation mpya kabla ya kutengeneza video.');});
 function setStatus(message){$('status').textContent=message}
 function scriptMode(){return task.value==='avatar_video'&&$('voiceMode').value==='script'}
 function fields(){
- syncVideoDuration();
  const t=task.value,tts=scriptMode(),standaloneVoice=t==='voice',musicTask=t==='music';
  const copy={
   video:{title:'AI Video',description:'Tengeneza cinematic scenes kutoka kwenye wazo au picha. Kwa filamu ndefu tumia Long Video Creator.',prompt:'Eleza hadithi, mazingira, wahusika, vitendo na mwendo wa kamera unaotaka AI itengeneze.'},
