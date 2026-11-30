@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPostgresBilling } from '../db/billing-postgres.js';
+import { createPostgresBilling, initializePostgresBilling } from '../db/billing-postgres.js';
 
 function fakeDb({ balances = [], existing = null, fail = null } = {}) {
   const state = { calls: [], balances: balances.map(row => ({ ...row })), ledger: existing ? [{ id: existing, reference: 'ref-1' }] : [], txCount: 0 };
@@ -80,4 +80,18 @@ test('wallet consumption rejects insufficient funds so the transaction can roll 
   const billing = createPostgresBilling(db);
   await assert.rejects(billing.consumeWalletCredits(9, 'video', 3), error => error.code === 'INSUFFICIENT_WALLET');
   assert.equal(db.state.balances[0].balance, 2, 'failed charge must roll back the balance update');
+});
+
+test('PostgreSQL billing initialization seeds default plans and prices idempotently', async () => {
+  const statements = [];
+  const db = {
+    transaction: async callback => callback({
+      query: async (sql, values) => { statements.push({ sql, values }); return { rows: [], rowCount: 1 }; },
+    }),
+  };
+  await initializePostgresBilling(db);
+  assert.equal(statements.length, 26);
+  assert.ok(statements.filter(item => /subscription_plans/.test(item.sql)).length === 4);
+  assert.ok(statements.filter(item => /admin_pricing/.test(item.sql)).length === 22);
+  assert.ok(statements.every(item => /ON CONFLICT/.test(item.sql)));
 });
