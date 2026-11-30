@@ -20,7 +20,7 @@ const postgresModules = [
 test('new PostgreSQL runtime modules do not use synchronous SQLite APIs', async () => {
   for (const path of postgresModules) {
     const source = await readFile(new URL('../' + path, import.meta.url), 'utf8');
-    assert.doesNotMatch(source, /better-sqlite3|db\\.prepare\\(|db\\.exec\\(/, path + ' contains synchronous SQLite access');
+    assert.doesNotMatch(source, /better-sqlite3|db\.prepare\(|db\.exec\(/, path + ' contains synchronous SQLite access');
     assert.doesNotMatch(source, /INSERT OR IGNORE|INSERT OR REPLACE/i, path + ' contains SQLite-only insert syntax');
   }
 });
