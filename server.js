@@ -571,9 +571,9 @@ app.get('/api/admin/liveavatar/check', admin, async (_req, res) => {
     res.status(502).json({ connected: false, error: error.message || 'LiveAvatar connection check failed.' });
   }
 });
-registerBillingRoutes(app, { db, need, admin, plans: PLANS, onPricingChange: (key, value) => { if (key === 'markup_multiplier') MARKUP = Math.max(4, value); if (key === 'usd_tzs' && value > 0) USD_TZS = value; } });
+const syncFalPricing = registerStudioFalRoutes(app, { db, need, admin, env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
+registerBillingRoutes(app, { db, need, admin, plans: PLANS, onPricingChange: async (key, value) => { if (key === 'markup_multiplier') MARKUP = Math.max(4, value); if (key === 'usd_tzs' && value > 0) USD_TZS = value; await syncFalPricing(key, value); } });
 registerPawaPayRoutes(app, { db, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, creditCashWallet, notify });
-registerStudioFalRoutes(app, { db, need, admin, env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
   paid: db.prepare("select count(*) c from users where plan!='free' and expires>?").get(Date.now()).c,
