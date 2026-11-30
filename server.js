@@ -13,6 +13,7 @@ import { buildAiProviderCatalog } from './ai-provider-registry.js';
 import { registerStudioFalRoutes } from './studio-fal-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
 import { registerPawaPayRoutes } from './pawapay.js';
+import { createPersistentUserStore } from './auth-store.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
@@ -106,6 +107,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 try { db.exec('alter table users add column phone text'); } catch {}
 db.exec('create unique index if not exists users_phone on users(phone)');
+const persistentUsers = createPersistentUserStore({ db, env });
 
 // ---------- helpers ----------
 const IMG_LIM = u => u ? (u.plan === 'free' ? +(env.IMG_FREE_DAILY || 2) : +(env.IMG_PAID_DAILY || 20)) : +(env.IMG_ANON_DAILY || 1);
@@ -421,7 +423,7 @@ async function freeToolModels() {
 }
 
 // ---------- auth ----------
-app.post('/api/register', (req, res) => {
+app.post('/api/register', async (req, res) => {
   const { login, email, phone, name, password } = req.body || {};
   let em = null, ph = null, bad = false;
   for (const v of [login, phone, email]) {
@@ -434,7 +436,15 @@ app.post('/api/register', (req, res) => {
   if ((password || '').length < 6) return res.status(400).json({ error: 'Nenosiri liwe na angalau herufi 6.' });
   try {
     const r = db.prepare('insert into users(email,phone,name,pass,created) values(?,?,?,?,?)').run(em, ph, String(name || '').slice(0, 60), bcrypt.hashSync(password, 10), Date.now());
-    res.json({ token: sign({ id: r.lastInsertRowid }) });
+    const user = db.prepare('select * from users where id=?').get(r.lastInsertRowid);
+    try {
+      await persistentUsers.save(user);
+    } catch (error) {
+      db.prepare('delete from users where id=?').run(user.id);
+      console.error('AINEW user persistence error:', error.message);
+      return res.status(503).json({ error: 'Hifadhi ya akaunti haipatikani kwa sasa. Jaribu tena baada ya muda mfupi.' });
+    }
+    res.json({ token: sign(user) });
   } catch { res.status(409).json({ error: 'Namba ya simu au barua pepe hii tayari imesajiliwa.' }); }
 });
 app.post('/api/login', (req, res) => {
@@ -1415,4 +1425,5 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
+await persistentUsers.ready;
 app.listen(env.PORT || 3000, () => console.log('Mlimani AI iko hewani'));
