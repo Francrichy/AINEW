@@ -47,7 +47,7 @@ test('legacy studio route redirects to the current Mlimani home page', () => {
   const home = readFileSync(path.join('public', 'index.html'), 'utf8');
   assert.ok(legacy.includes('content="0;url=/'));
   assert.ok(legacy.includes("location.replace('/')"));
-  assert.match(home, /Mlimani Labs Studio/);
+  assert.match(home, /<title>Mlimani Studio/);
 });
 
 test('AI Video offers quality tiers with upfront estimates and Admin-controlled prices', () => {
