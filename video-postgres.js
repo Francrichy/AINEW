@@ -9,7 +9,7 @@ const qualityMap={
  stylized:{key:'video_stylized_5s_tzs',label:'Avatar ya mtindo',instruction:'Stylized cinematic character design, semi-realistic appearance, artistic lighting and textures, clearly not a fully photorealistic live-action person. Avoid cartoon exaggeration.'},
  cartoon:{key:'video_cartoon_5s_tzs',label:'Katuni',instruction:'Clearly animated cartoon characters, expressive simplified shapes, illustrated textures, family-friendly animation style. Do not make the characters look like real people.'},
 };
-const ambiguous=e=>['AbortError','TimeoutError'].includes(e?.name)||['ETIMEDOUT','ECONNRESET'].includes(e?.code)||e instanceof TypeError;
+const ambiguous=e=>['AbortError','TimeoutError'].includes(e?.name)||['ETIMEDOUT','ECONNRESET'].includes(e?.code)||e instanceof TypeError||number(e?.status)>=500;
 
 export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,fetchImpl=globalThis.fetch,now=()=>Date.now(),uuid=randomUUID,sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),autoProcess=true,logger=console}){
  if(!db?.query||!db?.transaction||typeof need!=='function'||!wallet?.cashWalletBalance||!wallet?.consumeWalletCredits)throw new TypeError('PostgreSQL, auth and Wallet are required.');
@@ -28,7 +28,7 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
   if(!job||job.billing_status!=='reserved')return false;
   await creditCashWalletInTransaction(tx,job.user_id,number(job.cash_charge_tzs),'video-refund:'+job.id,'Refund ya AI Video iliyoshindwa');
   await tx.query("UPDATE video_jobs SET status='error',billing_status='refunded',error=$1,updated_at=$2 WHERE id=$3",[String(message).slice(0,500),now(),id]);
-  await tx.query('UPDATE daily SET n=GREATEST(0,n-1) WHERE k=$1 AND d=$2',['vid:u'+job.user_id,day()]);
+  await tx.query('UPDATE daily SET n=GREATEST(0,n-1) WHERE k=$1 AND d=$2',['vid:u'+job.user_id,job.daily_day]);
   return true;
  });
  const request=async(url,options={},timeout=30000)=>fetchImpl(url,{...options,signal:AbortSignal.timeout(timeout)});
@@ -46,12 +46,12 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
     let providerId=job.provider_job_id,pollingUrl=job.polling_url;
     if(!providerId){
      const payload={model:env.OPENROUTER_VIDEO_MODEL,prompt,duration:job.duration_seconds,aspect_ratio:aspect,resolution:env.OPENROUTER_VIDEO_RESOLUTION||'720p',generate_audio:env.OPENROUTER_VIDEO_AUDIO==='true'};
-     if(job.reference_id){const base=String(env.PUBLIC_BASE_URL||env.RENDER_EXTERNAL_URL||'https://ainew-jju3.onrender.com').replace(/\/+$/,'');payload.input_references=[{type:'image_url',image_url:{url:base+'/api/video/reference/'+job.reference_id}}];}
+     if(job.reference_id){const base=String(env.PUBLIC_BASE_URL||env.SITE_URL||env.RENDER_EXTERNAL_URL||'https://ainew-jju3.onrender.com').replace(/\/+$/,'');payload.input_references=[{type:'image_url',image_url:{url:base+'/api/video/reference/'+job.reference_id}}];}
      const submitted=await request(orUrl+'/videos',{method:'POST',headers:{Authorization:'Bearer '+orKey,'Content-Type':'application/json'},body:JSON.stringify(payload)},30000),data=await parseJson(submitted);
      if(!submitted.ok||!data.id||!data.polling_url){const e=new Error('OpenRouter: '+String(data.error?.message||data.error||data.message||'Ombi halikukubaliwa.').slice(0,400));e.status=submitted.status;throw e;}
      const parsed=new URL(data.polling_url,orUrl+'/');if(parsed.origin!==new URL(orUrl).origin)throw new Error('OpenRouter polling URL haikubaliki.');
      providerId=String(data.id);pollingUrl=parsed.toString();
-     await db.query('UPDATE video_jobs SET provider_job_id=$1,polling_url=$2,updated_at=$3 WHERE id=$4',[providerId,pollingUrl,now(),id]);
+     await db.query('UPDATE video_jobs SET provider_job_id=$1,polling_url=$2,updated_at=$3 WHERE id=$4',[providerId,pollingUrl,now(),id]);job.provider_job_id=providerId;job.polling_url=pollingUrl;
     }
     const deadline=now()+12*60*1000;let completed=null;
     while(now()<deadline){
@@ -59,7 +59,7 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
      const poll=await request(pollingUrl,{headers:{Authorization:'Bearer '+orKey}},30000),state=await parseJson(poll);
      if(!poll.ok)throw new Error('OpenRouter imeshindwa kufuatilia video (HTTP '+poll.status+').');
      if(state.status==='completed'){completed=state;break;}
-     if(['failed','cancelled','expired'].includes(state.status)){const e=new Error('OpenRouter video '+state.status+': '+String(state.error||'Sababu haikutolewa.').slice(0,300));e.status=422;throw e;}
+     if(['failed','cancelled','expired'].includes(state.status)){const e=new Error('OpenRouter video '+state.status+': '+String(state.error||'Sababu haikutolewa.').slice(0,300));e.status=422;e.providerFailed=true;throw e;}
     }
     if(!completed){const e=new Error('OpenRouter bado inatengeneza video. Hali itahitaji ukaguzi.');e.name='TimeoutError';throw e;}
     const contentUrl=completed.unsigned_urls?.[0]||(orUrl+'/videos/'+encodeURIComponent(providerId)+'/content?index=0');
@@ -71,7 +71,7 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
    }else{
     const model=job.duration_seconds===15?(env.VIDEO_MODEL_15S||'bytedance/seedance-2.0'):(env.VIDEO_MODEL||'seedance');
     let reference='';
-    if(job.reference_id){const base=String(env.PUBLIC_BASE_URL||env.RENDER_EXTERNAL_URL||'https://ainew-jju3.onrender.com').replace(/\/+$/,'');reference='&reference_images='+encodeURIComponent(JSON.stringify([base+'/api/video/reference/'+job.reference_id]));}
+    if(job.reference_id){const base=String(env.PUBLIC_BASE_URL||env.SITE_URL||env.RENDER_EXTERNAL_URL||'https://ainew-jju3.onrender.com').replace(/\/+$/,'');reference='&reference_images='+encodeURIComponent(JSON.stringify([base+'/api/video/reference/'+job.reference_id]));}
     const url='https://gen.pollinations.ai/video/'+encodeURIComponent(prompt)+'?model='+encodeURIComponent(model)+'&duration='+job.duration_seconds+'&aspectRatio='+encodeURIComponent(aspect)+reference;
     const response=await request(url,{headers:{Authorization:'Bearer '+pollinationsKey,Accept:'video/mp4'}},290000);
     contentType=response.headers.get('content-type')||'';
@@ -81,7 +81,7 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
    if(!output?.length||output.length>20*1024*1024)throw new Error('Faili la video si sahihi au limezidi MB 20.');
    await db.query("UPDATE video_jobs SET status='done',billing_status='captured',content_type=$1,output=$2,error=NULL,updated_at=$3 WHERE id=$4 AND billing_status='reserved'",[contentType,output,now(),id]);
   }catch(error){
-   const ambiguousOutcome=job.provider_job_id||ambiguous(error);
+   const ambiguousOutcome=!error.providerFailed&&(job.provider_job_id||ambiguous(error));
    if(ambiguousOutcome){try{await markReview(id,error.message);}catch(reviewError){logger.error('Video review state failed:',id,reviewError.message);}}
    else{try{await refundJob(id,error.message);}catch(refundError){logger.error('Video refund failed:',id,refundError.message);try{await markReview(id,'Refund review required: '+refundError.message);}catch{}}}
    logger.error('PostgreSQL video job failed:',id,error.message);
@@ -119,6 +119,8 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
   if(!Number.isFinite(expected)||Math.abs(expected-estimate.estimatedChargeTzs)>0.01)return res.status(409).json({error:'Bei imebadilika. Tafadhali kagua makadirio mapya kabla ya kuendelea.',currentEstimate:estimate});
   if(!estimate.enabled)return res.status(402).json({error:'Salio la Wallet halitoshi kwa ubora huu wa video. Ongeza salio kuendelea.'});
   if(!['pollinations','openrouter'].includes(provider))return res.status(503).json({error:'VIDEO_PROVIDER lazima iwe pollinations au openrouter.'});
+  if(provider==='pollinations'&&!pollinationsKey)return res.status(503).json({error:'Pollinations API key haijawekwa kwenye Render.'});
+  if(provider==='openrouter'&&(!orKey||!env.OPENROUTER_VIDEO_MODEL))return res.status(503).json({error:'OpenRouter video API key au model haijawekwa kwenye Render.'});
   const aspect=['9:16','16:9','1:1'].includes(req.body?.aspectRatio)?req.body.aspectRatio:'9:16',purpose=req.body?.purpose==='advertisement'&&duration===15?'advertisement':'video',credits=Math.ceil(duration/5),referenceId=String(req.body?.referenceId||'');
   let reference=null;
   if(referenceId){const found=await db.query('SELECT id FROM video_reference_images WHERE id=$1 AND user_id=$2 AND expires_at>$3',[referenceId,user.id,now()]);reference=found.rows[0];if(!reference)return res.status(400).json({error:'Picha ya bidhaa imeisha muda. Chagua picha tena.'});if(duration!==15||purpose!=='advertisement')return res.status(400).json({error:'Picha ya bidhaa inatumika kwenye tangazo la sekunde 15 pekee.'});}
@@ -134,7 +136,7 @@ export function registerPostgresVideoRoutes(app,{db,need,env=process.env,wallet,
     const usage=await tx.query('SELECT n FROM daily WHERE k=$1 AND d=$2 FOR UPDATE',[key,usageDay]);
     if(number(usage.rows[0]?.n)>=Math.max(1,Number(env.VIDEO_DAILY||5)))throw Object.assign(new Error('Video za leo zimeisha. Rudi kesho.'),{status:429});
     await consumeWalletCreditsInTransaction(tx,user.id,'cash',charge,'AI Video '+quality+' sekunde '+duration+' reservation '+id);
-    await tx.query("INSERT INTO video_jobs(id,user_id,status,billing_status,provider,duration_seconds,credits_required,purpose,avatar_quality,aspect_ratio,prompt,reference_id,cash_charge_tzs,created_at,updated_at,expires_at) VALUES($1,$2,'queued','reserved',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,$13)",[id,user.id,provider,duration,credits,purpose,quality,aspect,raw,referenceId||null,charge,stamp,expires]);
+    await tx.query("INSERT INTO video_jobs(id,user_id,status,billing_status,provider,duration_seconds,credits_required,purpose,avatar_quality,aspect_ratio,prompt,reference_id,cash_charge_tzs,created_at,updated_at,expires_at,daily_day) VALUES($1,$2,'queued','reserved',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$12,$13,$14)",[id,user.id,provider,duration,credits,purpose,quality,aspect,raw,referenceId||null,charge,stamp,expires,usageDay]);
     await tx.query('INSERT INTO daily(k,d,n) VALUES($1,$2,1) ON CONFLICT(k,d) DO UPDATE SET n=daily.n+1',[key,usageDay]);
    });
   }catch(error){return res.status(error.status||402).json({error:error.message||'Salio limebadilika. Angalia Wallet yako.'});}
