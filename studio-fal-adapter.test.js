@@ -54,7 +54,7 @@ test('modelPath accepts fal.ai endpoint IDs and rejects invalid IDs', () => {
 
 test('Mlimani Video Studio inline browser JavaScript parses', () => {
   const html = readFileSync(new URL('./public/fal-studio.html', import.meta.url), 'utf8');
-  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]);
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
   assert.ok(scripts.length > 0, 'Studio page should include its application script');
   for (const script of scripts) new vm.Script(script);
 });
