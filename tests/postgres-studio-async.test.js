@@ -101,7 +101,8 @@ test('Studio async polling is owner-scoped and captures the reserved charge on c
 test('Studio async does not auto-refund when provider submission outcome is ambiguous',async()=>{
  const h=studioHarness({fetchError:new TypeError('network connection lost')}),handler=h.app.routes.find(x=>x.method==='POST'&&x.path==='/api/studio/motion/jobs').handlers.at(-1),res=mockResponse();
  await handler({user:{id:5},body:{provider:'runway',prompt:'A moving cinematic landscape',durationSeconds:5,expectedChargeTzs:50}},res);
- assert.equal(res.statusCode,502);
+ assert.equal(res.statusCode,202);
+ assert.equal(res.body.status,'submission_review');
  assert.equal(h.job.billing_status,'capture_review');
  assert.equal(h.job.status,'processing');
  assert.equal(h.calls.some(x=>/UPDATE studio_async_jobs SET billing_status='refunded'/.test(x.sql)),false);
