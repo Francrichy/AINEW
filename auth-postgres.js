@@ -12,9 +12,9 @@ function secretFrom(env) {
 function normalizePhone(value) {
   let digits = String(value || '').replace(/[\s\-().]/g, '');
   if (digits.startsWith('+')) digits = digits.slice(1);
-  if (/^0[67]\\d{8}$/.test(digits)) digits = '255' + digits.slice(1);
-  else if (/^[67]\\d{8}$/.test(digits)) digits = '255' + digits;
-  return /^255[67]\\d{8}$/.test(digits) || (/^\\d{10,15}$/.test(digits) && digits[0] !== '0') ? digits : null;
+  if (/^0[67]\d{8}$/.test(digits)) digits = '255' + digits.slice(1);
+  else if (/^[67]\d{8}$/.test(digits)) digits = '255' + digits;
+  return /^255[67]\d{8}$/.test(digits) || (/^\d{10,15}$/.test(digits) && digits[0] !== '0') ? digits : null;
 }
 
 export function createPostgresAuth({ db, env = process.env }) {
@@ -61,7 +61,7 @@ export function registerPostgresAuthRoutes(app, { db, env = process.env }) {
     }
     if (invalidPhone) return res.status(400).json({ error: 'Namba ya simu si sahihi. Mfano: 0712345678' });
     if (!normalizedEmail && !normalizedPhone) return res.status(400).json({ error: 'Weka namba ya simu au barua pepe.' });
-    if (normalizedEmail && !/^\\S+@\\S+\\.\\S+$/.test(normalizedEmail)) return res.status(400).json({ error: 'Barua pepe si sahihi.' });
+    if (normalizedEmail && !/^\S+@\S+\.\S+$/.test(normalizedEmail)) return res.status(400).json({ error: 'Barua pepe si sahihi.' });
     if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ error: 'Nenosiri liwe na angalau herufi 6.' });
     try {
       const hash = await bcrypt.hash(password, 10);
