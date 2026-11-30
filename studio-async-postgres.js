@@ -15,9 +15,9 @@ export function buildReplicateInput(templateText, variables) {
     if (Array.isArray(value)) return value.map(apply);
     if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, apply(item)]));
     if (typeof value !== 'string') return value;
-    const exact = value.match(/^\\{\\{(prompt|imageUrl|durationSeconds|aspectRatio)\\}\\}$/);
+    const exact = value.match(/^\{\{(prompt|imageUrl|durationSeconds|aspectRatio)\}\}$/);
     if (exact) return variables[exact[1]] ?? '';
-    return value.replace(/\\{\\{(prompt|imageUrl|durationSeconds|aspectRatio)\\}\\}/g, (_m, key) => String(variables[key] ?? ''));
+    return value.replace(/\{\{(prompt|imageUrl|durationSeconds|aspectRatio)\}\}/g, (_m, key) => String(variables[key] ?? ''));
   };
   return apply(template);
 }
