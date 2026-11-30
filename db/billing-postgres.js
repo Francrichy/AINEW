@@ -1,5 +1,59 @@
 import { randomUUID } from 'node:crypto';
 
+
+const DEFAULT_PLANS = [
+  ['free','Bure',0,0,30,0,0,0,0,0,'active'],
+  ['kawaida','Kawaida',10000,10000,30,1,10000,0,0,0,'active'],
+  ['biashara','Biashara',30000,30000,30,10,30000,0,0,0,'active'],
+  ['kampuni','Kampuni',100000,100000,30,50,100000,0,0,0,'active'],
+];
+const DEFAULT_PRICING = [
+  ['chat','Chat','chat','per_1000_tokens',0,0,'TZS','Gharama na bei bado hazijathibitishwa'],
+  ['video','Video','video','per_video_5s',0,0,'TZS','Gharama na bei bado hazijathibitishwa'],
+  ['live_talk','Live Talk','live_talk','per_minute',0,0,'TZS','Gharama na bei bado hazijathibitishwa'],
+  ['advertisement_15','Advertisement 15s','advertisement','per_ad',0,150,'credits','Bei ya majaribio; si bei rasmi'],
+  ['advertisement_30','Advertisement 30s','advertisement','per_ad',0,250,'credits','Bei ya majaribio; si bei rasmi'],
+  ['image','Image','image','per_image',0,0,'TZS','Gharama na bei bado hazijathibitishwa'],
+  ['markup_multiplier','Supplier markup multiplier','billing','multiplier',0,4,'x','Bei ya matumizi = gharama ya mtoa huduma ×4; Admin anaweza kuongeza'],
+  ['usd_tzs','USD/TZS exchange rate','billing','exchange_rate',0,2600,'TZS/USD','Weka kiwango cha sasa cha kubadilisha USD kwenda TZS'],
+  ['video_5s_tzs','Video ya sekunde 5','video','per_5_seconds',0,0,'TZS','Bei ya mteja kwa kila sekunde 5; weka baada ya kuthibitisha gharama.'],
+  ['video_realistic_5s_tzs','AI Video – Avatar halisi (sekunde 5)','studio_video','per_5_seconds',0,0,'TZS','Bei ya juu kwa avatar ya mtu halisi; weka baada ya kuthibitisha gharama za provider.'],
+  ['video_stylized_5s_tzs','AI Video – Avatar ya mtindo (sekunde 5)','studio_video','per_5_seconds',0,0,'TZS','Bei ya kati kwa avatar ya kisanii/isiyo halisi kabisa; weka baada ya kuthibitisha gharama.'],
+  ['video_cartoon_5s_tzs','AI Video – Katuni (sekunde 5)','studio_video','per_5_seconds',0,0,'TZS','Bei ya chini kwa avatar ya katuni; weka baada ya kuthibitisha gharama.'],
+  ['live_talk_minute_tzs','Live Talk kwa dakika','live_talk','per_minute',0,0,'TZS','Bei ya mteja kwa dakika moja; weka baada ya kuthibitisha gharama.'],
+  ['advertisement_15_tzs','Tangazo la sekunde 15','advertisement','per_ad',0,0,'TZS','Bei ya mteja kwa tangazo la sekunde 15; weka baada ya kuthibitisha gharama.'],
+  ['studio_music_minute_tzs','Mlimani Studio Music kwa dakika','studio_music','per_minute',0,0,'TZS','Bei ya mteja kwa dakika ya muziki; weka baada ya kuthibitisha gharama za provider na leseni.'],
+  ['studio_voice_minute_tzs','Mlimani Studio Voice-over kwa dakika','studio_voice','per_minute',0,0,'TZS','Bei ya mteja kwa dakika ya sauti; weka baada ya kuthibitisha gharama za provider.'],
+  ['studio_video_second_tzs','Mlimani Studio AI Video kwa sekunde','studio_video','per_second',0,0,'TZS','Bei ya mteja kwa sekunde; bei ya AI video haijawashwa mpaka Admin athibitishe gharama.'],
+  ['studio_film_minute_tzs','Legacy · Studio Film kwa dakika (haitumiki)','studio_film','legacy_per_minute',0,0,'TZS','Mpangilio wa zamani; Long Video Creator sasa hutumia bei kwa sekunde.'],
+  ['studio_film_second_tzs','Long Video Creator kwa sekunde','studio_film','per_second',0,0,'TZS','Bei ya kila sekunde ya video iliyozalishwa; weka baada ya kuthibitisha gharama za provider na rendering. Huduma hubaki imezimwa bei ikiwa 0.'],
+  ['studio_motion_second_tzs','Mlimani Motion Studio kwa sekunde','studio_motion','per_second',0,0,'TZS','Bei ya mteja kwa sekunde; weka baada ya kuthibitisha gharama za Runway/Luma.'],
+  ['studio_avatar_video_second_tzs','Mlimani Avatar Video kwa sekunde','studio_avatar_video','per_second',0,0,'TZS','Bei ya mteja kwa sekunde; weka baada ya kuthibitisha gharama za HeyGen.'],
+  ['studio_animation_tzs','Mlimani Animation Studio kwa kazi','studio_animation','per_animation',0,0,'TZS','Bei ya mteja kwa animation moja; weka baada ya kuchagua model na kuthibitisha gharama za Replicate.'],
+];
+
+export async function initializePostgresBilling(db) {
+  const now = Date.now();
+  await db.transaction(async tx => {
+    for (const plan of DEFAULT_PLANS) {
+      await tx.query(
+        `INSERT INTO subscription_plans
+         (plan_key,name,monthly_price_tzs,monthly_credits,duration_days,bots,chat_credits,video_credits,live_talk_credits,advertisement_credits,status,updated_at)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(plan_key) DO NOTHING`,
+        [...plan, now],
+      );
+    }
+    for (const price of DEFAULT_PRICING) {
+      await tx.query(
+        `INSERT INTO admin_pricing
+         (config_key,label,service,unit,provider_cost,customer_price,currency,notes,updated_at)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(config_key) DO NOTHING`,
+        [...price, now],
+      );
+    }
+  });
+}
+
 function number(value) {
   const result = Number(value);
   return Number.isFinite(result) ? result : 0;
