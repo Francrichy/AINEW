@@ -15,6 +15,7 @@ const postgresModules = [
   'admin-account-postgres.js',
   'api-keys-postgres.js',
   'api-chat-postgres.js',
+  'connections-postgres.js',
   'db/billing-postgres.js',
   'db/subscriptions-postgres.js',
 ];
