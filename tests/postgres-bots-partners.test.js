@@ -6,7 +6,7 @@ function setup({count=0}={}){const app={routes:[],get(path,...handlers){this.rou
 test('PostgreSQL bot creation enforces plan limit and scopes data to user',async()=>{
  const s=setup(),route=s.app.routes.find(x=>x.method==='POST'&&x.path==='/api/bots').handlers.at(-1),res=response();
  await route({user:{id:8,plan:'free'},body:{name:'Support',prompt:'Help customers'}},res);
- assert.equal(res.body.id,55);assert.deepEqual(s.calls.at(-1).values,[8,'Support','Help customers']);
+ assert.equal(res.body.id,55);assert.deepEqual(s.calls.at(-1).values,[8,'Support','Help customers']);assert.ok(s.calls.some(x=>/pg_advisory_xact_lock/.test(x.sql)));
 });
 test('PostgreSQL bot creation rejects over-limit users',async()=>{
  const s=setup({count:2}),route=s.app.routes.find(x=>x.method==='POST'&&x.path==='/api/bots').handlers.at(-1),res=response();
