@@ -8,10 +8,11 @@ import { registerPostgresStudioFalRoutes } from './studio-fal-postgres.js';
 import { registerPostgresLiveAvatarRoutes } from './liveavatar-postgres.js';
 import { registerPostgresFilmJobRoutes } from './film-jobs-postgres.js';
 import { registerPostgresPawaPayRoutes } from './pawapay-postgres.js';
+import { registerPostgresVideoRoutes } from './video-postgres.js';
 
 export async function registerPostgresAiStudioRoutes(app,{
  db,env=process.env,plans,videoPackages={},wallet,need,admin,notify=async()=>{},
- pluginRuntimeOptions={},chatOptions={},imageOptions={},apiChatOptions={},liveAvatarOptions={},
+ pluginRuntimeOptions={},chatOptions={},imageOptions={},apiChatOptions={},liveAvatarOptions={},videoOptions={},
 }){
  if(!db?.query||!wallet||typeof need!=='function'||typeof admin!=='function'||!plans)throw new TypeError('PostgreSQL, auth, admin, Wallet and plans are required.');
  const planKeys=Object.keys(plans);
@@ -24,6 +25,8 @@ export async function registerPostgresAiStudioRoutes(app,{
  registerPostgresStudioFalRoutes(app,{db,need,admin,env,wallet});
  registerPostgresLiveAvatarRoutes(app,{db,need,env,wallet,...liveAvatarOptions});
  registerPostgresFilmJobRoutes(app,{db,need,env,wallet});
+ const video=registerPostgresVideoRoutes(app,{db,need,env,wallet,...videoOptions});
+ await video.recoverQueuedJobs();
  registerPostgresPawaPayRoutes(app,{db,need,env,videoPackages,notify});
- return Object.freeze({plugins});
+ return Object.freeze({plugins,video});
 }
