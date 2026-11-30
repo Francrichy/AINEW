@@ -6,6 +6,23 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: ainew_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ainew_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ainew_test
+      PGSSLMODE: disable
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,6 +31,9 @@ jobs:
       - run: npm install
       - run: node --check server.js
       - run: node --check billing.js
-      - name: Run tests when test folders exist
-        run: |
-          if [ -d test ] || [ -d tests ]; then npm test; else echo 'No test folder exists yet; skipping test command.'; fi
+      - name: Audit remaining synchronous SQLite runtime calls
+        run: npm run db:audit
+      - name: Apply PostgreSQL baseline to disposable CI database
+        run: npm run db:migrate
+      - name: Run test suite
+        run: npm test
