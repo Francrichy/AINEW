@@ -86,3 +86,8 @@ The user discussed an initial USD 10 RunPod credit top-up for the controlled pil
 4. Only after storage preflight, have the user top up credits in their own RunPod account.
 5. Create one Flex endpoint and run one controlled manual test.
 6. Measure worker runtime, actual cost, output delivery, video/audio quality, and VRAM before enabling customer usage.
+## Pilot isolation and tenant safety
+
+- Until Mlimani's backend supplies an authenticated, server-verified tenant identity, every output is written under the fixed `pilot` storage namespace. A caller-provided `owner_id` is ignored; it cannot select another company's storage path.
+- This worker is not a customer-facing endpoint and must not receive customer jobs during the pilot. Do not treat the storage namespace as tenant authorization. Before production integration, the backend must authenticate the user, resolve company membership server-side, inject a trusted tenant identifier, and enforce per-tenant authorization and quotas.
+- Keep the RunPod endpoint credential server-side. Never place it in browser code or expose it in the Mlimani frontend.
