@@ -193,7 +193,6 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
                 "--text-encoder-path", model_paths["text_encoder"],
                 "--video-vae-path", model_paths["video_vae"],
                 "--audio-vae-path", model_paths["audio_vae"],
-                "--duration-head-path", model_paths["duration_head"],
                 "--spatial-upsampler-path", model_paths["spatial_upsampler"],
                 "--prompt", request["prompt"],
                 "--seed", str(request["seed"]),
@@ -204,6 +203,8 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
                 "--output-path", str(output_path),
                 "--offload", os.getenv("LTX25_OFFLOAD", "cpu"),
             ]
+            if "duration_head" in model_paths:
+                command.extend(["--duration-head-path", model_paths["duration_head"]])
             result = subprocess.run(
                 command,
                 check=False,
