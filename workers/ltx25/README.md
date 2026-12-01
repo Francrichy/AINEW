@@ -91,6 +91,9 @@ Flex workers scale to zero when idle. Billing still includes worker startup/mode
 
 ## Test status
 
+A CPU-only GitHub Actions workflow is defined at `.github/workflows/ltx25-cpu-tests.yml`; it runs the standard-library unit tests on pushes/PRs touching this worker. No completed workflow run has been confirmed yet.
+
+
 Unit tests are authored for request validation, fail-closed behavior, and model-pack inspection. They have not yet been executed in a local Python runtime. The Docker image has not been built. No GPU inference has been run.
 
 ## Next steps
