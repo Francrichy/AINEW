@@ -5,6 +5,16 @@ from handler import handler, validate_job
 
 
 class LTX25ContractTests(unittest.TestCase):
+    def test_rejects_non_object_runpod_event(self):
+        result = handler("invalid")
+        self.assertEqual(result["status"], "error")
+        self.assertIn("RunPod event must be a JSON object", result["message"])
+
+    def test_rejects_non_object_runpod_input(self):
+        result = handler({"input": ["invalid"]})
+        self.assertEqual(result["status"], "error")
+        self.assertIn("RunPod input must be a JSON object", result["message"])
+
     def test_valid_request_defaults(self):
         result = validate_job({"prompt": "A calm sunrise over the ocean"})
         self.assertEqual(result["duration_seconds"], 6)
@@ -119,6 +129,18 @@ class LTX25ContractTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertEqual(result["code"], "WORKER_ERROR")
         self.assertIn("Output storage is not configured", result["message"])
+
+    def test_r2_endpoint_must_be_https_cloudflare_endpoint(self):
+        for endpoint in ("http://abc.r2.cloudflarestorage.com", "https://example.com"):
+            with self.subTest(endpoint=endpoint), patch.dict("os.environ", {
+                "R2_ENDPOINT": endpoint,
+                "R2_BUCKET": "mlimani-ai-videos",
+                "R2_ACCESS_KEY_ID": "test-access-key",
+                "R2_SECRET_ACCESS_KEY": "test-secret-key",
+            }, clear=True):
+                from handler import _required_env
+                with self.assertRaisesRegex(RuntimeError, "valid HTTPS Cloudflare R2"):
+                    _required_env()
 
     def test_r2_preflight_checks_bucket_access(self):
         from handler import _check_r2_access
