@@ -1,65 +1,64 @@
-# LTX-2.5 RunPod Serverless pilot — preparation / controlled pilot
+# LTX-2.5 RunPod Serverless pilot — isolated implementation
 
-Status: PREPARED / NOT DEPLOYED / NO GPU STARTED
+Status: CODE PREPARED / NOT BUILT / NOT DEPLOYED / NO GPU STARTED
 
 ## Current authorization
-The user has explicitly replaced the former USD 3 pilot ceiling and authorized proceeding with RunPod Serverless, accepting the initial USD 10 credit top-up requirement. This is authorization for a controlled pilot, not unlimited spending or automatic recurring payments. Do not enable auto-recharge, recurring top-ups, or unbounded retries. Confirm the live console's minimum top-up and current rates before any purchase. No payment or endpoint creation has been performed by this repository update.
+The user replaced the former USD 3 pilot ceiling and authorized proceeding with RunPod Serverless, accepting the initial USD 10 credit top-up requirement. This is authorization for a controlled pilot, not unlimited spending or automatic recurring payments. Do not enable auto-recharge, recurring top-ups, or unbounded retries. Confirm the live console's minimum top-up and current rates before any purchase. No payment or endpoint creation has been performed.
 
 ## Cost and scale-to-zero design
 - Use RunPod Serverless Flex workers with minimum workers = 0 so the GPU scales to zero when idle.
 - Begin with maximum workers = 1 and one GPU per worker.
-- Use a short idle timeout (5 seconds where supported), a conservative execution timeout, and no automatic application retries.
+- Use idle timeout 5 seconds where supported, conservative execution timeout, and no automatic application retries.
 - Submit only one manual test job at a time.
-- Cold start/model loading, execution, and billed idle time are all part of usage; per-second billing does not mean only the rendered-video duration is billed.
-- Scale-to-zero avoids an always-running GPU, but it does not guarantee a fixed cost per generated clip.
+- Cold start/model loading, execution, and billed idle time are part of usage; per-second billing does not mean only rendered-video duration is billed.
+- Flex scale-to-zero avoids an always-running GPU, but it does not guarantee a fixed cost per generated clip.
 - Check actual account billing after each test. Do not add further credits or enable auto-pay without a new explicit approval.
 
-## Proposed architecture
+## Implementation now prepared
+- Isolated worker path: `workers/ltx25/`.
+- RunPod Serverless entrypoint: `runpod_entrypoint.py`.
+- Python handler validates input and invokes the official `ltx_pipelines.distilled` CLI.
+- Accepted duration values: 6, 8, 10 seconds at 24 fps; frame counts are 145, 193, 241 respectively (causal 8k+1 frame grid).
+- Aspect ratio profiles: 16:9 = 1024x576; 9:16 = 576x1024; 1:1 = 512x512. Dimensions are divisible by 64.
+- First pilot supports standard profile only; high quality is not enabled until measured separately.
+- Worker validates MP4 with ffprobe and uploads it to Cloudflare R2, returning a time-limited signed URL.
+- R2 configuration is checked before inference so the GPU is not used if output delivery is unavailable.
+- Default `LTX25_PILOT_ENABLED=false`; worker fails closed until deliberately enabled.
+- `preflight.py` checks software wiring without loading weights or running inference.
+- Model-pack checker verifies the six official distilled components without loading them into GPU memory.
+
+## Official LTX source and environment
+- Official source: `Lightricks/LTX-2`, pinned at commit `c3a7efb18256cba2d76cc32f5b47811d7c9ad642`.
+- Native inference module: `ltx_pipelines.distilled`.
+- Python 3.12+, official repository CUDA/PyTorch dependency configuration, and split distilled model pack.
+- The Dockerfile uses CUDA 13.2 runtime and installs the official pinned repository environment plus RunPod and boto3 SDKs. It does not download model weights.
+- The LTX model weights are under the LTX-2.x Community License, separate from the Apache 2.0 code license. Accept Hugging Face model terms before downloading.
+- Official docs: https://docs.ltx.io/open-source-model/integration-tools/pytorch-api/ and https://docs.ltx.io/open-source-model/getting-started/quick-start.
+
+## Output storage
+- Worker uses Cloudflare R2 S3-compatible API with `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`.
+- Store these only as RunPod secrets/environment variables; never commit them to Git.
+- Model files must be on a suitable mounted/cached model location, not in Git and not baked into the Docker image.
+- If a RunPod Network Volume is selected, its storage billing is separate from GPU worker billing. Confirm the storage price before creating one.
+
+## Existing system protection
 - Keep the existing Agnes/fal.ai Film Worker and production routes untouched.
-- Add LTX-2.5 as a separate Python-based RunPod Serverless worker/adapter.
-- Initially target short AI Video clips only; do not route Long Film jobs to LTX.
-- Do not enable customer traffic or wallet charging during the pilot.
 - No silent fallback to Agnes, fal.ai, or another paid model.
-- Return a clear provider-specific error if LTX is unavailable or the pilot is disabled.
+- No customer traffic or wallet charging during the pilot.
+- LTX is for short AI Video clips first; do not route Long Film jobs to LTX yet.
+- Do not merge this branch or deploy to production as part of this preparation.
 
-## Endpoint safety settings
-- Flex workers only; minimum workers = 0.
-- Maximum workers = 1; GPUs per worker = 1.
-- Idle timeout = 5 seconds where supported.
-- Keep execution timeout enabled and conservative.
-- Disable client-side automatic retries and platform retry loops for pilot requests.
-- Only one manually submitted test job at a time.
-- Restrict GPU type to the exact tested SKU; no higher-priced fallback GPU.
-- Do not create an always-on Pod for this Serverless pilot.
+## Tests and build status
+- Unit tests have been authored for input validation, disabled-by-default behavior, R2 preflight gate, and model-pack path checks.
+- Tests have NOT yet been executed in a local Python runtime.
+- Docker image has NOT yet been built or verified.
+- No model weights have been downloaded.
+- No RunPod endpoint has been created, no GPU worker has been launched, no inference request has been sent, and no credits have been purchased.
 
-These settings reduce cost exposure; they are not a guaranteed per-job price ceiling.
-
-## Preflight
-1. Confirm the live RunPod billing balance, top-up minimum, GPU SKU, and current rate.
-2. Add only the initial amount explicitly accepted by the user; do not enable auto-recharge.
-3. Validate the Python worker locally before creating a paid endpoint.
-4. Verify LTX-2.5 model license and runtime requirements for the intended commercial deployment.
-5. Check the account billing after the first job before deciding whether to run another.
-
-## Acceptance tests
-- One short text-to-video request.
-- Validate returned MP4, duration, resolution, aspect ratio, and job cleanup.
-- Check native audio synchronization and intelligible Swahili/English speech separately; do not assume native audio guarantees controllable spoken language.
-- Record actual billed worker seconds, cold-start time, generation time, and total charge.
-- Do not enable customer traffic or wallet charging until quality and actual unit economics are reviewed.
-
-## Current repository findings
-The current Node Film Worker is Agnes-only and uses FFmpeg to concatenate clips. Its existing film plan accepts 5/15-second scenes, which does not match the LTX-2.5 short-clip duration options. LTX must be isolated as a separate provider and must not modify the current Agnes worker until its API contract and test output are verified.
-
-## Billing and runtime notes (checked 2026-12-01)
-- RunPod bills Serverless worker time per second, including cold start/model loading, execution, and idle timeout.
-- Flex workers can scale to zero when idle; min workers = 0 is the key setting to avoid an always-running GPU.
-- RunPod's published account spend limit is an account-level hourly guardrail, not a per-job price guarantee.
-- Credits are prepaid and may be non-refundable. Confirm the exact minimum and payment terms in the live Billing console before top-up.
-- Official LTX-2.5 documentation recommends ComfyUI templates for quickest visual workflow, or the native Python `ltx-pipelines` package for automated integration.
-- Official Python stack specifies Python >=3.12, CUDA >=12.7, PyTorch ~=2.7. The model is split into multiple component weights; first-time Hugging Face access requires accepting model terms.
-- LTX-2.5 text-to-video can generate synchronized video and audio, but intelligible controlled Swahili/English speech requires a separate acceptance test.
-- Use the official LTX-2.5 repository and current documentation, not the older LTX-Video v0.9 repository.
-
-## Current state
-This branch contains preparation code/documentation only. No RunPod endpoint has been created, no GPU worker has been launched, no inference request has been sent, no credits have been purchased, and no production code has been changed. The user has authorized the initial USD 10 credit amount, but no payment tool/action is available in this workflow; the user must complete any billing-console payment directly.
+## Next steps
+1. Execute Python unit tests in a CPU-only environment.
+2. Run `preflight.py` and build the Docker image in a no-GPU environment.
+3. Confirm whether RunPod model caching or a persistent volume is the better model-storage option and check any separate storage cost.
+4. Confirm R2 bucket and secret availability.
+5. After the software preflight, use the already-authorized initial credits, create a Flex endpoint, and run one controlled test.
+6. Measure cold-start time, generation time, worker seconds, storage cost, and video/audio quality before enabling customer usage.
