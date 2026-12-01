@@ -20,7 +20,7 @@ ARG LTX_REPO_REF=c3a7efb18256cba2d76cc32f5b47811d7c9ad642
 RUN git clone https://github.com/Lightricks/LTX-2.git \
     && cd LTX-2 \
     && git checkout "${LTX_REPO_REF}" \
-    && uv sync --no-dev \
+    && uv sync --package ltx-pipelines --no-dev \
     && uv pip install runpod boto3
 
 WORKDIR /app
