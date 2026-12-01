@@ -41,7 +41,15 @@ The official repository README describes the five-file quick-start set (without 
 
 **Why Hugging Face shows 201 GB:** that is the size of the whole repository, which contains multiple alternative transformer variants and other files. It is not the amount we intend to download for this distilled pilot. We must still verify the exact selected files, their current sizes, and RunPod's cache/billing behavior before downloading anything.
 
-Do not download the repository to the user's computer. Before creating a RunPod cache or downloading weights, confirm that only the selected files are fetched and that cache storage does not silently pull all variants.
+Do not download the repository to the user's computer.
+
+**Important RunPod cache limitation:** RunPod's current Model Store documentation says that when a Hugging Face repository contains multiple quantization/model variants, the cache may download all variants rather than only the files used by this pipeline. LTX-2.5's repository is shown as approximately 201 GB and contains multiple folders/variants. Therefore, do not attach this repository as a RunPod cached model until the exact cache behavior and resulting storage footprint are confirmed. A safer alternative to evaluate is downloading only the six required files to a controlled storage location, but this must be costed and tested before creating any paid storage or GPU resource.
+
+RunPod references:
+- https://www.runpod.io/blog/building-runpods-model-store
+- https://github.com/runpod/runpod-plugins-official/blob/main/plugins/runpod/skills/runpodctl/reference/model-caching.md
+
+**Hugging Face access verification:** seeing the repository tree/folder names alone does not prove gated weight access; Hugging Face can show a file listing preview while still restricting file contents/downloads. Before creating a token, open one of the actual required `.safetensors` files and confirm that the page permits access/download rather than showing a gated-access prompt. Do not download it yet.
 
 Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Use a Hugging Face read token with access to the gated repository if required. Avoid a separate Network Volume unless cache testing proves it necessary.
 
