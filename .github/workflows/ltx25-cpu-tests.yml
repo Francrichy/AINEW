@@ -24,3 +24,12 @@ jobs:
           python-version: "3.12"
       - name: Run CPU-only unit tests
         run: python -m unittest discover -s workers/ltx25 -p "test_*.py" -v
+
+  container-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build worker image without model weights or GPU
+        run: docker build --progress=plain -f workers/ltx25/Dockerfile -t mlimani-ltx25-pilot:ci workers/ltx25
