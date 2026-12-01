@@ -36,7 +36,7 @@ The official distilled split pack requires:
 - Duration head
 - Spatial latent upscaler
 
-Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Keep model files on a mounted persistent/cached model location, not in Git and not baked into the Docker image. The checker accepts the documented duration-head folder layouts.
+Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Use RunPod Cached Models for the single Hugging Face repository `Lightricks/LTX-2.5`; the worker resolves the selected snapshot under RunPod's Hugging Face cache. Do not create a separate Network Volume unless cache testing proves it necessary. The checker accepts the documented duration-head folder layouts.
 
 ## Build (not run yet)
 
@@ -49,7 +49,7 @@ This downloads the official Python environment and worker SDKs but does not down
 ## Required worker environment
 
 - `LTX25_PILOT_ENABLED=false` until the endpoint and billing configuration are reviewed.
-- `LTX25_MODEL_DIR=/runpod-volume/models/ltx-2.5`
+- `LTX25_MODEL_DIR=/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots` (default)
 - `LTX25_OFFLOAD=cpu` (default; reduces GPU memory pressure but may increase generation time)
 - `LTX25_EXECUTION_TIMEOUT_SECONDS=2700`
 - `R2_ENDPOINT`
@@ -77,6 +77,11 @@ The worker currently targets 24 fps and 6/8/10-second clips. The aspect-ratio pr
 
 ## RunPod endpoint configuration after preflight
 
+- In the endpoint Model/Cached Model field, select `Lightricks/LTX-2.5`.
+- Add a Hugging Face access token with accepted model terms as a RunPod secret if the gated repository requires it.
+- The worker searches `/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots/` and resolves a complete snapshot.
+- RunPod currently supports one cached model per endpoint; the LTX-2.5 component weights are all in this one repository.
+
 - Serverless Flex workers.
 - Minimum workers = 0.
 - Maximum workers = 1 for the first test.
@@ -87,7 +92,7 @@ The worker currently targets 24 fps and 6/8/10-second clips. The aspect-ratio pr
 - No more expensive GPU fallback.
 - No customer traffic and no wallet charging during testing.
 
-Flex workers scale to zero when idle. Billing still includes worker startup/model loading, inference, and idle timeout. Persistent network storage, if chosen, can have a separate storage charge; confirm that price before creating a volume.
+Flex workers scale to zero when idle. Billing still includes worker startup/model loading, inference, and idle timeout. Cached models avoid a separate Network Volume purchase for this initial setup; verify the cache appears in the worker before any inference request.
 
 ## Test status
 
@@ -100,7 +105,7 @@ Unit tests are authored for request validation, fail-closed behavior, and model-
 
 1. Execute the Python unit tests in a CPU-only environment.
 2. Review/pin the Docker base image and build the container in a no-GPU environment.
-3. Confirm the best model-cache/persistent-volume approach and any separate storage charge.
+3. Configure the RunPod Cached Model for `Lightricks/LTX-2.5`; avoid a separate Network Volume unless required.
 4. Confirm R2 bucket/secret availability and the RunPod environment configuration.
 5. Only then add the accepted initial credits, create a Flex endpoint, and run one controlled test.
 6. Measure actual cold-start time, generation time, worker seconds, storage cost, and video/audio quality before enabling customer use.
