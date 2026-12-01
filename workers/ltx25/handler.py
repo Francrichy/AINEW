@@ -47,12 +47,16 @@ def validate_job(job: dict[str, Any]) -> dict[str, Any]:
     if quality != "standard":
         raise ValueError("Only the standard quality profile is enabled in this first pilot.")
 
+    seed = job.get("seed", 42)
+    if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2147483647:
+        raise ValueError("seed must be an integer between 0 and 2147483647.")
+
     return {
         "prompt": prompt.strip(),
         "duration_seconds": duration,
         "aspect_ratio": aspect_ratio,
         "quality": quality,
-        "seed": int(job.get("seed", 42)),
+        "seed": seed,
         "owner_id": "pilot",  # fixed namespace until trusted server-side tenant identity exists
     }
 
@@ -91,7 +95,7 @@ def _check_r2_access() -> None:
         ) from None
 
 
-def _upload_to_r2(file_path: Path, owner_id: str, job_id: str) -> tuple[str, str]:
+def _upload_to_r2(file_path: Path, owner_id: str, job_id: str, url_ttl_seconds: int) -> tuple[str, str]:
     _, bucket, _, _ = _required_env()
     client = _r2_client()
     safe_owner = re.sub(r"[^A-Za-z0-9_-]", "_", owner_id)[:80] or "pilot"
@@ -106,7 +110,7 @@ def _upload_to_r2(file_path: Path, owner_id: str, job_id: str) -> tuple[str, str
     url = client.generate_presigned_url(
         "get_object",
         Params={"Bucket": bucket, "Key": key},
-        ExpiresIn=int(os.getenv("R2_URL_TTL_SECONDS", "3600")),
+        ExpiresIn=url_ttl_seconds,
     )
     return key, url
 
@@ -118,6 +122,13 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
         if os.getenv("LTX25_PILOT_ENABLED", "false").lower() != "true":
             return {"status": "blocked", "code": "PILOT_DISABLED",
                     "message": "LTX-2.5 inference is disabled until the pilot endpoint is approved."}
+
+        timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "2700"))
+        if not 60 <= timeout_seconds <= 7200:
+            raise ValueError("LTX25_EXECUTION_TIMEOUT_SECONDS must be between 60 and 7200.")
+        url_ttl_seconds = int(os.getenv("R2_URL_TTL_SECONDS", "3600"))
+        if not 60 <= url_ttl_seconds <= 86400:
+            raise ValueError("R2_URL_TTL_SECONDS must be between 60 and 86400.")
 
         # Check storage before starting GPU inference, to avoid paying for a render
         # that cannot be delivered to Mlimani Studio.
@@ -153,7 +164,6 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
                 "--output-path", str(output_path),
                 "--offload", os.getenv("LTX25_OFFLOAD", "cpu"),
             ]
-            timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "2700"))
             result = subprocess.run(
                 command,
                 check=False,
@@ -177,7 +187,7 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
                 return {"status": "error", "code": "OUTPUT_INVALID",
                         "message": "Generated file could not be validated as a video."}
             actual_duration = float(probe.stdout.strip())
-            key, url = _upload_to_r2(output_path, request["owner_id"], job_id)
+            key, url = _upload_to_r2(output_path, request["owner_id"], job_id, url_ttl_seconds)
 
         return {
             "status": "completed",
