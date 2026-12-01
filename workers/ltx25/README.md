@@ -6,7 +6,7 @@ This directory contains an isolated LTX-2.5 text-to-video pilot worker. It does 
 
 - RunPod Serverless entrypoint: `runpod_entrypoint.py`.
 - Input validation: prompt, 6/8/10-second duration, aspect ratio, seed, and standard quality profile.
-- Model-pack validation: checks the six official distilled split components without loading them into GPU memory.
+- Model-pack validation: checks the five required official distilled split components without loading them into GPU memory; the duration head is optional because this worker supplies an explicit frame count.
 - Inference adapter: invokes the official `ltx_pipelines.distilled` Python CLI.
 - Output validation: checks the MP4 with ffprobe.
 - Output delivery: uploads the result to Cloudflare R2 and returns a short-lived signed URL.
@@ -34,10 +34,11 @@ The official LTX-2.5 model card lists these split components for its distilled w
 - `text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors`
 - `vae/ltx-2.5-video-vae-bf16.safetensors`
 - `vae/ltx-2.5-audio-vae-bf16.safetensors`
-- `model_patches/ltx-2.5-duration-head-bf16.safetensors`
 - `latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors`
 
-The official repository README describes the five-file quick-start set (without the optional duration-head file for explicitly specified frame counts) as roughly **66 GiB**. This pilot currently validates and passes a duration-head path, so it should plan for the six listed components unless the implementation is deliberately changed and retested to omit that file.
+The duration head (`model_patches/ltx-2.5-duration-head-bf16.safetensors`) is optional when `--num-frames` is supplied. This worker always supplies an explicit frame count for its 6/8/10-second presets, so the duration head is not part of the required download set. If it is present, the worker passes it to the CLI; if absent, generation still uses the explicit frame count.
+
+Using the file sizes visible in the Hugging Face listing, the five required files total approximately **71.1 GB decimal (about 66 GiB)**. Plan additional volume space for cache metadata, temporary video output, and operational headroom. The optional duration head adds only about 3.84 MB.
 
 **Why Hugging Face shows 201 GB:** that is the size of the whole repository, which contains multiple alternative transformer variants and other files. It is not the amount we intend to download for this distilled pilot. We must still verify the exact selected files, their current sizes, and RunPod's cache/billing behavior before downloading anything.
 
@@ -114,7 +115,7 @@ The user discussed an initial USD 10 RunPod credit top-up for the controlled pil
 
 ## Next steps
 
-1. Verify the exact model files needed by the pinned distilled pipeline and their sizes.
+1. Verify the five required model files for the pinned distilled pipeline and their sizes; the duration head is optional for this worker.
 2. Confirm a Cloudflare R2 bucket and create a restricted access key; keep secrets private.
 3. If required, create a fine-grained Hugging Face read token and add it directly as a RunPod secret.
 4. Review current RunPod cached-model behavior, GPU rates, storage fees, and billing controls.
