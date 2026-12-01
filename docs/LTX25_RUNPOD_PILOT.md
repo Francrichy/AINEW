@@ -25,7 +25,7 @@ Status: CODE PREPARED / DOCKER BUILD VERIFIED / NOT DEPLOYED / NO GPU STARTED
 - Aspect ratio profiles: 16:9 = 1024x576; 9:16 = 576x1024; 1:1 = 512x512.
 - First pilot supports standard profile only; high quality is not enabled until measured separately.
 - Worker validates MP4 with ffprobe and uploads it to Cloudflare R2, returning a time-limited signed URL.
-- R2 configuration is checked before inference so the GPU is not used if output delivery is unavailable.
+- The worker performs an authenticated R2 bucket-access preflight before inference and fails closed if the bucket cannot be reached.
 - Default `LTX25_PILOT_ENABLED=false`; worker fails closed until deliberately enabled.
 - `preflight.py` checks software wiring without loading weights or running inference.
 - Model-pack checker verifies the six official distilled components without loading them into GPU memory.
