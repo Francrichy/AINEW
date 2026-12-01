@@ -26,18 +26,35 @@ Official references:
 - https://docs.ltx.io/open-source-model/getting-started/quick-start
 - https://github.com/Lightricks/LTX-2/tree/c3a7efb18256cba2d76cc32f5b47811d7c9ad642
 
-## Model pack
+## Model pack and storage caution
 
-The official distilled split pack requires the transformer, Gemma text encoder with LTX projection, video VAE, audio VAE, duration head, and spatial latent upscaler. The current official quick-start describes the complete LTX-2.5 model pack as approximately 66 GiB; confirm the actual cache/storage allowance before downloading it.
+The official distilled split pack requires the transformer, Gemma text encoder with LTX projection, video VAE, audio VAE, duration head, and spatial latent upscaler.
 
-Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Use a Hugging Face read token with access to gated repositories if required. Use RunPod Cached Models for this single Hugging Face repository; the worker resolves the selected snapshot under RunPod's Hugging Face cache. Avoid a separate Network Volume unless cache testing proves it necessary.
+**Important size discrepancy:** the Hugging Face repository page currently shown by the user reports approximately **201 GB** for the complete repository. Earlier quick-start documentation described an approximately **66 GiB** model pack for a particular workflow. These figures may describe different file sets. Do not assume the full repository must be cached, and do not assume the smaller figure is sufficient for this worker until every required file and its size has been verified against the pinned pipeline.
+
+Do not download the repository to the user's computer. Before creating a RunPod cache or downloading weights, identify the exact six required files, verify their current sizes and names, and confirm the cache/storage billing behavior. Prefer fetching only the files required by the selected distilled workflow if the RunPod/Hugging Face caching mechanism supports that safely.
+
+Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Use a Hugging Face read token with access to the gated repository if required. Avoid a separate Network Volume unless cache testing proves it necessary.
+
+## Hugging Face token handling
+
+The user has confirmed that the model files page is visible and that the Hugging Face account has an Access Tokens settings page. No token has been created or shared yet.
+
+When a token is needed:
+1. Create a **fine-grained, read-only** token, not a write token.
+2. Grant access only to the `Lightricks/LTX-2.5` gated repository if the Hugging Face UI offers repository-level selection.
+3. Do not grant write, organization, billing, or unrelated repository permissions.
+4. Store the token only in the RunPod secret/environment-variable manager when the endpoint is ready.
+5. Never paste the token into ChatGPT, GitHub, source code, logs, screenshots, or a public issue. If it is exposed, revoke it in Hugging Face and create a replacement.
+
+Do not create the token until the RunPod setup step is ready; the user should retain control of the secret.
 
 ## Build status
 
-The latest Docker image build and CPU-only unit tests both passed in GitHub Actions run #27 on commit `258fe78655b55df5be9a04749a48ba0059ee87a8`:
-https://github.com/Francrichy/AINEW/actions/runs/46636479730
+The latest recorded GitHub Actions run for this pilot was run #29 on commit `e6f36c3a7522858e280ab01e2e9f780bbb02fab5`, and it completed successfully:
+https://github.com/Francrichy/AINEW/actions/runs/46649863521
 
-The workflow builds the container without model weights or GPU inference. This does not prove GPU inference, model loading, output quality, R2 delivery, or actual runtime costs.
+The workflow performs CPU-only unit tests and builds the container without model weights or GPU inference. This does not prove GPU inference, model loading, output quality, R2 delivery, or actual runtime costs.
 
 For a local build from the repository root:
 
@@ -65,9 +82,9 @@ R2 bucket and credentials still need to be confirmed/configured for this pilot. 
 
 ## RunPod endpoint configuration — after storage preflight
 
-- Select cached model `Lightricks/LTX-2.5`.
-- Add an authorized Hugging Face token as a RunPod secret if required by the model repository.
-- Verify the worker can see the cached snapshot before submitting inference.
+- Select cached model `Lightricks/LTX-2.5` only after verifying the required file set and cache size.
+- Add an authorized Hugging Face read token as a RunPod secret if required by the model repository.
+- Verify the worker can see the required cached snapshot before submitting inference.
 - Use Serverless Flex workers, minimum workers 0, maximum workers 1, one GPU per worker.
 - Use idle timeout 5 seconds where supported, conservative execution timeout, and disable automatic retries for the pilot.
 - No expensive GPU fallback, no customer traffic, and no wallet charging during testing.
@@ -80,12 +97,14 @@ The user discussed an initial USD 10 RunPod credit top-up for the controlled pil
 
 ## Next steps
 
-1. Confirm a Cloudflare R2 bucket and create a restricted access key; keep secrets private.
-2. Confirm Hugging Face model terms and token availability.
-3. Review current RunPod cached-model and GPU rates.
-4. Only after storage preflight, have the user top up credits in their own RunPod account.
-5. Create one Flex endpoint and run one controlled manual test.
-6. Measure worker runtime, actual cost, output delivery, video/audio quality, and VRAM before enabling customer usage.
+1. Verify the exact model files needed by the pinned distilled pipeline and their sizes.
+2. Confirm a Cloudflare R2 bucket and create a restricted access key; keep secrets private.
+3. If required, create a fine-grained Hugging Face read token and add it directly as a RunPod secret.
+4. Review current RunPod cached-model behavior, GPU rates, storage fees, and billing controls.
+5. Only after storage preflight, have the user top up credits in their own RunPod account.
+6. Create one Flex endpoint and run one controlled manual test only after explicit user approval.
+7. Measure worker runtime, actual cost, output delivery, video/audio quality, and VRAM before considering customer usage.
+
 ## Pilot isolation and tenant safety
 
 - Until Mlimani's backend supplies an authenticated, server-verified tenant identity, every output is written under the fixed `pilot` storage namespace. A caller-provided `owner_id` is ignored; it cannot select another company's storage path.
