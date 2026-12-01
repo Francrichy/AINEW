@@ -6,6 +6,8 @@ process; the endpoint should be configured with max workers=1 for the pilot.
 """
 from __future__ import annotations
 
+import json
+import math
 import os
 import re
 import subprocess
@@ -101,18 +103,46 @@ def _upload_to_r2(file_path: Path, owner_id: str, job_id: str, url_ttl_seconds: 
     safe_owner = re.sub(r"[^A-Za-z0-9_-]", "_", owner_id)[:80] or "pilot"
     safe_job = re.sub(r"[^A-Za-z0-9_-]", "_", job_id)[:80] or str(uuid.uuid4())
     key = f"studio/ltx25/{safe_owner}/{safe_job}.mp4"
-    client.upload_file(
-        str(file_path),
-        bucket,
-        key,
-        ExtraArgs={"ContentType": "video/mp4"},
-    )
+    # Sign before upload so a signing failure cannot leave an orphaned object.
     url = client.generate_presigned_url(
         "get_object",
         Params={"Bucket": bucket, "Key": key},
         ExpiresIn=url_ttl_seconds,
     )
+    try:
+        client.upload_file(
+            str(file_path),
+            bucket,
+            key,
+            ExtraArgs={"ContentType": "video/mp4"},
+        )
+    except Exception as exc:
+        raise RuntimeError(f"R2 upload failed ({type(exc).__name__}).") from None
     return key, url
+
+
+def _probe_video(output_path: Path) -> tuple[float, bool]:
+    """Require a readable MP4 containing both video and audio streams."""
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries",
+         "format=duration:stream=codec_type", "-of", "json", str(output_path)],
+        check=False, capture_output=True, text=True, timeout=30,
+    )
+    if probe.returncode != 0:
+        raise ValueError("Generated file could not be validated as a video.")
+    try:
+        metadata = json.loads(probe.stdout)
+        duration = float(metadata["format"]["duration"])
+        stream_types = {
+            stream.get("codec_type") for stream in metadata.get("streams", [])
+        }
+    except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+        raise ValueError("Generated MP4 metadata is incomplete or invalid.") from None
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("Generated MP4 has an invalid duration.")
+    if "video" not in stream_types or "audio" not in stream_types:
+        raise ValueError("Generated MP4 must contain both video and audio streams.")
+    return duration, True
 
 
 def handler(event: dict[str, Any]) -> dict[str, Any]:
@@ -178,15 +208,7 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
                 return {"status": "error", "code": "OUTPUT_MISSING",
                         "message": "LTX pipeline did not create a valid MP4 file."}
 
-            probe = subprocess.run(
-                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                 "-of", "default=noprint_wrappers=1:nokey=1", str(output_path)],
-                check=False, capture_output=True, text=True, timeout=30,
-            )
-            if probe.returncode != 0:
-                return {"status": "error", "code": "OUTPUT_INVALID",
-                        "message": "Generated file could not be validated as a video."}
-            actual_duration = float(probe.stdout.strip())
+            actual_duration, has_audio = _probe_video(output_path)
             key, url = _upload_to_r2(output_path, request["owner_id"], job_id, url_ttl_seconds)
 
         return {
@@ -199,7 +221,7 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
             "resolution": f"{width}x{height}",
             "aspect_ratio": request["aspect_ratio"],
             "quality_profile": "standard",
-            "audio": "native-ltx-audio",
+            "audio": "included" if has_audio else "missing",
         }
     except subprocess.TimeoutExpired:
         return {"status": "error", "code": "INFERENCE_TIMEOUT",
