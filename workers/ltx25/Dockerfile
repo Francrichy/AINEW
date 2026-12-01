@@ -25,6 +25,7 @@ RUN git clone https://github.com/Lightricks/LTX-2.git \
 
 WORKDIR /app
 COPY handler.py /app/handler.py
+COPY model_loader.py /app/model_loader.py
 COPY runpod_entrypoint.py /app/runpod_entrypoint.py
 
 CMD ["python", "-u", "runpod_entrypoint.py"]
