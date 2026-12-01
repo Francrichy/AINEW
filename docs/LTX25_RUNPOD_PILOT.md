@@ -31,7 +31,7 @@ The user replaced the former USD 3 pilot ceiling and authorized proceeding with 
 - Official source: `Lightricks/LTX-2`, pinned at commit `c3a7efb18256cba2d76cc32f5b47811d7c9ad642`.
 - Native inference module: `ltx_pipelines.distilled`.
 - Python 3.12+, official repository CUDA/PyTorch dependency configuration, and split distilled model pack.
-- The Dockerfile uses CUDA 13.2 runtime and installs the official pinned repository environment plus RunPod and boto3 SDKs. It does not download model weights.
+- The Dockerfile uses NVIDIA CUDA 13.2 cuDNN runtime and installs only the pinned ltx-pipelines workspace package plus RunPod and boto3 SDKs. It does not download model weights.
 - The LTX model weights are under the LTX-2.x Community License, separate from the Apache 2.0 code license. Accept Hugging Face model terms before downloading.
 - Official docs: https://docs.ltx.io/open-source-model/integration-tools/pytorch-api/ and https://docs.ltx.io/open-source-model/getting-started/quick-start.
 
@@ -49,6 +49,7 @@ The user replaced the former USD 3 pilot ceiling and authorized proceeding with 
 - Do not merge this branch or deploy to production as part of this preparation.
 
 ## Tests and build status
+- CPU-only GitHub Actions workflow: `.github/workflows/ltx25-cpu-tests.yml` (added on the pilot branch).
 - Unit tests have been authored for input validation, disabled-by-default behavior, R2 preflight gate, and model-pack path checks.
 - Tests have NOT yet been executed in a local Python runtime.
 - Docker image has NOT yet been built or verified.
