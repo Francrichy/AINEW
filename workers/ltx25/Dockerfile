@@ -27,5 +27,6 @@ WORKDIR /app
 COPY handler.py /app/handler.py
 COPY model_loader.py /app/model_loader.py
 COPY runpod_entrypoint.py /app/runpod_entrypoint.py
+COPY preflight.py /app/preflight.py
 
 CMD ["python", "-u", "runpod_entrypoint.py"]
