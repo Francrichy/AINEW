@@ -57,7 +57,7 @@ The image does not contain the model weights.
 - `R2_SECRET_ACCESS_KEY`
 - Optional: `R2_REGION=auto`, `R2_URL_TTL_SECONDS=3600`
 
-R2 bucket and credentials still need to be confirmed/configured for this pilot. Store credentials only as RunPod secrets/environment variables, never in Git or chat. The worker checks output-storage configuration before inference so it will not spend GPU time rendering a clip that cannot be delivered.
+R2 bucket and credentials still need to be confirmed/configured for this pilot. Store credentials only as RunPod secrets/environment variables, never in Git or chat. The worker performs an authenticated R2 bucket-access check before inference and fails closed if the bucket cannot be reached.
 
 ## Request example
 
