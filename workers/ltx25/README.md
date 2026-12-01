@@ -19,7 +19,7 @@ The worker does not download model weights automatically and does not silently f
 
 Pinned source repository: `Lightricks/LTX-2` at commit `c3a7efb18256cba2d76cc32f5b47811d7c9ad642`.
 
-The official PyTorch API uses the `ltx-pipelines` package and the `ltx_pipelines.distilled` module for the distilled text-to-video workflow. The official docs specify Python 3.12+, CUDA 12.7+, and PyTorch 2.7 compatibility. The pinned repository currently resolves its own CUDA/PyTorch dependencies through its `uv` project configuration.
+The official PyTorch API uses the `ltx-pipelines` package and the `ltx_pipelines.distilled` module for the distilled text-to-video workflow. The pinned repository resolves its CUDA/PyTorch dependencies through its `uv` project configuration.
 
 Official references:
 - https://docs.ltx.io/open-source-model/integration-tools/pytorch-api/
@@ -28,23 +28,22 @@ Official references:
 
 ## Model pack
 
-The official distilled split pack requires:
-- Distilled transformer
-- Gemma 4 12B text encoder with LTX projection
-- Video VAE
-- Audio VAE
-- Duration head
-- Spatial latent upscaler
+The official distilled split pack requires the transformer, Gemma text encoder with LTX projection, video VAE, audio VAE, duration head, and spatial latent upscaler.
 
-Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Use RunPod Cached Models for the single Hugging Face repository `Lightricks/LTX-2.5`; the worker resolves the selected snapshot under RunPod's Hugging Face cache. Do not create a separate Network Volume unless cache testing proves it necessary. The checker accepts the documented duration-head folder layouts.
+Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Use RunPod Cached Models for this single Hugging Face repository; the worker resolves the selected snapshot under RunPod's Hugging Face cache. Avoid a separate Network Volume unless cache testing proves it necessary.
 
-## Build (not run yet)
+## Build status
 
-From the repository root:
+The Docker image build succeeded in GitHub Actions run #11. The workflow built the container without model weights or GPU inference:
+https://github.com/Francrichy/AINEW/actions/runs/46577708175
+
+The 13 CPU-only unit tests also passed in run #11. This does not prove GPU inference, model loading, output quality, R2 delivery, or actual runtime costs.
+
+For a local build from the repository root:
 
     docker build -f workers/ltx25/Dockerfile -t mlimani-ltx25-pilot:preflight workers/ltx25
 
-This downloads the official Python environment and worker SDKs but does not download model weights or run inference. Do not use a paid cloud builder without checking its charges first. The image build has not yet been run or verified.
+The image does not contain the model weights.
 
 ## Required worker environment
 
@@ -58,7 +57,7 @@ This downloads the official Python environment and worker SDKs but does not down
 - `R2_SECRET_ACCESS_KEY`
 - Optional: `R2_REGION=auto`, `R2_URL_TTL_SECONDS=3600`
 
-R2 credentials must be stored as RunPod secrets/environment variables, never committed to Git. The worker checks output-storage configuration before it starts inference, so it will not spend GPU time rendering a clip that cannot be delivered.
+R2 bucket and credentials still need to be confirmed/configured for this pilot. Store credentials only as RunPod secrets/environment variables, never in Git or chat. The worker checks output-storage configuration before inference so it will not spend GPU time rendering a clip that cannot be delivered.
 
 ## Request example
 
@@ -73,38 +72,28 @@ R2 credentials must be stored as RunPod secrets/environment variables, never com
       }
     }
 
-The worker currently targets 24 fps and 6/8/10-second clips. The aspect-ratio profiles use dimensions divisible by 64: 1024x576, 576x1024, or 512x512. These profiles still require a real GPU generation test for quality and memory validation.
+The worker targets 24 fps and 6/8/10-second clips. Aspect-ratio profiles are 1024x576, 576x1024, and 512x512. These profiles still require a real GPU generation test for quality and memory validation.
 
-## RunPod endpoint configuration after preflight
+## RunPod endpoint configuration — after storage preflight
 
-- In the endpoint Model/Cached Model field, select `Lightricks/LTX-2.5`.
-- Add a Hugging Face access token with accepted model terms as a RunPod secret if the gated repository requires it.
-- The worker searches `/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots/` and resolves a complete snapshot.
-- RunPod currently supports one cached model per endpoint; the LTX-2.5 component weights are all in this one repository.
+- Select cached model `Lightricks/LTX-2.5`.
+- Add an authorized Hugging Face token as a RunPod secret if required by the model repository.
+- Verify the worker can see the cached snapshot before submitting inference.
+- Use Serverless Flex workers, minimum workers 0, maximum workers 1, one GPU per worker.
+- Use idle timeout 5 seconds where supported, conservative execution timeout, and disable automatic retries for the pilot.
+- No expensive GPU fallback, no customer traffic, and no wallet charging during testing.
 
-- Serverless Flex workers.
-- Minimum workers = 0.
-- Maximum workers = 1 for the first test.
-- One GPU per worker.
-- Idle timeout = 5 seconds where supported.
-- Conservative endpoint execution timeout.
-- Disable automatic retries for the pilot.
-- No more expensive GPU fallback.
-- No customer traffic and no wallet charging during testing.
+Flex workers scale to zero when idle. Billing still includes worker startup/model loading, inference, and idle timeout. Do not assume the cost per clip until measured.
 
-Flex workers scale to zero when idle. Billing still includes worker startup/model loading, inference, and idle timeout. Cached models avoid a separate Network Volume purchase for this initial setup; verify the cache appears in the worker before any inference request.
+## Spend guardrails
 
-## Test status
-
-A CPU-only GitHub Actions workflow is defined at `.github/workflows/ltx25-cpu-tests.yml`. The latest code commit `41adec6` passed all 13 unit tests in GitHub Actions (run #9). This covers request validation, the disabled-by-default/storage gate, model-pack validation, alternate duration-head layout, and RunPod cached snapshot discovery.
-
-The Docker image has not been built. No GPU inference has been run.
+The user discussed an initial USD 10 RunPod credit top-up for the controlled pilot. No credits have been purchased and no endpoint has been created. This is not authorization for unlimited spend or auto-recharge. Confirm current rates and console minimums before proceeding. Do not add further credits without explicit approval.
 
 ## Next steps
 
-1. Execute the Python unit tests in a CPU-only environment.
-2. Review/pin the Docker base image and build the container in a no-GPU environment.
-3. Configure the RunPod Cached Model for `Lightricks/LTX-2.5`; avoid a separate Network Volume unless required.
-4. Confirm R2 bucket/secret availability and the RunPod environment configuration.
-5. Only then add the accepted initial credits, create a Flex endpoint, and run one controlled test.
-6. Measure actual cold-start time, generation time, worker seconds, storage cost, and video/audio quality before enabling customer use.
+1. Confirm a Cloudflare R2 bucket and create a restricted access key; keep secrets private.
+2. Confirm Hugging Face model terms and token availability.
+3. Review current RunPod cached-model and GPU rates.
+4. Only after storage preflight, have the user top up credits in their own RunPod account.
+5. Create one Flex endpoint and run one controlled manual test.
+6. Measure worker runtime, actual cost, output delivery, video/audio quality, and VRAM before enabling customer usage.
