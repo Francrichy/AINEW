@@ -1,5 +1,5 @@
 # LTX-2.5 Serverless image skeleton; model weights are not downloaded here.
-FROM nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
+FROM nvidia/cuda:13.2.0-cudnn-runtime-ubuntu24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -16,12 +16,12 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.local/bin:/opt/LTX-2/.venv/bin:$PATH"
 
 WORKDIR /opt
-ARG LTX_REPO_REF=main
+ARG LTX_REPO_REF=c3a7efb18256cba2d76cc32f5b47811d7c9ad642
 RUN git clone https://github.com/Lightricks/LTX-2.git \
     && cd LTX-2 \
     && git checkout "${LTX_REPO_REF}" \
-    && uv sync --frozen --no-dev \
-    && uv pip install runpod
+    && uv sync --no-dev \
+    && uv pip install runpod boto3
 
 WORKDIR /app
 COPY handler.py /app/handler.py
