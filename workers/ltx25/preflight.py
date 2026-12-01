@@ -26,7 +26,7 @@ def main() -> int:
     checks["ffmpeg"] = bool(shutil.which("ffmpeg"))
     checks["ffprobe"] = bool(shutil.which("ffprobe"))
 
-    model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/models/ltx-2.5"))
+    model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots"))
     checks["model_directory_exists"] = model_dir.is_dir()
     checks["pilot_switch_default_off"] = os.getenv("LTX25_PILOT_ENABLED", "false").lower() != "true"
 
