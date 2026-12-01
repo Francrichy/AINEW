@@ -21,7 +21,7 @@ Status: CODE PREPARED / DOCKER BUILD VERIFIED / NOT DEPLOYED / NO GPU STARTED
 - Isolated worker path: `workers/ltx25/`.
 - RunPod Serverless entrypoint: `runpod_entrypoint.py`.
 - Python handler validates input and invokes the official `ltx_pipelines.distilled` CLI.
-- Accepted duration values: 6, 8, 10 seconds at 24 fps; frame counts are 145, 193, 241 respectively.
+- Accepted duration values: 6, 8, 10 seconds at 24 fps; frame counts are 145, 193, 241 respectively. Each count is on the LTX temporal 8k+1 grid.
 - Aspect ratio profiles: 16:9 = 1024x576; 9:16 = 576x1024; 1:1 = 512x512.
 - First pilot supports standard profile only; high quality is not enabled until measured separately.
 - Worker validates MP4 with ffprobe and uploads it to Cloudflare R2, returning a time-limited signed URL.
@@ -30,9 +30,12 @@ Status: CODE PREPARED / DOCKER BUILD VERIFIED / NOT DEPLOYED / NO GPU STARTED
 - `preflight.py` checks software wiring without loading weights or running inference.
 - Model-pack checker verifies the six official distilled components without loading them into GPU memory.
 
-## Official LTX source and environment
+## Official source and CLI compatibility check
 - Official source: `Lightricks/LTX-2`, pinned at commit `c3a7efb18256cba2d76cc32f5b47811d7c9ad642`.
 - Native inference module: `ltx_pipelines.distilled`.
+- The pinned source's CLI parser was inspected directly and contains the split component path flags and generation flags currently passed by `handler.py`, including `--offload`.
+- The official quick-start model files and worker's six model component paths match. The current official quick-start describes the full model pack as approximately 66 GiB; check cache allowance before downloading.
+- The worker uses `--offload cpu` by default to reduce GPU-memory pressure; this may increase generation time and therefore billed worker time.
 - Python 3.12+, official repository CUDA/PyTorch dependency configuration, and split distilled model pack.
 - Dockerfile uses NVIDIA CUDA 13.2 cuDNN runtime and installs the pinned LTX pipeline package plus RunPod and boto3 SDKs. Model weights are not included in the image.
 - LTX model weights are under the LTX-2.x Community License, separate from the Apache 2.0 code license. Accept Hugging Face model terms before downloading.
