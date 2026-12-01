@@ -71,3 +71,23 @@ Status: CODE PREPARED / DOCKER BUILD VERIFIED / NOT DEPLOYED / NO GPU STARTED
 4. Once R2 and secrets are ready, ask the user to complete the initial credit top-up in their own RunPod account; do not enable auto-recharge.
 5. Create one Flex endpoint with min workers 0, max workers 1, one GPU, short idle timeout, and retries disabled.
 6. Run one controlled manual test, then measure cold-start time, generation time, worker seconds, storage delivery, video/audio quality, and actual cost before enabling customer usage.
+
+## GPU selection and planning estimate (not a measured benchmark)
+
+Official LTX-2.5 requirements state a minimum NVIDIA GPU with 32GB+ VRAM, 32GB system RAM, and recommend A100 80GB or H100 with 64GB+ system RAM. See https://docs.ltx.io/open-source-model/getting-started/system-requirements/.
+
+RunPod's currently published Serverless rates at the time of this review:
+- A40 / A6000 class, 48GB VRAM: about USD 1.22 per GPU-hour.
+- L40S / L40 / RTX 6000 Ada class, 48GB VRAM: about USD 1.89 per GPU-hour.
+- A100 80GB: about USD 2.99 per GPU-hour.
+- H100 80GB: about USD 5.89 per GPU-hour.
+Source: https://www.runpod.io/product/serverless (verify the live endpoint price before creation; rates and availability can change).
+
+Planning-only worker-time arithmetic, excluding any separate storage/network charges:
+- A40 at USD 1.22/hour: 5 min ≈ USD 0.10; 10 min ≈ USD 0.20; 15 min ≈ USD 0.31; 30 min ≈ USD 0.61.
+- L40S at USD 1.89/hour: 5 min ≈ USD 0.16; 10 min ≈ USD 0.32; 15 min ≈ USD 0.47; 30 min ≈ USD 0.95.
+These are examples of billed worker duration, NOT predictions of the time needed to generate a clip. Model download/cache, worker boot, loading, CPU offload, inference and shutdown can change actual billed time.
+
+Pilot recommendation: if RunPod Serverless offers the 48GB A40/A6000 tier for the expected rate and the worker receives at least 32GB system RAM, evaluate it as the lowest-cost first GPU test. It is not yet proven to load or generate this model successfully. If memory or performance is inadequate, stop and reassess; do not automatically upgrade. L40S is the next comparison option. A100 80GB is the more conservative reference because it matches the official recommended GPU class, but costs more.
+
+No GPU has been selected or launched. Before creating the endpoint, confirm actual VRAM, system RAM, price, region availability, cached-model support, and all billing settings in the live RunPod console.
