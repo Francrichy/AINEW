@@ -52,7 +52,7 @@ The user replaced the former USD 3 pilot ceiling and authorized proceeding with 
 ## Tests and build status
 - CPU-only GitHub Actions workflow: `.github/workflows/ltx25-cpu-tests.yml` (added on the pilot branch).
 - Unit tests have been authored for input validation, disabled-by-default behavior, R2 preflight gate, and model-pack path checks.
-- Tests have NOT yet been executed in a local Python runtime.
+- GitHub Actions run #9 passed all 13 CPU-only unit tests on the latest code commit `41adec6`.
 - Docker image has NOT yet been built or verified.
 - No model weights have been downloaded.
 - No RunPod endpoint has been created, no GPU worker has been launched, no inference request has been sent, and no credits have been purchased.
