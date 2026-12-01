@@ -53,7 +53,7 @@ def validate_job(job: dict[str, Any]) -> dict[str, Any]:
         "aspect_ratio": aspect_ratio,
         "quality": quality,
         "seed": int(job.get("seed", 42)),
-        "owner_id": str(job.get("owner_id", job.get("ownerId", "pilot")))[:80],
+        "owner_id": "pilot",  # fixed namespace until trusted server-side tenant identity exists
     }
 
 
