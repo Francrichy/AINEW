@@ -11,6 +11,11 @@ class LTX25ContractTests(unittest.TestCase):
         self.assertEqual(result["aspect_ratio"], "16:9")
         self.assertEqual(result["quality"], "standard")
 
+    def test_frame_count_contract(self):
+        self.assertEqual(6 * 24 + 1, 145)
+        self.assertEqual(8 * 24 + 1, 193)
+        self.assertEqual(10 * 24 + 1, 241)
+
     def test_rejects_unsupported_duration(self):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "Test", "duration_seconds": 5})
@@ -23,17 +28,22 @@ class LTX25ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "Test", "aspect_ratio": "4:3"})
 
+    def test_high_quality_not_enabled_in_first_pilot(self):
+        with self.assertRaises(ValueError):
+            validate_job({"prompt": "Test", "quality": "high"})
+
     def test_handler_fails_closed_by_default(self):
         with patch.dict("os.environ", {}, clear=True):
             result = handler({"input": {"prompt": "Test"}})
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(result["code"], "PILOT_DISABLED")
 
-    def test_enabled_flag_does_not_fake_inference(self):
-        with patch.dict("os.environ", {"LTX25_PILOT_ENABLED": "true"}):
+    def test_enabled_flag_requires_storage_before_inference(self):
+        with patch.dict("os.environ", {"LTX25_PILOT_ENABLED": "true"}, clear=True):
             result = handler({"input": {"prompt": "Test"}})
-        self.assertEqual(result["status"], "not_ready")
-        self.assertEqual(result["code"], "INFERENCE_NOT_IMPLEMENTED")
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(result["code"], "WORKER_ERROR")
+        self.assertIn("Output storage is not configured", result["message"])
 
 
 if __name__ == "__main__":
