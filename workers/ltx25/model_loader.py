@@ -1,4 +1,4 @@
-"""Validate and resolve the official LTX-2.5 distilled split model pack."""
+"""Locate, validate, and resolve the official LTX-2.5 distilled split model pack."""
 from pathlib import Path
 
 REQUIRED = {
@@ -16,8 +16,36 @@ REQUIRED = {
 }
 
 
-def resolve_model_paths(model_dir: str | Path) -> dict[str, str]:
+def _has_complete_pack(root: Path) -> bool:
+    return all(
+        any((root / item).is_file() and (root / item).stat().st_size > 0 for item in candidates)
+        for candidates in REQUIRED.values()
+    )
+
+
+def locate_model_root(model_dir: str | Path) -> Path:
+    """Accept a direct model directory or a RunPod HF cache snapshots directory."""
     root = Path(model_dir)
+    if _has_complete_pack(root):
+        return root
+
+    if root.is_dir():
+        snapshots = sorted(
+            (item for item in root.iterdir() if item.is_dir()),
+            key=lambda item: item.stat().st_mtime,
+            reverse=True,
+        )
+        for snapshot in snapshots:
+            if _has_complete_pack(snapshot):
+                return snapshot
+
+    raise FileNotFoundError(
+        "No complete LTX-2.5 distilled model pack found in the configured model/cache directory."
+    )
+
+
+def resolve_model_paths(model_dir: str | Path) -> dict[str, str]:
+    root = locate_model_root(model_dir)
     resolved = {}
     for component, candidates in REQUIRED.items():
         match = next(
@@ -32,18 +60,20 @@ def resolve_model_paths(model_dir: str | Path) -> dict[str, str]:
 
 
 def inspect_model_pack(model_dir: str | Path) -> dict:
-    root = Path(model_dir)
-    missing = [
-        component for component, candidates in REQUIRED.items()
-        if not any(
-            (root / item).is_file() and (root / item).stat().st_size > 0
-            for item in candidates
-        )
-    ]
-    return {
-        "ready": not missing,
-        "model_dir": str(root),
-        "required_component_count": len(REQUIRED),
-        "missing_components": missing,
-        "missing_files": missing,
-    }
+    try:
+        root = locate_model_root(model_dir)
+        return {
+            "ready": True,
+            "model_dir": str(root),
+            "required_component_count": len(REQUIRED),
+            "missing_components": [],
+            "missing_files": [],
+        }
+    except FileNotFoundError:
+        return {
+            "ready": False,
+            "model_dir": str(model_dir),
+            "required_component_count": len(REQUIRED),
+            "missing_components": list(REQUIRED),
+            "missing_files": list(REQUIRED),
+        }
