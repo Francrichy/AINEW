@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import uuid
 from pathlib import Path
+from urllib.parse import urlparse
 from typing import Any
 
 
@@ -69,6 +70,11 @@ def _required_env() -> tuple[str, str, str, str]:
     missing = [name for name, value in zip(names, values) if not value]
     if missing:
         raise RuntimeError("Output storage is not configured: " + ", ".join(missing))
+    endpoint = urlparse(values[0])
+    if (endpoint.scheme != "https" or not endpoint.hostname
+            or not endpoint.hostname.endswith(".r2.cloudflarestorage.com")
+            or endpoint.username or endpoint.password or endpoint.query or endpoint.fragment):
+        raise RuntimeError("R2_ENDPOINT must be a valid HTTPS Cloudflare R2 S3 endpoint.")
     return values  # type: ignore[return-value]
 
 
@@ -147,7 +153,11 @@ def _probe_video(output_path: Path) -> tuple[float, bool]:
 
 def handler(event: dict[str, Any]) -> dict[str, Any]:
     try:
+        if not isinstance(event, dict):
+            raise ValueError("RunPod event must be a JSON object.")
         payload = event.get("input", event)
+        if not isinstance(payload, dict):
+            raise ValueError("RunPod input must be a JSON object.")
         request = validate_job(payload)
         if os.getenv("LTX25_PILOT_ENABLED", "false").lower() != "true":
             return {"status": "blocked", "code": "PILOT_DISABLED",
