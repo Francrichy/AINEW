@@ -5,7 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/LTX-2/.venv \
-    LTX25_MODEL_DIR=/runpod-volume/models/ltx-2.5 \
+    LTX25_MODEL_DIR=/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots \
     LTX25_PILOT_ENABLED=false
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
