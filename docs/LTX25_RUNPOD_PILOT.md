@@ -38,8 +38,9 @@ The user replaced the former USD 3 pilot ceiling and authorized proceeding with 
 ## Output storage
 - Worker uses Cloudflare R2 S3-compatible API with `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`.
 - Store these only as RunPod secrets/environment variables; never commit them to Git.
-- Model files must be on a suitable mounted/cached model location, not in Git and not baked into the Docker image.
-- If a RunPod Network Volume is selected, its storage billing is separate from GPU worker billing. Confirm the storage price before creating one.
+- Use RunPod Cached Models for the single Hugging Face repository `Lightricks/LTX-2.5`; the worker resolves the cached snapshot under `/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots/`.
+- Add an authorized Hugging Face token as a RunPod secret if the gated repository requires it.
+- Avoid a separate Network Volume for the first pilot; it has separate storage billing and is not needed if the cache is available.
 
 ## Existing system protection
 - Keep the existing Agnes/fal.ai Film Worker and production routes untouched.
@@ -59,7 +60,7 @@ The user replaced the former USD 3 pilot ceiling and authorized proceeding with 
 ## Next steps
 1. Execute Python unit tests in a CPU-only environment.
 2. Run `preflight.py` and build the Docker image in a no-GPU environment.
-3. Confirm whether RunPod model caching or a persistent volume is the better model-storage option and check any separate storage cost.
+3. Configure RunPod Cached Model `Lightricks/LTX-2.5` and verify the cached snapshot is visible to the worker.
 4. Confirm R2 bucket and secret availability.
 5. After the software preflight, use the already-authorized initial credits, create a Flex endpoint, and run one controlled test.
 6. Measure cold-start time, generation time, worker seconds, storage cost, and video/audio quality before enabling customer usage.
