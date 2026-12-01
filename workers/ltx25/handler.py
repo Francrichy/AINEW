@@ -14,7 +14,6 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-import boto3
 
 from model_loader import inspect_model_pack, resolve_model_paths
 
@@ -45,8 +44,8 @@ def validate_job(job: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("aspect_ratio must be 16:9, 9:16, or 1:1.")
 
     quality = job.get("quality", "standard")
-    if quality not in {"standard", "high"}:
-        raise ValueError("quality must be standard or high.")
+    if quality != "standard":
+        raise ValueError("Only the standard quality profile is enabled in this first pilot.")
 
     return {
         "prompt": prompt.strip(),
@@ -70,6 +69,8 @@ def _required_env() -> tuple[str, str, str, str]:
 def _upload_to_r2(file_path: Path, owner_id: str, job_id: str) -> tuple[str, str]:
     endpoint, bucket, access_key, secret_key = _required_env()
     region = os.getenv("R2_REGION", "auto")
+    import boto3
+
     client = boto3.client(
         "s3",
         endpoint_url=endpoint,
@@ -110,7 +111,7 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
         if not model_status["ready"]:
             return {"status": "blocked", "code": "MODEL_PACK_INCOMPLETE",
                     "message": "LTX-2.5 model files are missing on the mounted volume.",
-                    "missing_files": model_status["missing_files"]}
+                    "missing_components": model_status["missing_components"]}
 
         model_paths = resolve_model_paths(model_dir)
         width, height = RESOLUTIONS[request["aspect_ratio"]]
@@ -171,7 +172,7 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
             "actual_duration_seconds": round(actual_duration, 2),
             "resolution": f"{width}x{height}",
             "aspect_ratio": request["aspect_ratio"],
-            "quality_profile": request["quality"],
+            "quality_profile": "standard",
             "audio": "native-ltx-audio",
         }
     except subprocess.TimeoutExpired:
