@@ -28,11 +28,20 @@ Official references:
 
 ## Model pack and storage caution
 
-The official distilled split pack requires the transformer, Gemma text encoder with LTX projection, video VAE, audio VAE, duration head, and spatial latent upscaler.
+The official LTX-2.5 model card lists these split components for its distilled workflow:
 
-**Important size discrepancy:** the Hugging Face repository page currently shown by the user reports approximately **201 GB** for the complete repository. Earlier quick-start documentation described an approximately **66 GiB** model pack for a particular workflow. These figures may describe different file sets. Do not assume the full repository must be cached, and do not assume the smaller figure is sufficient for this worker until every required file and its size has been verified against the pinned pipeline.
+- `diffusion_models/ltx-2.5-22b-distilled-transformer-bf16.safetensors`
+- `text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors`
+- `vae/ltx-2.5-video-vae-bf16.safetensors`
+- `vae/ltx-2.5-audio-vae-bf16.safetensors`
+- `model_patches/ltx-2.5-duration-head-bf16.safetensors`
+- `latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors`
 
-Do not download the repository to the user's computer. Before creating a RunPod cache or downloading weights, identify the exact six required files, verify their current sizes and names, and confirm the cache/storage billing behavior. Prefer fetching only the files required by the selected distilled workflow if the RunPod/Hugging Face caching mechanism supports that safely.
+The official repository README describes the five-file quick-start set (without the optional duration-head file for explicitly specified frame counts) as roughly **66 GiB**. This pilot currently validates and passes a duration-head path, so it should plan for the six listed components unless the implementation is deliberately changed and retested to omit that file.
+
+**Why Hugging Face shows 201 GB:** that is the size of the whole repository, which contains multiple alternative transformer variants and other files. It is not the amount we intend to download for this distilled pilot. We must still verify the exact selected files, their current sizes, and RunPod's cache/billing behavior before downloading anything.
+
+Do not download the repository to the user's computer. Before creating a RunPod cache or downloading weights, confirm that only the selected files are fetched and that cache storage does not silently pull all variants.
 
 Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Use a Hugging Face read token with access to the gated repository if required. Avoid a separate Network Volume unless cache testing proves it necessary.
 
@@ -42,7 +51,7 @@ The user has confirmed that the model files page is visible and that the Hugging
 
 When a token is needed:
 1. Create a **fine-grained, read-only** token, not a write token.
-2. Grant access only to the `Lightricks/LTX-2.5` gated repository if the Hugging Face UI offers repository-level selection.
+2. Enable the Hugging Face **read access to contents of gated public repositories** permission (the “read gated repos” scope). If the UI also offers repository-level restriction, limit it to `Lightricks/LTX-2.5`.
 3. Do not grant write, organization, billing, or unrelated repository permissions.
 4. Store the token only in the RunPod secret/environment-variable manager when the endpoint is ready.
 5. Never paste the token into ChatGPT, GitHub, source code, logs, screenshots, or a public issue. If it is exposed, revoke it in Hugging Face and create a replacement.
