@@ -58,6 +58,44 @@ class LTX25ContractTests(unittest.TestCase):
         self.assertIn("must be between 60 and 86400", result["message"])
         check_storage.assert_not_called()
 
+    def test_mp4_probe_requires_video_and_audio_streams(self):
+        from handler import _probe_video
+        probe_result = MagicMock(returncode=0, stdout='{"format":{"duration":"6.0"},"streams":[{"codec_type":"video"},{"codec_type":"audio"}]}')
+        with patch("handler.subprocess.run", return_value=probe_result):
+            duration, has_audio = _probe_video(__import__("pathlib").Path("sample.mp4"))
+        self.assertEqual(duration, 6.0)
+        self.assertTrue(has_audio)
+
+    def test_mp4_probe_rejects_missing_audio(self):
+        from handler import _probe_video
+        probe_result = MagicMock(returncode=0, stdout='{"format":{"duration":"6.0"},"streams":[{"codec_type":"video"}]}')
+        with patch("handler.subprocess.run", return_value=probe_result):
+            with self.assertRaisesRegex(ValueError, "both video and audio"):
+                _probe_video(__import__("pathlib").Path("sample.mp4"))
+
+    def test_mp4_probe_rejects_non_finite_duration(self):
+        from handler import _probe_video
+        probe_result = MagicMock(returncode=0, stdout='{"format":{"duration":"NaN"},"streams":[{"codec_type":"video"},{"codec_type":"audio"}]}')
+        with patch("handler.subprocess.run", return_value=probe_result):
+            with self.assertRaisesRegex(ValueError, "invalid duration"):
+                _probe_video(__import__("pathlib").Path("sample.mp4"))
+
+    def test_r2_signing_happens_before_upload(self):
+        from handler import _upload_to_r2
+        client = MagicMock()
+        client.generate_presigned_url.return_value = "https://signed.example/video"
+        with patch.dict("os.environ", {
+            "R2_ENDPOINT": "https://example.r2.cloudflarestorage.com",
+            "R2_BUCKET": "mlimani-ai-videos",
+            "R2_ACCESS_KEY_ID": "test-access-key",
+            "R2_SECRET_ACCESS_KEY": "test-secret-key",
+        }, clear=True), patch("handler._r2_client", return_value=client):
+            key, url = _upload_to_r2(__import__("pathlib").Path("sample.mp4"), "pilot", "job-1", 3600)
+        self.assertEqual(url, "https://signed.example/video")
+        self.assertTrue(key.endswith("job-1.mp4"))
+        self.assertLess(client.generate_presigned_url.call_count, client.upload_file.call_count + 1)
+        self.assertEqual(client.generate_presigned_url.call_args.kwargs["ExpiresIn"], 3600)
+
     def test_rejects_invalid_aspect_ratio(self):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "Test", "aspect_ratio": "4:3"})
