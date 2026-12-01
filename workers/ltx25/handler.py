@@ -35,11 +35,11 @@ def validate_job(job: dict[str, Any]) -> dict[str, Any]:
     if len(prompt) > 4000:
         raise ValueError("Prompt must be 4000 characters or fewer.")
 
-    duration = job.get("duration_seconds", 6)
+    duration = job.get("duration_seconds", job.get("durationSeconds", 6))
     if isinstance(duration, bool) or not isinstance(duration, int) or duration not in {6, 8, 10}:
         raise ValueError("duration_seconds must be 6, 8, or 10 for this pilot.")
 
-    aspect_ratio = job.get("aspect_ratio", "16:9")
+    aspect_ratio = job.get("aspect_ratio", job.get("aspectRatio", "16:9"))
     if aspect_ratio not in RESOLUTIONS:
         raise ValueError("aspect_ratio must be 16:9, 9:16, or 1:1.")
 
@@ -53,7 +53,7 @@ def validate_job(job: dict[str, Any]) -> dict[str, Any]:
         "aspect_ratio": aspect_ratio,
         "quality": quality,
         "seed": int(job.get("seed", 42)),
-        "owner_id": str(job.get("owner_id", "pilot"))[:80],
+        "owner_id": str(job.get("owner_id", job.get("ownerId", "pilot")))[:80],
     }
 
 
@@ -180,3 +180,5 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
                 "message": "LTX generation exceeded the configured execution timeout."}
     except (ValueError, RuntimeError, OSError) as exc:
         return {"status": "error", "code": "WORKER_ERROR", "message": str(exc)}
+    except Exception as exc:
+        return {"status": "error", "code": "WORKER_ERROR", "message": f"Unexpected worker failure: {type(exc).__name__}"}
