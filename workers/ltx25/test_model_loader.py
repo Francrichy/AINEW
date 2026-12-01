@@ -37,6 +37,18 @@ class ModelPackTests(unittest.TestCase):
         self.assertIn("duration_head", paths)
         self.assertIn("duration_head", paths["duration_head"])
 
+    def test_runpod_huggingface_snapshot_directory_is_found(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache_root = Path(directory) / "snapshots"
+            snapshot = cache_root / "abc123"
+            for candidates in REQUIRED.values():
+                target = snapshot / candidates[0]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"test")
+            paths = resolve_model_paths(cache_root)
+        self.assertEqual(set(paths), set(REQUIRED))
+        self.assertIn("abc123", paths["transformer"])
+
     def test_zero_byte_file_is_missing(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
