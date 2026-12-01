@@ -28,6 +28,11 @@ def main() -> int:
 
     model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots"))
     checks["model_directory_exists"] = model_dir.is_dir()
+    try:
+        from model_loader import inspect_model_pack
+        checks["model_pack_ready"] = inspect_model_pack(model_dir)["ready"]
+    except Exception as exc:
+        checks["model_pack_ready"] = f"FAILED: {type(exc).__name__}: {exc}"
     checks["pilot_switch_default_off"] = os.getenv("LTX25_PILOT_ENABLED", "false").lower() != "true"
 
     for name, value in checks.items():
