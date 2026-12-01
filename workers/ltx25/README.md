@@ -19,7 +19,7 @@ The worker does not download model weights automatically and does not silently f
 
 Pinned source repository: `Lightricks/LTX-2` at commit `c3a7efb18256cba2d76cc32f5b47811d7c9ad642`.
 
-The official PyTorch API uses the `ltx-pipelines` package and the `ltx_pipelines.distilled` module for the distilled text-to-video workflow. The pinned repository resolves its CUDA/PyTorch dependencies through its `uv` project configuration.
+The official PyTorch API uses the `ltx-pipelines` package and the `ltx_pipelines.distilled` module for the distilled text-to-video workflow. The pinned source was checked directly: it contains the split-model CLI arguments used by this worker, including transformer/text-encoder/video-VAE/audio-VAE/duration-head/spatial-upsampler paths, `--prompt`, `--seed`, `--height`, `--width`, `--frame-rate`, `--num-frames`, `--output-path`, and `--offload`.
 
 Official references:
 - https://docs.ltx.io/open-source-model/integration-tools/pytorch-api/
@@ -28,9 +28,9 @@ Official references:
 
 ## Model pack
 
-The official distilled split pack requires the transformer, Gemma text encoder with LTX projection, video VAE, audio VAE, duration head, and spatial latent upscaler.
+The official distilled split pack requires the transformer, Gemma text encoder with LTX projection, video VAE, audio VAE, duration head, and spatial latent upscaler. The current official quick-start describes the complete LTX-2.5 model pack as approximately 66 GiB; confirm the actual cache/storage allowance before downloading it.
 
-Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Use RunPod Cached Models for this single Hugging Face repository; the worker resolves the selected snapshot under RunPod's Hugging Face cache. Avoid a separate Network Volume unless cache testing proves it necessary.
+Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2.5`. Use a Hugging Face read token with access to gated repositories if required. Use RunPod Cached Models for this single Hugging Face repository; the worker resolves the selected snapshot under RunPod's Hugging Face cache. Avoid a separate Network Volume unless cache testing proves it necessary.
 
 ## Build status
 
@@ -45,6 +45,10 @@ For a local build from the repository root:
 
 The image does not contain the model weights.
 
+## Request timing and frame grid
+
+The pilot accepts 6/8/10 seconds at 24 fps. The resulting frame counts are 145/193/241, each satisfying the model's 8k+1 temporal frame grid. The encoded playback duration may differ slightly from the nominal whole-second request; validate the actual MP4 duration after the first real inference.
+
 ## Required worker environment
 
 - `LTX25_PILOT_ENABLED=false` until the endpoint and billing configuration are reviewed.
@@ -58,21 +62,6 @@ The image does not contain the model weights.
 - Optional: `R2_REGION=auto`, `R2_URL_TTL_SECONDS=3600`
 
 R2 bucket and credentials still need to be confirmed/configured for this pilot. Store credentials only as RunPod secrets/environment variables, never in Git or chat. The worker performs an authenticated R2 bucket-access check before inference and fails closed if the bucket cannot be reached.
-
-## Request example
-
-    {
-      "input": {
-        "prompt": "A cinematic sunrise over the Indian Ocean, gentle waves and warm light",
-        "duration_seconds": 6,
-        "aspect_ratio": "16:9",
-        "quality": "standard",
-        "seed": 42,
-        "owner_id": "pilot"
-      }
-    }
-
-The worker targets 24 fps and 6/8/10-second clips. Aspect-ratio profiles are 1024x576, 576x1024, and 512x512. These profiles still require a real GPU generation test for quality and memory validation.
 
 ## RunPod endpoint configuration — after storage preflight
 
