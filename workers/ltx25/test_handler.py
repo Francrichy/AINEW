@@ -11,6 +11,10 @@ class LTX25ContractTests(unittest.TestCase):
         self.assertEqual(result["aspect_ratio"], "16:9")
         self.assertEqual(result["quality"], "standard")
 
+    def test_client_cannot_choose_storage_owner_namespace(self):
+        result = validate_job({"prompt": "Test", "owner_id": "another-company"})
+        self.assertEqual(result["owner_id"], "pilot")
+
     def test_frame_count_contract(self):
         self.assertEqual(6 * 24 + 1, 145)
         self.assertEqual(8 * 24 + 1, 193)
