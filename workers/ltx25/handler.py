@@ -1,8 +1,8 @@
 """CPU-safe request contract for the isolated LTX-2.5 Serverless adapter.
 
 This is deliberately a preflight stub: it does not import RunPod, CUDA, PyTorch,
-download model weights, or submit inference. Replace the final NotImplementedError
-only after the real LTX pipeline has been integrated and tested.
+download model weights, or submit inference. This handler remains a fail-closed stub
+until the real LTX pipeline has been integrated and tested.
 """
 from __future__ import annotations
 
