@@ -28,6 +28,36 @@ class LTX25ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "  "})
 
+    def test_rejects_invalid_seed_values(self):
+        for seed in (-1, 2147483648, True, 1.5, "12"):
+            with self.subTest(seed=seed):
+                with self.assertRaises(ValueError):
+                    validate_job({"prompt": "Test", "seed": seed})
+
+    def test_accepts_seed_bounds(self):
+        self.assertEqual(validate_job({"prompt": "Test", "seed": 0})["seed"], 0)
+        self.assertEqual(validate_job({"prompt": "Test", "seed": 2147483647})["seed"], 2147483647)
+
+    def test_invalid_timeout_is_rejected_before_storage_or_inference(self):
+        with patch.dict("os.environ", {
+            "LTX25_PILOT_ENABLED": "true",
+            "LTX25_EXECUTION_TIMEOUT_SECONDS": "0",
+        }, clear=True), patch("handler._check_r2_access") as check_storage:
+            result = handler({"input": {"prompt": "Test"}})
+        self.assertEqual(result["status"], "error")
+        self.assertIn("must be between 60 and 7200", result["message"])
+        check_storage.assert_not_called()
+
+    def test_invalid_signed_url_ttl_is_rejected_before_storage_or_inference(self):
+        with patch.dict("os.environ", {
+            "LTX25_PILOT_ENABLED": "true",
+            "R2_URL_TTL_SECONDS": "999999",
+        }, clear=True), patch("handler._check_r2_access") as check_storage:
+            result = handler({"input": {"prompt": "Test"}})
+        self.assertEqual(result["status"], "error")
+        self.assertIn("must be between 60 and 86400", result["message"])
+        check_storage.assert_not_called()
+
     def test_rejects_invalid_aspect_ratio(self):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "Test", "aspect_ratio": "4:3"})
