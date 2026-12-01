@@ -34,10 +34,10 @@ Accept the model terms on Hugging Face before downloading from `Lightricks/LTX-2
 
 ## Build status
 
-The Docker image build succeeded in GitHub Actions run #11. The workflow built the container without model weights or GPU inference:
-https://github.com/Francrichy/AINEW/actions/runs/46577708175
+The latest Docker image build and CPU-only unit tests both passed in GitHub Actions run #27 on commit `258fe78655b55df5be9a04749a48ba0059ee87a8`:
+https://github.com/Francrichy/AINEW/actions/runs/46636479730
 
-The 13 CPU-only unit tests also passed in run #11. This does not prove GPU inference, model loading, output quality, R2 delivery, or actual runtime costs.
+The workflow builds the container without model weights or GPU inference. This does not prove GPU inference, model loading, output quality, R2 delivery, or actual runtime costs.
 
 For a local build from the repository root:
 
