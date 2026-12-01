@@ -84,6 +84,9 @@ class LTX25ContractTests(unittest.TestCase):
         from handler import _upload_to_r2
         client = MagicMock()
         client.generate_presigned_url.return_value = "https://signed.example/video"
+        calls = MagicMock()
+        calls.attach_mock(client.generate_presigned_url, "sign")
+        calls.attach_mock(client.upload_file, "upload")
         with patch.dict("os.environ", {
             "R2_ENDPOINT": "https://example.r2.cloudflarestorage.com",
             "R2_BUCKET": "mlimani-ai-videos",
@@ -93,7 +96,7 @@ class LTX25ContractTests(unittest.TestCase):
             key, url = _upload_to_r2(__import__("pathlib").Path("sample.mp4"), "pilot", "job-1", 3600)
         self.assertEqual(url, "https://signed.example/video")
         self.assertTrue(key.endswith("job-1.mp4"))
-        self.assertLess(client.generate_presigned_url.call_count, client.upload_file.call_count + 1)
+        self.assertEqual([call[0] for call in calls.mock_calls], ["sign", "upload"])
         self.assertEqual(client.generate_presigned_url.call_args.kwargs["ExpiresIn"], 3600)
 
     def test_rejects_invalid_aspect_ratio(self):
