@@ -1,16 +1,29 @@
-"""CPU-safe request contract for the isolated LTX-2.5 Serverless adapter.
+"""Isolated LTX-2.5 RunPod worker.
 
-This is deliberately a preflight stub: it does not import RunPod, CUDA, PyTorch,
-download model weights, or submit inference. This handler remains a fail-closed stub
-until the real LTX pipeline has been integrated and tested.
+No provider fallback is performed. Inference is blocked unless the model pack and
+Cloudflare R2 output storage are configured. A single request runs one local CLI
+process; the endpoint should be configured with max workers=1 for the pilot.
 """
 from __future__ import annotations
 
 import os
+import re
+import subprocess
+import tempfile
+import uuid
+from pathlib import Path
 from typing import Any
 
-ALLOWED_DURATIONS = {6, 8, 10}
-MAX_PROMPT_CHARS = 4000
+import boto3
+
+from model_loader import inspect_model_pack, resolve_model_paths
+
+FPS = 24
+RESOLUTIONS = {
+    "16:9": (1024, 576),
+    "9:16": (576, 1024),
+    "1:1": (512, 512),
+}
 
 
 def validate_job(job: dict[str, Any]) -> dict[str, Any]:
@@ -20,17 +33,15 @@ def validate_job(job: dict[str, Any]) -> dict[str, Any]:
     prompt = job.get("prompt")
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("A non-empty prompt is required.")
-    if len(prompt) > MAX_PROMPT_CHARS:
-        raise ValueError(f"Prompt must be {MAX_PROMPT_CHARS} characters or fewer.")
+    if len(prompt) > 4000:
+        raise ValueError("Prompt must be 4000 characters or fewer.")
 
     duration = job.get("duration_seconds", 6)
-    if isinstance(duration, bool) or not isinstance(duration, int):
-        raise ValueError("duration_seconds must be an integer.")
-    if duration not in ALLOWED_DURATIONS:
+    if isinstance(duration, bool) or not isinstance(duration, int) or duration not in {6, 8, 10}:
         raise ValueError("duration_seconds must be 6, 8, or 10 for this pilot.")
 
     aspect_ratio = job.get("aspect_ratio", "16:9")
-    if aspect_ratio not in {"16:9", "9:16", "1:1"}:
+    if aspect_ratio not in RESOLUTIONS:
         raise ValueError("aspect_ratio must be 16:9, 9:16, or 1:1.")
 
     quality = job.get("quality", "standard")
@@ -42,26 +53,129 @@ def validate_job(job: dict[str, Any]) -> dict[str, Any]:
         "duration_seconds": duration,
         "aspect_ratio": aspect_ratio,
         "quality": quality,
+        "seed": int(job.get("seed", 42)),
+        "owner_id": str(job.get("owner_id", "pilot"))[:80],
     }
+
+
+def _required_env() -> tuple[str, str, str, str]:
+    names = ("R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY")
+    values = tuple(os.getenv(name, "").strip() for name in names)
+    missing = [name for name, value in zip(names, values) if not value]
+    if missing:
+        raise RuntimeError("Output storage is not configured: " + ", ".join(missing))
+    return values  # type: ignore[return-value]
+
+
+def _upload_to_r2(file_path: Path, owner_id: str, job_id: str) -> tuple[str, str]:
+    endpoint, bucket, access_key, secret_key = _required_env()
+    region = os.getenv("R2_REGION", "auto")
+    client = boto3.client(
+        "s3",
+        endpoint_url=endpoint,
+        region_name=region,
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
+    )
+    safe_owner = re.sub(r"[^A-Za-z0-9_-]", "_", owner_id)[:80] or "pilot"
+    safe_job = re.sub(r"[^A-Za-z0-9_-]", "_", job_id)[:80] or str(uuid.uuid4())
+    key = f"studio/ltx25/{safe_owner}/{safe_job}.mp4"
+    client.upload_file(
+        str(file_path),
+        bucket,
+        key,
+        ExtraArgs={"ContentType": "video/mp4"},
+    )
+    url = client.generate_presigned_url(
+        "get_object",
+        Params={"Bucket": bucket, "Key": key},
+        ExpiresIn=int(os.getenv("R2_URL_TTL_SECONDS", "3600")),
+    )
+    return key, url
 
 
 def handler(event: dict[str, Any]) -> dict[str, Any]:
-    """RunPod-compatible handler shape; inference intentionally remains disabled."""
     try:
-        job = validate_job(event.get("input", event))
-    except (AttributeError, ValueError) as exc:
-        return {"status": "error", "code": "INVALID_INPUT", "message": str(exc)}
+        payload = event.get("input", event)
+        request = validate_job(payload)
+        if os.getenv("LTX25_PILOT_ENABLED", "false").lower() != "true":
+            return {"status": "blocked", "code": "PILOT_DISABLED",
+                    "message": "LTX-2.5 inference is disabled until the pilot endpoint is approved."}
 
-    if os.getenv("LTX25_PILOT_ENABLED", "false").lower() != "true":
+        # Check storage before starting GPU inference, to avoid paying for a render
+        # that cannot be delivered to Mlimani Studio.
+        _required_env()
+        model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/models/ltx-2.5"))
+        model_status = inspect_model_pack(model_dir)
+        if not model_status["ready"]:
+            return {"status": "blocked", "code": "MODEL_PACK_INCOMPLETE",
+                    "message": "LTX-2.5 model files are missing on the mounted volume.",
+                    "missing_files": model_status["missing_files"]}
+
+        model_paths = resolve_model_paths(model_dir)
+        width, height = RESOLUTIONS[request["aspect_ratio"]]
+        frames = request["duration_seconds"] * FPS + 1
+        job_id = str(event.get("id") or uuid.uuid4())
+
+        with tempfile.TemporaryDirectory(prefix="ltx25-") as temp_dir:
+            output_path = Path(temp_dir) / "result.mp4"
+            command = [
+                "python", "-m", "ltx_pipelines.distilled",
+                "--transformer-path", model_paths["transformer"],
+                "--text-encoder-path", model_paths["text_encoder"],
+                "--video-vae-path", model_paths["video_vae"],
+                "--audio-vae-path", model_paths["audio_vae"],
+                "--duration-head-path", model_paths["duration_head"],
+                "--spatial-upsampler-path", model_paths["spatial_upsampler"],
+                "--prompt", request["prompt"],
+                "--seed", str(request["seed"]),
+                "--height", str(height),
+                "--width", str(width),
+                "--frame-rate", str(FPS),
+                "--num-frames", str(frames),
+                "--output-path", str(output_path),
+                "--offload", os.getenv("LTX25_OFFLOAD", "cpu"),
+            ]
+            timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "2700"))
+            result = subprocess.run(
+                command,
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=timeout_seconds,
+            )
+            if result.returncode != 0:
+                detail = (result.stderr or result.stdout or "LTX pipeline failed")[-3000:]
+                return {"status": "error", "code": "INFERENCE_FAILED", "message": detail}
+            if not output_path.is_file() or output_path.stat().st_size < 1024:
+                return {"status": "error", "code": "OUTPUT_MISSING",
+                        "message": "LTX pipeline did not create a valid MP4 file."}
+
+            probe = subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                 "-of", "default=noprint_wrappers=1:nokey=1", str(output_path)],
+                check=False, capture_output=True, text=True, timeout=30,
+            )
+            if probe.returncode != 0:
+                return {"status": "error", "code": "OUTPUT_INVALID",
+                        "message": "Generated file could not be validated as a video."}
+            actual_duration = float(probe.stdout.strip())
+            key, url = _upload_to_r2(output_path, request["owner_id"], job_id)
+
         return {
-            "status": "blocked",
-            "code": "PILOT_DISABLED",
-            "message": "LTX-2.5 pilot inference is disabled until endpoint and billing checks are complete.",
+            "status": "completed",
+            "provider": "ltx-2.5-runpod",
+            "job_id": job_id,
+            "output": {"url": url, "storage_key": key, "content_type": "video/mp4"},
+            "requested_duration_seconds": request["duration_seconds"],
+            "actual_duration_seconds": round(actual_duration, 2),
+            "resolution": f"{width}x{height}",
+            "aspect_ratio": request["aspect_ratio"],
+            "quality_profile": request["quality"],
+            "audio": "native-ltx-audio",
         }
-
-    return {
-        "status": "not_ready",
-        "code": "INFERENCE_NOT_IMPLEMENTED",
-        "message": "Request validated. The LTX-2.5 model pipeline is not connected yet.",
-        "validated_input": job,
-    }
+    except subprocess.TimeoutExpired:
+        return {"status": "error", "code": "INFERENCE_TIMEOUT",
+                "message": "LTX generation exceeded the configured execution timeout."}
+    except (ValueError, RuntimeError, OSError) as exc:
+        return {"status": "error", "code": "WORKER_ERROR", "message": str(exc)}
