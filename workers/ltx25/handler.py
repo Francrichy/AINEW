@@ -66,18 +66,34 @@ def _required_env() -> tuple[str, str, str, str]:
     return values  # type: ignore[return-value]
 
 
-def _upload_to_r2(file_path: Path, owner_id: str, job_id: str) -> tuple[str, str]:
-    endpoint, bucket, access_key, secret_key = _required_env()
-    region = os.getenv("R2_REGION", "auto")
+def _r2_client():
+    endpoint, _, access_key, secret_key = _required_env()
     import boto3
 
-    client = boto3.client(
+    return boto3.client(
         "s3",
         endpoint_url=endpoint,
-        region_name=region,
+        region_name=os.getenv("R2_REGION", "auto"),
         aws_access_key_id=access_key,
         aws_secret_access_key=secret_key,
     )
+
+
+def _check_r2_access() -> None:
+    """Verify the configured bucket is reachable before spending time on inference."""
+    _, bucket, _, _ = _required_env()
+    try:
+        _r2_client().head_bucket(Bucket=bucket)
+    except Exception as exc:
+        raise RuntimeError(
+            f"R2 bucket preflight failed ({type(exc).__name__}); "
+            "verify the endpoint, bucket name, and bucket-scoped access credentials."
+        ) from None
+
+
+def _upload_to_r2(file_path: Path, owner_id: str, job_id: str) -> tuple[str, str]:
+    _, bucket, _, _ = _required_env()
+    client = _r2_client()
     safe_owner = re.sub(r"[^A-Za-z0-9_-]", "_", owner_id)[:80] or "pilot"
     safe_job = re.sub(r"[^A-Za-z0-9_-]", "_", job_id)[:80] or str(uuid.uuid4())
     key = f"studio/ltx25/{safe_owner}/{safe_job}.mp4"
@@ -105,7 +121,7 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
 
         # Check storage before starting GPU inference, to avoid paying for a render
         # that cannot be delivered to Mlimani Studio.
-        _required_env()
+        _check_r2_access()
         model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots"))
         model_status = inspect_model_pack(model_dir)
         if not model_status["ready"]:
