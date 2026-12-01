@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from handler import handler, validate_job
 
@@ -44,6 +44,34 @@ class LTX25ContractTests(unittest.TestCase):
         self.assertEqual(result["status"], "error")
         self.assertEqual(result["code"], "WORKER_ERROR")
         self.assertIn("Output storage is not configured", result["message"])
+
+    def test_r2_preflight_checks_bucket_access(self):
+        from handler import _check_r2_access
+
+        client = MagicMock()
+        with patch.dict("os.environ", {
+            "R2_ENDPOINT": "https://example.r2.cloudflarestorage.com",
+            "R2_BUCKET": "mlimani-ai-videos",
+            "R2_ACCESS_KEY_ID": "test-access-key",
+            "R2_SECRET_ACCESS_KEY": "test-secret-key",
+        }, clear=True), patch("handler._r2_client", return_value=client):
+            _check_r2_access()
+
+        client.head_bucket.assert_called_once_with(Bucket="mlimani-ai-videos")
+
+    def test_r2_preflight_fails_closed_when_bucket_is_unreachable(self):
+        from handler import _check_r2_access
+
+        client = MagicMock()
+        client.head_bucket.side_effect = PermissionError("denied")
+        with patch.dict("os.environ", {
+            "R2_ENDPOINT": "https://example.r2.cloudflarestorage.com",
+            "R2_BUCKET": "mlimani-ai-videos",
+            "R2_ACCESS_KEY_ID": "test-access-key",
+            "R2_SECRET_ACCESS_KEY": "test-secret-key",
+        }, clear=True), patch("handler._r2_client", return_value=client):
+            with self.assertRaisesRegex(RuntimeError, "R2 bucket preflight failed"):
+                _check_r2_access()
 
 
 if __name__ == "__main__":
