@@ -9,6 +9,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LTX25_PILOT_ENABLED=false \
     LTX25_QUANTIZATION=fp8-cast \
     LTX25_OFFLOAD=cpu \
+    LTX25_EXECUTION_TIMEOUT_SECONDS=360 \
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 # Use HTTPS for Ubuntu mirrors: the CI runner cannot reach the base image's
