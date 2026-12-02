@@ -43,6 +43,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def is_immutable_revision(revision: str) -> bool:
+    return bool(re.fullmatch(r"[0-9a-fA-F]{40}", revision.strip()))
+
+
 def plan(target: str | Path, revision: str) -> dict:
     return {
         "repo_id": REPO_ID,
@@ -88,7 +92,7 @@ def download_selected(revision: str, target: str | Path, token: str) -> list[str
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if not re.fullmatch(r"[0-9a-fA-F]{40}", args.revision.strip()):
+    if not is_immutable_revision(args.revision):
         print("ERROR: revision must be a 40-character immutable Hugging Face commit SHA.", file=sys.stderr)
         return 2
 
