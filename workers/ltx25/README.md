@@ -16,6 +16,16 @@ This directory contains an isolated LTX-2.5 text-to-video pilot worker. It does 
 
 The worker does not download model weights automatically and does not silently fall back to Agnes or fal.ai.
 
+## Queueing, concurrency, and scaling
+
+- The first pilot is deliberately configured as RunPod Serverless Flex with minimum workers 0, maximum workers 1, and one GPU per worker.
+- Requests from every customer/location (for example Mwanza and Dar es Salaam) reach the same cloud endpoint. The RunPod endpoint queue holds pending requests; a single available worker processes one GPU inference at a time. A customer can submit a job while another is rendering; their job waits in the endpoint queue rather than requiring the customer to stay online.
+- The in-process lock is a final safety guard: if two invocations are delivered to the same Python worker simultaneously, the second receives a retryable `WORKER_BUSY` response instead of competing for VRAM. Normal pilot operation relies on RunPod's queue dispatching one job to the single worker at a time.
+- To render two videos simultaneously, raise the endpoint maximum to 2 workers and provide capacity for two GPUs. Each worker has its own process/model memory; each active GPU worker incurs its own compute charges. More workers reduce queue waiting under load but increase cost. Do not raise this setting until per-job cold/warm timings, memory use, and cost are measured and the user approves the additional spend.
+- Minimum workers 0 allows scale-to-zero after the idle timeout. A new request may wait for worker startup and model initialization (cold start). Keeping a worker warm can reduce waiting but incurs ongoing compute charges; do not enable minimum warm workers by default for the cost-conscious pilot.
+
+This is cloud-side concurrency: customer geography does not select a separate GPU. Scaling is controlled by the endpoint's worker count, not by Mwanza/Dar es Salaam location.
+
 ## Official LTX source and environment
 
 Pinned source repository: `Lightricks/LTX-2` at commit `c3a7efb18256cba2d76cc32f5b47811d7c9ad642`.
