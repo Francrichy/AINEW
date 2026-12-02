@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import tempfile
+import threading
 import uuid
 from pathlib import Path
 from urllib.parse import urlparse
@@ -21,6 +22,9 @@ from typing import Any
 from model_loader import inspect_model_pack, resolve_model_paths
 
 FPS = 24
+# Protect the single-GPU pilot from overlapping inference if the host invokes
+# this handler concurrently. RunPod is also configured for one worker/GPU.
+_INFERENCE_LOCK = threading.Lock()
 RESOLUTIONS = {
     "16:9": (1024, 576),
     "9:16": (576, 1024),
@@ -166,7 +170,7 @@ def _probe_video(output_path: Path) -> tuple[float, bool]:
     return duration, True
 
 
-def handler(event: dict[str, Any]) -> dict[str, Any]:
+def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
     try:
         if not isinstance(event, dict):
             raise ValueError("RunPod event must be a JSON object.")
@@ -259,3 +263,19 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
         return {"status": "error", "code": "WORKER_ERROR", "message": str(exc)}
     except Exception as exc:
         return {"status": "error", "code": "WORKER_ERROR", "message": f"Unexpected worker failure: {type(exc).__name__}"}
+
+
+
+def handler(event: dict[str, Any]) -> dict[str, Any]:
+    """Serialize jobs per worker process; never run two GPU renders concurrently."""
+    if not _INFERENCE_LOCK.acquire(blocking=False):
+        return {
+            "status": "busy",
+            "code": "WORKER_BUSY",
+            "retryable": True,
+            "message": "This GPU worker is already processing another job; retry shortly.",
+        }
+    try:
+        return _handle_one(event)
+    finally:
+        _INFERENCE_LOCK.release()
