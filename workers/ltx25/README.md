@@ -128,3 +128,30 @@ The user discussed an initial USD 10 RunPod credit top-up for the controlled pil
 - Until Mlimani's backend supplies an authenticated, server-verified tenant identity, every output is written under the fixed `pilot` storage namespace. A caller-provided `owner_id` is ignored; it cannot select another company's storage path.
 - This worker is not a customer-facing endpoint and must not receive customer jobs during the pilot. Do not treat the storage namespace as tenant authorization. Before production integration, the backend must authenticate the user, resolve company membership server-side, inject a trusted tenant identifier, and enforce per-tenant authorization and quotas.
 - Keep the RunPod endpoint credential server-side. Never place it in browser code or expose it in the Mlimani frontend.
+
+
+## Selective model downloader (prepared; not executed)
+
+```bash
+python workers/ltx25/selective_download.py --revision <IMMUTABLE_HF_COMMIT_SHA>
+```
+
+The command above is a **dry run**. It prints the exact five filenames and an estimated size of about 66 GiB; it makes no Hugging Face request and downloads nothing.
+
+The downloader uses five individual `hf_hub_download` calls. It does **not** use `snapshot_download`, wildcards, or a full-repository clone. It requires an immutable Hugging Face commit SHA, downloads sequentially, checks free space for the estimated files plus 20 GiB headroom, and validates that each returned file exists and is non-empty. It never prints the Hugging Face token.
+
+Only when storage, gated access, and budget are ready, run it in the secured execution environment with `HF_TOKEN` stored as a secret:
+
+```bash
+HF_TOKEN is supplied through the secret manager; do not type it into this command.
+python workers/ltx25/selective_download.py \
+  --revision <IMMUTABLE_HF_COMMIT_SHA> \
+  --execute \
+  --confirm-download LTX25-FIVE-FILES
+```
+
+Do not run this download yet. The exact immutable model revision must first be recorded from the official Hugging Face repository. The estimated sizes are planning values, not cryptographic checksums. The script does not upload model weights to R2; it downloads them to the selected RunPod volume. R2 remains for generated video outputs.
+
+## Updated CI status
+
+The latest recorded run #36 passed all 28 CPU unit tests but its container build failed during `apt-get update`: the base Ubuntu image's APT sources used HTTP and the GitHub runner could not connect to the Ubuntu mirrors. The Dockerfile now rewrites APT mirror URLs to HTTPS before installing packages. This fix must be verified by a new CI run; no successful Docker build is claimed yet.
