@@ -137,6 +137,17 @@ class LTX25ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "Test", "quality": "high"})
 
+    def test_handler_refuses_overlapping_jobs_on_single_gpu_worker(self):
+        from handler import _INFERENCE_LOCK
+        self.assertTrue(_INFERENCE_LOCK.acquire(blocking=False))
+        try:
+            result = handler({"input": {"prompt": "Test"}})
+        finally:
+            _INFERENCE_LOCK.release()
+        self.assertEqual(result["status"], "busy")
+        self.assertEqual(result["code"], "WORKER_BUSY")
+        self.assertTrue(result["retryable"])
+
     def test_handler_fails_closed_by_default(self):
         with patch.dict("os.environ", {}, clear=True):
             result = handler({"input": {"prompt": "Test"}})
