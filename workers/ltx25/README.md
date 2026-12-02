@@ -155,3 +155,8 @@ Do not run this download yet. The exact immutable model revision must first be r
 ## Updated CI status
 
 The latest recorded run #36 passed all 28 CPU unit tests but its container build failed during `apt-get update`: the base Ubuntu image's APT sources used HTTP and the GitHub runner could not connect to the Ubuntu mirrors. The Dockerfile now rewrites APT mirror URLs to HTTPS before installing packages. This fix must be verified by a new CI run; no successful Docker build is claimed yet.
+
+
+## Pinned LTX-2.5 model revision
+
+The Hugging Face model API reported repository commit `69ecadd4932572caf956135d41cbcdbd697aa442` (last modified 2026-11-26). The downloader requires this immutable 40-character revision rather than the moving `main` branch. This revision was read from public repository metadata; it does **not** prove that gated weight access has been granted to the user's account. Confirm access in the logged-in Hugging Face account before any download.
