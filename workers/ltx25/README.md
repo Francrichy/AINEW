@@ -102,7 +102,7 @@ The pilot accepts 6/8/10 seconds at 24 fps. The resulting frame counts are 145/1
 - `LTX25_MODEL_DIR=/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots` (default)
 - `LTX25_OFFLOAD=cpu` (default; reduces GPU memory pressure but may increase generation time)
 - `LTX25_QUANTIZATION=fp8-cast` (default; BF16 transformer is cast to FP8 at load time)
-- `LTX25_EXECUTION_TIMEOUT_SECONDS=2700`
+- `LTX25_EXECUTION_TIMEOUT_SECONDS=360` (keeps the inference subprocess below the RunPod 420-second execution limit, leaving time for validation and R2 upload)
 - `R2_ENDPOINT`
 - `R2_BUCKET`
 - `R2_ACCESS_KEY_ID`
