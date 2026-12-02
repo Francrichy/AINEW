@@ -109,7 +109,7 @@ The pilot accepts 6/8/10 seconds at 24 fps. The resulting frame counts are 145/1
 - `R2_SECRET_ACCESS_KEY`
 - Optional: `R2_REGION=auto`, `R2_URL_TTL_SECONDS=3600`
 
-R2 bucket and credentials still need to be confirmed/configured for this pilot. Store credentials only as RunPod secrets/environment variables, never in Git or chat. The worker performs an authenticated R2 bucket-access check before inference and fails closed if the bucket cannot be reached.
+Cloudflare R2 bucket `mlimani-ai-videos`, endpoint, region, URL TTL, and the two R2 credentials have been entered in the RunPod template by the user. Actual bucket reachability has not yet been tested by the worker. Store credentials only as RunPod secrets, never in Git or chat. The worker performs an authenticated R2 bucket-access check before inference and fails closed if the bucket cannot be reached.
 
 ## RunPod endpoint configuration — after storage preflight
 
@@ -124,7 +124,7 @@ Flex workers scale to zero when idle. Billing still includes worker startup/mode
 
 ## Spend guardrails
 
-The user discussed an initial USD 10 RunPod credit top-up for the controlled pilot. No credits have been purchased and no endpoint has been created. This is not authorization for unlimited spend or auto-recharge. Confirm current rates and console minimums before proceeding. Do not add further credits without explicit approval.
+The user has explicitly approved a maximum USD 3 controlled pilot spend. Do not exceed USD 3, enable auto-recharge, add credits, or run GPU inference until the exact endpoint GPU price and worker configuration have been reviewed. No endpoint has been created and no GPU inference or model download has been run. The USD 3 cap is not authorization for recurring spend.
 
 ## Next steps
 
