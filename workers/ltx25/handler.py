@@ -27,6 +27,21 @@ RESOLUTIONS = {
     "1:1": (512, 512),
 }
 
+def _optimization_args() -> list[str]:
+    """Build only optimization flags supported by the pinned BF16 LTX-2.5 pipeline."""
+    quantization = os.getenv("LTX25_QUANTIZATION", "fp8-cast").strip().lower()
+    offload = os.getenv("LTX25_OFFLOAD", "cpu").strip().lower()
+    if quantization not in {"fp8-cast", "none"}:
+        raise ValueError("LTX25_QUANTIZATION must be fp8-cast or none for the BF16 pilot.")
+    if offload not in {"cpu", "disk", "none"}:
+        raise ValueError("LTX25_OFFLOAD must be cpu, disk, or none.")
+
+    args: list[str] = []
+    if quantization != "none":
+        args.extend(["--quantization", quantization])
+    args.extend(["--offload", offload])
+    return args
+
 
 def validate_job(job: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(job, dict):
@@ -201,16 +216,19 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
                 "--frame-rate", str(FPS),
                 "--num-frames", str(frames),
                 "--output-path", str(output_path),
-                "--offload", os.getenv("LTX25_OFFLOAD", "cpu"),
+                *_optimization_args(),
             ]
             if "duration_head" in model_paths:
                 command.extend(["--duration-head-path", model_paths["duration_head"]])
+            inference_env = os.environ.copy()
+            inference_env.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
             result = subprocess.run(
                 command,
                 check=False,
                 capture_output=True,
                 text=True,
                 timeout=timeout_seconds,
+                env=inference_env,
             )
             if result.returncode != 0:
                 detail = (result.stderr or result.stdout or "LTX pipeline failed")[-3000:]
