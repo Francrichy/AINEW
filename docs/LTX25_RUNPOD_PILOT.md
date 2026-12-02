@@ -29,13 +29,13 @@ Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / 
 - The worker performs an authenticated R2 bucket-access preflight before inference and fails closed if the bucket cannot be reached.
 - Default `LTX25_PILOT_ENABLED=false`; worker fails closed until deliberately enabled.
 - `preflight.py` checks software wiring without loading weights or running inference.
-- Model-pack checker verifies the six official distilled components without loading them into GPU memory.
+- Model-pack checker verifies five required official distilled components and detects the optional duration head without loading weights into GPU memory.
 
 ## Official source and CLI compatibility check
 - Official source: `Lightricks/LTX-2`, pinned at commit `c3a7efb18256cba2d76cc32f5b47811d7c9ad642`.
 - Native inference module: `ltx_pipelines.distilled`.
 - The pinned source's CLI parser was inspected directly and contains the split component path flags and generation flags currently passed by `handler.py`, including `--offload`.
-- The official quick-start model files and worker's six model component paths match. The current official quick-start describes the full model pack as approximately 66 GiB; check cache allowance before downloading.
+- The official quick-start model files and worker's five required model component paths match; the duration head is optional when explicit frame counts are supplied. The current official quick-start describes the full model pack as approximately 66 GiB; check cache allowance before downloading.
 - The worker uses `--offload cpu` by default to reduce GPU-memory pressure; this may increase generation time and therefore billed worker time.
 - Python 3.12+, official repository CUDA/PyTorch dependency configuration, and split distilled model pack.
 - Dockerfile uses NVIDIA CUDA 13.2 cuDNN runtime and installs the pinned LTX pipeline package plus RunPod and boto3 SDKs. Model weights are not included in the image.
