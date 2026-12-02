@@ -36,7 +36,7 @@ The pilot now defaults to:
 
 Only fp8-cast and none are accepted for LTX25_QUANTIZATION in this BF16 pilot. fp8-scaled-mm is intentionally not enabled because it expects an FP8 checkpoint; NVFP4 is not enabled because it requires Blackwell-compatible hardware and additional kernel dependencies not installed in this image. Do not select a GPU based on VRAM size alone: the exact GPU model, FP8 support, host RAM, and the whole pipeline's peak memory must be measured.
 
-The first candidate to evaluate is a 48 GB FP8-capable GPU with CPU offload. A 24 GB or 32 GB option remains unverified and must not be assumed to work. No benchmark, inference, model download, or GPU charge has been performed by this code change.
+The user's selected first pilot tier is RunPod's 96 GB GPU group, with RTX PRO 6000 Workstation Edition selected in the console at the displayed rate of USD 3.69/GPU-hour. RunPod may pool multiple 96 GB GPU models under this group, so the physical GPU must be verified from worker logs at runtime. This is a selection, not a measured benchmark. No inference, model download, or GPU charge has been performed by this code change.
 
 ## Model pack and storage caution
 
@@ -56,7 +56,7 @@ Using the file sizes visible in the Hugging Face listing, the five required file
 
 Do not download the repository to the user's computer.
 
-**Important RunPod cache limitation:** RunPod's current Model Store documentation says that when a Hugging Face repository contains multiple quantization/model variants, the cache may download all variants rather than only the files used by this pipeline. LTX-2.5's repository is shown as approximately 201 GB and contains multiple folders/variants. Therefore, do not attach this repository as a RunPod cached model until the exact cache behavior and resulting storage footprint are confirmed. A safer alternative to evaluate is downloading only the six required files to a controlled storage location, but this must be costed and tested before creating any paid storage or GPU resource.
+**Important RunPod cache limitation:** RunPod's current Model Store documentation says that when a Hugging Face repository contains multiple quantization/model variants, the cache may download all variants rather than only the files used by this pipeline. LTX-2.5's repository is shown as approximately 201 GB and contains multiple folders/variants. Therefore, do not attach this repository as a RunPod cached model until the exact cache behavior and resulting storage footprint are confirmed. A safer alternative is downloading only the five required files to a controlled storage location. The user has prepared a selective downloader for this purpose; it remains a dry run until storage cost, mount compatibility, gated access, and budget are approved.
 
 RunPod references:
 - https://www.runpod.io/blog/building-runpods-model-store
@@ -81,10 +81,10 @@ Do not create the token until the RunPod setup step is ready; the user should re
 
 ## Build status
 
-The latest recorded GitHub Actions run for this pilot was run #29 on commit `e6f36c3a7522858e280ab01e2e9f780bbb02fab5`, and it completed successfully:
-https://github.com/Francrichy/AINEW/actions/runs/46649863521
-
-The workflow performs CPU-only unit tests and builds the container without model weights or GPU inference. This does not prove GPU inference, model loading, output quality, R2 delivery, or actual runtime costs.
+Latest verified GitHub Actions on 2026-12-02, commit `e45a712f8d02cd8be260a8d3079689c4742452b0`:
+- CPU-only test workflow run #57: success, including unit tests and a container build without model weights/GPU.
+- Private GHCR image publish workflow run #14: success, including Docker build and push.
+These checks prove code tests and image construction only. They do not prove GPU inference, model loading, output quality, R2 delivery, or actual runtime costs.
 
 For a local build from the repository root:
 
@@ -113,9 +113,10 @@ Cloudflare R2 bucket `mlimani-ai-videos`, endpoint, region, URL TTL, and the two
 
 ## RunPod endpoint configuration — after storage preflight
 
-- Select cached model `Lightricks/LTX-2.5` only after verifying the required file set and cache size.
-- Add an authorized Hugging Face read token as a RunPod secret if required by the model repository.
-- Verify the worker can see the required cached snapshot before submitting inference.
+- Keep RunPod Cached Model unselected for this pilot; it may fetch unwanted variants from the 201 GB repository.
+- Use a dedicated persistent volume only after confirming it can attach to the selected Serverless GPU data center and reviewing its monthly charge.
+- Mount it at `/runpod-volume`; the selective downloader writes the five required files under `/runpod-volume/ltx25-models`.
+- Add an authorized Hugging Face read token as a RunPod secret only when gated model access is verified and the download is approved.
 - Use Serverless Flex workers, minimum workers 0, maximum workers 1, one GPU per worker.
 - Use idle timeout 5 seconds where supported, conservative execution timeout, and disable automatic retries for the pilot.
 - No expensive GPU fallback, no customer traffic, and no wallet charging during testing.
@@ -164,10 +165,6 @@ python workers/ltx25/selective_download.py \
 ```
 
 Do not run this download yet. The exact immutable model revision must first be recorded from the official Hugging Face repository. The estimated sizes are planning values, not cryptographic checksums. The script does not upload model weights to R2; it downloads them to the selected RunPod volume. R2 remains for generated video outputs.
-
-## Updated CI status
-
-The latest recorded run #36 passed all 28 CPU unit tests but its container build failed during `apt-get update`: the base Ubuntu image's APT sources used HTTP and the GitHub runner could not connect to the Ubuntu mirrors. The Dockerfile now rewrites APT mirror URLs to HTTPS before installing packages. This fix must be verified by a new CI run; no successful Docker build is claimed yet.
 
 
 ## Pinned LTX-2.5 model revision
