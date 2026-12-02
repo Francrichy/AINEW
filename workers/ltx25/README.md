@@ -8,6 +8,7 @@ This directory contains an isolated LTX-2.5 text-to-video pilot worker. It does 
 - Input validation: prompt, 6/8/10-second duration, aspect ratio, seed, and standard quality profile.
 - Model-pack validation: checks the five required official distilled split components without loading them into GPU memory; the duration head is optional because this worker supplies an explicit frame count.
 - Inference adapter: invokes the official `ltx_pipelines.distilled` Python CLI.
+- Memory optimization: defaults to official `--quantization fp8-cast` for the BF16 transformer, plus `--offload cpu` to stream weights from host RAM; the CUDA allocator uses expandable segments.
 - Output validation: checks the MP4 with ffprobe.
 - Output delivery: uploads the result to Cloudflare R2 and returns a short-lived signed URL.
 - Fail-closed switch: `LTX25_PILOT_ENABLED=false` by default.
@@ -19,12 +20,23 @@ The worker does not download model weights automatically and does not silently f
 
 Pinned source repository: `Lightricks/LTX-2` at commit `c3a7efb18256cba2d76cc32f5b47811d7c9ad642`.
 
-The official PyTorch API uses the `ltx-pipelines` package and the `ltx_pipelines.distilled` module for the distilled text-to-video workflow. The pinned source was checked directly: it contains the split-model CLI arguments used by this worker, including transformer/text-encoder/video-VAE/audio-VAE/duration-head/spatial-upsampler paths, `--prompt`, `--seed`, `--height`, `--width`, `--frame-rate`, `--num-frames`, `--output-path`, and `--offload`.
+The official PyTorch API uses the `ltx-pipelines` package and the `ltx_pipelines.distilled` module for the distilled text-to-video workflow. The pinned source was checked directly: it contains the split-model CLI arguments used by this worker, including transformer/text-encoder/video-VAE/audio-VAE/duration-head/spatial-upsampler paths, `--prompt`, `--seed`, `--height`, `--width`, `--frame-rate`, `--num-frames`, `--output-path`, `--offload`, and `--quantization`. The pinned CLI exposes `fp8-cast`; the official factory converts the BF16 transformer checkpoint to FP8 on load. This does not require a separate FP8 checkpoint or a new model download.
 
 Official references:
 - https://docs.ltx.io/open-source-model/integration-tools/pytorch-api/
 - https://docs.ltx.io/open-source-model/getting-started/quick-start
 - https://github.com/Lightricks/LTX-2/tree/c3a7efb18256cba2d76cc32f5b47811d7c9ad642
+
+## Memory optimization plan
+
+The pilot now defaults to:
+- LTX25_QUANTIZATION=fp8-cast: official online BF16-to-FP8 casting for the transformer. It targets transformer weight memory; it does not halve every component or guarantee a specific VRAM requirement.
+- LTX25_OFFLOAD=cpu: the official pipeline streams transformer weights from host RAM to the GPU in layers. This can reduce peak VRAM but increases host-RAM requirements and may slow generation.
+- PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True: enables PyTorch's expandable CUDA allocator segments to help reduce allocator fragmentation.
+
+Only fp8-cast and none are accepted for LTX25_QUANTIZATION in this BF16 pilot. fp8-scaled-mm is intentionally not enabled because it expects an FP8 checkpoint; NVFP4 is not enabled because it requires Blackwell-compatible hardware and additional kernel dependencies not installed in this image. Do not select a GPU based on VRAM size alone: the exact GPU model, FP8 support, host RAM, and the whole pipeline's peak memory must be measured.
+
+The first candidate to evaluate is a 48 GB FP8-capable GPU with CPU offload. A 24 GB or 32 GB option remains unverified and must not be assumed to work. No benchmark, inference, model download, or GPU charge has been performed by this code change.
 
 ## Model pack and storage caution
 
@@ -89,6 +101,7 @@ The pilot accepts 6/8/10 seconds at 24 fps. The resulting frame counts are 145/1
 - `LTX25_PILOT_ENABLED=false` until the endpoint and billing configuration are reviewed.
 - `LTX25_MODEL_DIR=/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots` (default)
 - `LTX25_OFFLOAD=cpu` (default; reduces GPU memory pressure but may increase generation time)
+- `LTX25_QUANTIZATION=fp8-cast` (default; BF16 transformer is cast to FP8 at load time)
 - `LTX25_EXECUTION_TIMEOUT_SECONDS=2700`
 - `R2_ENDPOINT`
 - `R2_BUCKET`
