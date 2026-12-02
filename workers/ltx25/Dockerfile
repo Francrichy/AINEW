@@ -5,11 +5,16 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/LTX-2/.venv \
-    LTX25_MODEL_DIR=/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots \
+    LTX25_MODEL_DIR=/runpod-volume/ltx25-models \
     LTX25_PILOT_ENABLED=false
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3.12 python3.12-venv python3-pip git curl ca-certificates ffmpeg \
+# Use HTTPS for Ubuntu mirrors: the CI runner cannot reach the base image's
+# default HTTP mirror URLs. Ubuntu 24.04 supplies Python 3.12.
+RUN find /etc/apt -type f \( -name '*.sources' -o -name 'sources.list' \) \
+      -exec sed -i 's|http://|https://|g' {} + \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+      python3.12 python3.12-venv python3-pip git curl ca-certificates ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -21,12 +26,13 @@ RUN git clone https://github.com/Lightricks/LTX-2.git \
     && cd LTX-2 \
     && git checkout "${LTX_REPO_REF}" \
     && uv sync --package ltx-pipelines --no-dev \
-    && uv pip install runpod boto3
+    && uv pip install runpod boto3 huggingface_hub
 
 WORKDIR /app
 COPY handler.py /app/handler.py
 COPY model_loader.py /app/model_loader.py
 COPY runpod_entrypoint.py /app/runpod_entrypoint.py
 COPY preflight.py /app/preflight.py
+COPY selective_download.py /app/selective_download.py
 
 CMD ["python", "-u", "runpod_entrypoint.py"]
