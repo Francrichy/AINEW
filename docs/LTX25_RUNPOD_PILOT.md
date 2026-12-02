@@ -1,10 +1,11 @@
 # LTX-2.5 RunPod Serverless pilot — isolated implementation
 
-Status: CODE PREPARED / DOCKER BUILD VERIFIED / NOT DEPLOYED / NO GPU STARTED
+Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / NOT DEPLOYED / NO GPU STARTED
 
 ## Current authorization and spend guardrails
-- The user authorized proceeding with a controlled RunPod Serverless pilot and discussed an initial USD 10 credit top-up.
-- This is not authorization for unlimited spending, automatic recharge, recurring payments, or unbounded retries. Do not enable auto-recharge or add further credits without new approval.
+- The user has not authorized a current credit top-up or paid resource creation in this stage.
+- No RunPod credits have been purchased; no endpoint has been created; no GPU worker has been started.
+- No auto-recharge, recurring payment, storage purchase, model download, or inference is authorized without a fresh explicit approval.
 - No RunPod credits have been purchased, no endpoint has been created, and no GPU worker has been started.
 - Wait until R2 storage and endpoint configuration are ready before asking the user to top up or creating a paid endpoint.
 
@@ -41,13 +42,14 @@ Status: CODE PREPARED / DOCKER BUILD VERIFIED / NOT DEPLOYED / NO GPU STARTED
 - LTX model weights are under the LTX-2.x Community License, separate from the Apache 2.0 code license. Accept Hugging Face model terms before downloading.
 - Official docs: https://docs.ltx.io/open-source-model/integration-tools/pytorch-api/ and https://docs.ltx.io/open-source-model/getting-started/quick-start.
 
-## Output storage — still to configure
-- Worker uses Cloudflare R2 S3-compatible API with `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`.
-- R2 bucket and credentials have not yet been confirmed as configured for this pilot.
-- Store credentials only as RunPod secrets/environment variables; never commit them to Git or paste them into chat.
-- Use RunPod Cached Models for the single Hugging Face repository `Lightricks/LTX-2.5`; worker resolves the cached snapshot under `/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots/`.
-- Add an authorized Hugging Face token as a RunPod secret if the repository requires it.
-- Avoid a separate Network Volume for the first pilot; it has separate storage billing and is not needed if the cache works.
+## Output storage — R2 prepared; connectivity not yet tested
+- User created the private Cloudflare R2 bucket `mlimani-ai-videos` and entered its endpoint, region, URL TTL, and scoped access credentials in the RunPod template.
+- Worker uses the R2 S3-compatible API with `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`.
+- Store credentials only as RunPod secrets; never commit them to Git or paste them into chat.
+- R2 bucket reachability has not yet been tested by a live worker.
+- Keep RunPod Cached Models unselected because the model repository is about 201 GB and cache behavior may fetch multiple variants.
+- The prepared selective downloader targets `/runpod-volume/ltx25-models` and downloads five required files only. It has not been executed.
+- A separate Network Volume has not been confirmed as created. Before creation, confirm same-data-center attachment compatibility and the displayed monthly cost.
 
 ## Existing system protection
 - Keep existing Agnes/fal.ai Film Worker and production routes untouched.
@@ -58,9 +60,10 @@ Status: CODE PREPARED / DOCKER BUILD VERIFIED / NOT DEPLOYED / NO GPU STARTED
 
 ## Tests and build status
 - CPU-only GitHub Actions workflow: `.github/workflows/ltx25-cpu-tests.yml`.
-- All 13 CPU-only unit tests passed in run #11.
-- Docker container build without model weights or GPU inference succeeded in run #11.
-- Run #11: https://github.com/Francrichy/AINEW/actions/runs/46577708175
+- Latest CPU-only test workflow run #57 succeeded on commit `e45a712f8d02cd8be260a8d3079689c4742452b0`.
+- Latest Docker build and private GHCR publish workflow run #14 succeeded on the same commit.
+- CPU workflow: https://github.com/Francrichy/AINEW/actions/runs/46853841586
+- Image build/publish: https://github.com/Francrichy/AINEW/actions/runs/46853841529
 - This validates unit tests and container construction only. It does not validate model loading, GPU memory, video generation, audio quality, R2 upload, or real billing.
 - No model weights have been downloaded by this pilot; no RunPod endpoint exists; no GPU inference has been run; no credits have been purchased.
 
@@ -88,6 +91,15 @@ Planning-only worker-time arithmetic, excluding any separate storage/network cha
 - L40S at USD 1.89/hour: 5 min ≈ USD 0.16; 10 min ≈ USD 0.32; 15 min ≈ USD 0.47; 30 min ≈ USD 0.95.
 These are examples of billed worker duration, NOT predictions of the time needed to generate a clip. Model download/cache, worker boot, loading, CPU offload, inference and shutdown can change actual billed time.
 
-Pilot recommendation: if RunPod Serverless offers the 48GB A40/A6000 tier for the expected rate and the worker receives at least 32GB system RAM, evaluate it as the lowest-cost first GPU test. It is not yet proven to load or generate this model successfully. If memory or performance is inadequate, stop and reassess; do not automatically upgrade. L40S is the next comparison option. A100 80GB is the more conservative reference because it matches the official recommended GPU class, but costs more.
+Current selection recorded from the user's RunPod console: 96 GB GPU group, with RTX PRO 6000 Workstation Edition selected at USD 3.69/GPU-hour; maximum workers 1, active workers 0, one GPU per worker, initialization timeout 600 seconds, execution timeout 420 seconds. RunPod may pool multiple physical GPUs in the 96 GB group, so confirm the actual device from worker logs after an approved test. This is not a measured benchmark.
 
-No GPU has been selected or launched. Before creating the endpoint, confirm actual VRAM, system RAM, price, region availability, cached-model support, and all billing settings in the live RunPod console.
+The user has not created a Serverless endpoint or started a GPU. Before any endpoint creation, confirm actual GPU/data-center availability, volume mount compatibility, storage/GPU prices, and billing controls in the live console.
+
+
+## Model caching, queue and worker lifecycle
+- The persistent volume caches the five model files on disk across worker scale-down/restarts; it avoids downloading the weights for every job once the download has been completed.
+- This worker currently starts the official LTX CLI as a child process for each request. Therefore, model weights are loaded into host/GPU memory again for each job; this implementation does **not** yet provide a persistent in-GPU model cache between jobs.
+- The safe pilot queue configuration is one active worker, one GPU per worker, max workers 1, min workers 0, and retries disabled. This prevents parallel jobs from multiplying GPU spend while the model is unbenchmarked.
+- RunPod Serverless Flex handles scale-to-zero after the idle timeout. Do not add an in-container shutdown script; the platform owns worker lifecycle. A very short idle timeout reduces idle billing but can increase cold starts for closely spaced jobs.
+- Next engineering milestone before claiming warm-cache performance: evaluate the pinned official Python pipeline API for an in-process singleton, with explicit GPU cleanup/reload behavior and concurrency lock. Do not implement a guessed API or enable it before CPU tests and a controlled GPU test.
+- Current timeout plan: RunPod initialization 600 seconds, execution 420 seconds, child inference timeout 360 seconds, leaving a 60-second budget for post-inference validation and R2 upload. Revisit only after real measurements.
