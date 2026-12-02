@@ -188,7 +188,7 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
         # Check storage before starting GPU inference, to avoid paying for a render
         # that cannot be delivered to Mlimani Studio.
         _check_r2_access()
-        model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/huggingface-cache/hub/models--Lightricks--LTX-2.5/snapshots"))
+        model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/ltx25-models"))
         model_status = inspect_model_pack(model_dir)
         if not model_status["ready"]:
             return {"status": "blocked", "code": "MODEL_PACK_INCOMPLETE",
