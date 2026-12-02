@@ -178,7 +178,7 @@ def handler(event: dict[str, Any]) -> dict[str, Any]:
             return {"status": "blocked", "code": "PILOT_DISABLED",
                     "message": "LTX-2.5 inference is disabled until the pilot endpoint is approved."}
 
-        timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "2700"))
+        timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "360"))
         if not 60 <= timeout_seconds <= 7200:
             raise ValueError("LTX25_EXECUTION_TIMEOUT_SECONDS must be between 60 and 7200.")
         url_ttl_seconds = int(os.getenv("R2_URL_TTL_SECONDS", "3600"))
