@@ -124,7 +124,7 @@ Flex workers scale to zero when idle. Billing still includes worker startup/mode
 
 ## Spend guardrails
 
-The user has explicitly approved a maximum USD 3 controlled pilot spend. Do not exceed USD 3, enable auto-recharge, add credits, or run GPU inference until the exact endpoint GPU price and worker configuration have been reviewed. No endpoint has been created and no GPU inference or model download has been run. The USD 3 cap is not authorization for recurring spend.
+The previously discussed USD 3 pilot cap has been withdrawn by the user; there is no fixed pilot budget cap currently agreed. This is **not** authorization to add credits, enable auto-recharge, create paid storage, launch workers, download model weights, or run GPU inference. Review the exact storage and GPU charges with the user and obtain explicit approval before any paid resource is created or started. No endpoint has been created and no GPU inference or model download has been run.
 
 ## Next steps
 
