@@ -9,6 +9,7 @@ This directory contains an isolated LTX-2.5 text-to-video pilot worker. It does 
 - Model-pack validation: checks the five required official distilled split components without loading them into GPU memory; the duration head is optional because this worker supplies an explicit frame count.
 - Inference adapter: invokes the official `ltx_pipelines.distilled` Python CLI.
 - Memory optimization: defaults to official `--quantization fp8-cast` for the BF16 transformer, plus `--offload cpu` to stream weights from host RAM; the CUDA allocator uses expandable segments.
+- Model lifecycle: the current worker intentionally invokes the official LTX CLI in a subprocess per job. A persistent `DistilledPipeline` object alone is not a warm-model solution: the pinned upstream blocks build and release the text encoder, transformer, upsampler, and decoders around their individual operations. Any future warm-cache optimization must change and test those lifecycle boundaries deliberately; do not claim that keeping the pipeline object alive keeps all weights resident on the GPU.
 - Output validation: checks the MP4 with ffprobe.
 - Output delivery: uploads the result to Cloudflare R2 and returns a short-lived signed URL.
 - Fail-closed switch: `LTX25_PILOT_ENABLED=false` by default.
