@@ -183,8 +183,8 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
                     "message": "LTX-2.5 inference is disabled until the pilot endpoint is approved."}
 
         timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "360"))
-        if not 60 <= timeout_seconds <= 7200:
-            raise ValueError("LTX25_EXECUTION_TIMEOUT_SECONDS must be between 60 and 7200.")
+        if not 60 <= timeout_seconds <= 360:
+            raise ValueError("LTX25_EXECUTION_TIMEOUT_SECONDS must be between 60 and 360 for the 420-second RunPod endpoint.")
         url_ttl_seconds = int(os.getenv("R2_URL_TTL_SECONDS", "3600"))
         if not 60 <= url_ttl_seconds <= 86400:
             raise ValueError("R2_URL_TTL_SECONDS must be between 60 and 86400.")
