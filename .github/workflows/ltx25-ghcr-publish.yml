@@ -25,6 +25,14 @@ jobs:
       - name: Check out pilot branch
         uses: actions/checkout@v4
 
+      - name: Set up Python for CPU-only tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run CPU-only worker tests
+        run: python -m unittest discover -s workers/ltx25 -p "test_*.py" -v
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
