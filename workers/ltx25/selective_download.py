@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -87,8 +88,8 @@ def download_selected(revision: str, target: str | Path, token: str) -> list[str
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    if not args.revision.strip():
-        print("ERROR: an immutable Hugging Face commit SHA is required.", file=sys.stderr)
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", args.revision.strip()):
+        print("ERROR: revision must be a 40-character immutable Hugging Face commit SHA.", file=sys.stderr)
         return 2
 
     summary = plan(args.target, args.revision)
