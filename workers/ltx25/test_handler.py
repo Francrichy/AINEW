@@ -1,10 +1,30 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from handler import handler, validate_job
+from handler import _optimization_args, handler, validate_job
 
 
 class LTX25ContractTests(unittest.TestCase):
+    def test_default_optimization_uses_fp8_cast_and_cpu_offload(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(
+                _optimization_args(),
+                ["--quantization", "fp8-cast", "--offload", "cpu"],
+            )
+
+    def test_quantization_can_be_disabled_for_diagnostics(self):
+        with patch.dict("os.environ", {"LTX25_QUANTIZATION": "none"}, clear=True):
+            self.assertEqual(_optimization_args(), ["--offload", "cpu"])
+
+    def test_unsupported_quantization_is_rejected(self):
+        with patch.dict("os.environ", {"LTX25_QUANTIZATION": "nvfp4-cast"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "must be fp8-cast or none"):
+                _optimization_args()
+
+    def test_unsupported_offload_is_rejected(self):
+        with patch.dict("os.environ", {"LTX25_OFFLOAD": "gpu"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "must be cpu, disk, or none"):
+                _optimization_args()
     def test_rejects_non_object_runpod_event(self):
         result = handler("invalid")
         self.assertEqual(result["status"], "error")
