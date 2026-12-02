@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from selective_download import CONFIRM_PHRASE, ESTIMATED_BYTES, FILES, build_parser, plan
+from selective_download import CONFIRM_PHRASE, ESTIMATED_BYTES, FILES, build_parser, is_immutable_revision, plan
 
 
 class SelectiveDownloadTests(unittest.TestCase):
@@ -17,10 +17,9 @@ class SelectiveDownloadTests(unittest.TestCase):
         self.assertEqual(plan("/tmp/models", "abc")["repo_id"], "Lightricks/LTX-2.5")
 
     def test_revision_must_be_immutable_40_character_sha(self):
-        parser = build_parser()
-        args = parser.parse_args(["--revision", "main"])
-        self.assertEqual(args.revision, "main")
-        self.assertNotEqual(len(args.revision), 40)
+        self.assertTrue(is_immutable_revision("69ecadd4932572caf956135d41cbcdbd697aa442"))
+        self.assertFalse(is_immutable_revision("main"))
+        self.assertFalse(is_immutable_revision("abc123"))
 
     def test_confirmation_phrase_is_not_empty(self):
         self.assertEqual(CONFIRM_PHRASE, "LTX25-FIVE-FILES")
