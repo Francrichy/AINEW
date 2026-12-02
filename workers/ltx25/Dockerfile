@@ -6,7 +6,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/LTX-2/.venv \
     LTX25_MODEL_DIR=/runpod-volume/ltx25-models \
-    LTX25_PILOT_ENABLED=false
+    LTX25_PILOT_ENABLED=false \
+    LTX25_QUANTIZATION=fp8-cast \
+    LTX25_OFFLOAD=cpu \
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 # Use HTTPS for Ubuntu mirrors: the CI runner cannot reach the base image's
 # default HTTP mirror URLs. Ubuntu 24.04 supplies Python 3.12.
