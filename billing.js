@@ -16,8 +16,8 @@ const DEFAULT_PRICING = [
   ['advertisement_15_tzs', 'Tangazo la sekunde 15', 'advertisement', 'per_ad', 0, 0, 'TZS', 'Bei ya mteja kwa tangazo la sekunde 15; weka baada ya kuthibitisha gharama.'],
   ['studio_music_minute_tzs', 'Mlimani Studio Music kwa dakika', 'studio_music', 'per_minute', 0, 0, 'TZS', 'Bei ya mteja kwa dakika ya muziki; weka baada ya kuthibitisha gharama za provider na leseni.'],
   ['studio_voice_minute_tzs', 'Mlimani Studio Voice-over kwa dakika', 'studio_voice', 'per_minute', 0, 0, 'TZS', 'Bei ya mteja kwa dakika ya sauti; weka baada ya kuthibitisha gharama za provider.'],
-  ['studio_ltx25_720p_second_tzs', 'LTX-2.5 Video 720p kwa sekunde', 'studio_video', 'per_second', 0, 0, 'TZS', 'Bei ya 720p imezimwa mpaka Admin athibitishe gharama halisi ya RunPod.'],
-  ['studio_ltx25_1080p_second_tzs', 'LTX-2.5 Video 1080p kwa sekunde', 'studio_video', 'per_second', 0, 0, 'TZS', 'Bei ya 1080p imezimwa mpaka Admin athibitishe gharama halisi ya RunPod.'],
+  ['studio_ltx25_720p_second_tzs', 'LTX-2.5 Video 720p kwa sekunde', 'studio_video', 'per_second', 0, 345, 'TZS', 'Bei iliyoidhinishwa na Admin: TZS 345 kwa sekunde. Uzalishaji unabaki umezimwa mpaka LTX endpoint na R2 vithibitishwe.'],
+  ['studio_ltx25_1080p_second_tzs', 'LTX-2.5 Video 1080p kwa sekunde', 'studio_video', 'per_second', 0, 495, 'TZS', 'Bei iliyoidhinishwa na Admin: TZS 495 kwa sekunde. Uzalishaji unabaki umezimwa mpaka LTX endpoint na R2 vithibitishwe.'],
   ['studio_film_minute_tzs', 'Legacy · Studio Film kwa dakika (haitumiki)', 'studio_film', 'legacy_per_minute', 0, 0, 'TZS', 'Mpangilio wa zamani; Long Video Creator sasa hutumia bei kwa sekunde.'],
   ['studio_film_second_tzs', 'Long Video Creator kwa sekunde', 'studio_film', 'per_second', 0, 0, 'TZS', 'Bei ya kila sekunde ya video iliyozalishwa; weka baada ya kuthibitisha gharama za provider na rendering. Huduma hubaki imezimwa bei ikiwa 0.'],
   ['studio_animation_tzs', 'Mlimani Animation Studio kwa kazi', 'studio_animation', 'per_animation', 0, 0, 'TZS', 'Bei ya mteja kwa animation moja; weka baada ya kuchagua model na kuthibitisha gharama za Replicate.'],
@@ -82,6 +82,10 @@ export function initializeBilling(db) {
       updated_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS user_subscriptions_user ON user_subscriptions(user_id, ends_at DESC);
+    CREATE TABLE IF NOT EXISTS billing_migrations (
+      migration_key TEXT PRIMARY KEY,
+      applied_at INTEGER NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS admin_pricing (
       config_key TEXT PRIMARY KEY,
       label TEXT NOT NULL,
@@ -105,6 +109,15 @@ export function initializeBilling(db) {
     (config_key,label,service,unit,provider_cost,customer_price,currency,notes,updated_at)
     VALUES (?,?,?,?,?,?,?,?,?)`);
   for (const p of DEFAULT_PRICING) priceInsert.run(...p, now);
+  const ltxPricingMigration = db.prepare("SELECT 1 FROM billing_migrations WHERE migration_key='ltx25_customer_rates_2026_12_03'").get();
+  if (!ltxPricingMigration) {
+    const applyLtxPricing = db.transaction(() => {
+      db.prepare("UPDATE admin_pricing SET customer_price=345,notes='Bei iliyoidhinishwa na Admin: TZS 345 kwa sekunde. Uzalishaji unabaki umezimwa mpaka LTX endpoint na R2 vithibitishwe.',updated_at=? WHERE config_key='studio_ltx25_720p_second_tzs'").run(now);
+      db.prepare("UPDATE admin_pricing SET customer_price=495,notes='Bei iliyoidhinishwa na Admin: TZS 495 kwa sekunde. Uzalishaji unabaki umezimwa mpaka LTX endpoint na R2 vithibitishwe.',updated_at=? WHERE config_key='studio_ltx25_1080p_second_tzs'").run(now);
+      db.prepare("INSERT INTO billing_migrations(migration_key,applied_at) VALUES('ltx25_customer_rates_2026_12_03',?)").run(now);
+    });
+    applyLtxPricing();
+  }
   db.prepare("DELETE FROM admin_pricing WHERE config_key IN ('video_5s_tzs','video_realistic_5s_tzs','video_stylized_5s_tzs','video_cartoon_5s_tzs','studio_video_second_tzs','studio_motion_second_tzs','studio_avatar_video_second_tzs','fal_image_tzs','fal_video_second_tzs','fal_music_minute_tzs','fal_voice_1000_chars_tzs','fal_speech_minute_tzs','fal_animation_tzs','fal_motion_second_tzs','fal_avatar_video_second_tzs','fal_talking_photo_second_tzs')").run();
 
   db.prepare(`INSERT OR IGNORE INTO admin_pricing
