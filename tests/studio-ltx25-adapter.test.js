@@ -18,7 +18,7 @@ test('LTX request validation accepts the pilot duration and aspect-ratio contrac
   });
 });
 
-test('LTX request validation rejects empty prompts, unsupported durations and invalid seeds', () => {
+test('LTX request validation generates a fresh valid seed when none is supplied', () => {\n  const seeds = Array.from({ length: 12 }, () => validateLtx25Request({ prompt: 'A calm ocean at sunrise' }).seed);\n  assert.ok(seeds.every(seed => Number.isInteger(seed) && seed >= 0 && seed <= 2147483647));\n  assert.ok(new Set(seeds).size > 1, 'default seed should vary between requests');\n});\n\ntest('LTX request validation rejects empty prompts, unsupported durations and invalid seeds', () => {
   assert.throws(() => validateLtx25Request({ prompt: ' ' }), /maelezo ya video/);
   assert.throws(() => validateLtx25Request({ prompt: 'test', durationSeconds: 15 }), /sekunde 6, 8 au 10/);
   assert.throws(() => validateLtx25Request({ prompt: 'test', seed: -1 }), /Seed si sahihi/);
