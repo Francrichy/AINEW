@@ -35,18 +35,13 @@ small,.muted{color:var(--muted)}.status{display:inline-block;border-radius:999px
 <div class="row"><button id="checkLiveAvatar" type="button">Kagua LiveAvatar sasa</button></div>
 <div id="liveAvatarCheck" class="service muted" role="status">Bado haijakaguliwa.</div>
 </section>
+
 <section class="panel">
-<h2>fal.ai · Central Media API</h2>
-<p class="muted">Adapter ya Queue API imejengwa. Kila huduma inahitaji model ID, input template ya model hiyo na bei iliyoidhinishwa kabla ya kuwa tayari. Hakuna generation inayowashwa kwa kuweka API key pekee.</p>
-<div class="row"><button id="checkFal" type="button">Angalia usanidi wa fal.ai</button></div>
-<div id="falStatus" class="service muted" role="status">Bado haijakaguliwa.</div>
-<p class="hint">FAL_API_KEY inabaki salama kwenye Render Environment. Model na templates zinabadilishwa hapa chini. Bei za fal.ai zinaweza kuvutwa moja kwa moja kutoka API ya supplier na kubadilishwa kuwa TZS ×4. Kagua kiwango cha USD/TZS kwenye <a href="/billing-admin.html">Billing Admin</a>. Unit zisizolingana hazitabadilishwa kiotomatiki.</p>
+<h2>LTX-2.5 · Primary Video Engine</h2>
+<p class="muted">Mlimani Video Creator inatumia LTX-2.5 kupitia RunPod Serverless. Hifadhi RUNPOD_API_KEY, RUNPOD_LTX25_ENDPOINT_ID na R2 credentials kwenye Render Environment. Usiiwashe kwa wateja mpaka GPU/R2 test na bei za 720p/1080p ziidhinishwe.</p>
+<p class="hint">Customer generation imezimwa kwa default. Tumia <code>LTX25_CUSTOMER_ENABLED=false</code> mpaka majaribio ya GPU, sauti, R2 na gharama yakamilike. Worker pia inahitaji <code>LTX25_PILOT_ENABLED=true</code> kwenye RunPod endpoint wakati wa test iliyoidhinishwa.</p>
 </section>
-<section class="panel">
-<h2>fal.ai · Model na Input Template</h2>
-<p class="muted">Chagua model au andika Model ID maalumu. Rekebisha JSON template kulingana na API schema ya model. Mipangilio inahifadhiwa kwenye database ya Mlimani; huhitaji kurudi Render Environment kila unapobadilisha model.</p>
-<div id="falConfigList" class="grid"><p class="muted">Ingia kama Admin ili kupakia mipangilio.</p></div>
-</section>
+
 <section class="panel"><h2>Jinsi ya kuunganisha API mpya</h2>
 <div class="hint">Usiweke API key kwenye GitHub, kwenye ukurasa huu, au kwenye ujumbe wa kawaida. Weka key kwenye Render → Environment kama secret, kisha redeploy baada ya code kuwa tayari.</div>
 <ol><li>Fungua akaunti ya provider husika na pata API key.</li><li>Weka variable iliyoonyeshwa kwenye kadi ya provider kwenye Render Environment.</li><li>Hakikisha integration imeandikwa na kujaribiwa; kuweka key pekee hakutoshi.</li><li>Thibitisha gharama, bei ya mteja, matumizi na refund kabla ya kuwasha kwa wateja.</li></ol>
@@ -55,14 +50,14 @@ small,.muted{color:var(--muted)}.status{display:inline-block;border-radius:999px
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'');
-function tag(p){if(p.ready&&p.selected)return '<span class="status ready">Active · Selected</span>';if(p.ready)return '<span class="status ready">Ready · Not selected</span>';if(p.credentialConfigured&&p.integrationStatus!=='active')return '<span class="status planned">Key exists · Integration planned</span>';if(p.integrationStatus==='planned')return '<span class="status planned">Planned</span>';return '<span class="status key">Needs API key</span>'}
+function tag(p){if(p.ready&&p.selected)return '<span class="status ready">Active · Selected</span>';if(p.ready)return '<span class="status ready">Ready · Not selected</span>';if(p.credentialConfigured&&p.integrationStatus!=='active')return '<span class="status planned">Key exists · Integration planned</span>';if(p.integrationStatus==='planned')return '<span class="status planned">Planned</span>';if(p.credentialConfigured)return '<span class="status key">Key exists · Not enabled or incomplete</span>';return '<span class="status key">Needs API key</span>'}
 function render(data){
  $('services').innerHTML='';
  (data.services||[]).forEach(s=>{const d=document.createElement('div');d.className='service';const n=document.createElement('strong');n.textContent=s.name+' — '+(s.available?'Available':'Not ready');const p=document.createElement('div');p.className='muted';p.textContent=s.description+' · Providers: '+(s.providers||[]).map(x=>x.name).join(', ');d.append(n,p);$('services').append(d)});
  $('providers').innerHTML='';
  (data.providers||[]).forEach(p=>{const d=document.createElement('article');d.className='provider';const h=document.createElement('h3');h.textContent=p.name;const st=document.createElement('div');st.innerHTML=tag(p);const desc=document.createElement('p');desc.textContent=p.description;const key=document.createElement('code');key.textContent=p.credentialName||'API key variable haijaainishwa';const caps=document.createElement('p');caps.textContent='Huduma: '+(p.services||[]).join(', ');d.append(h,st,desc,key,caps);$('providers').append(d)});
 }
-async function load(){ $('message').textContent='Inapakia...';try{const r=await fetch('/api/admin/ai/providers',{headers:{'x-admin-key':$('adminKey').value}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuingia.');render(d);$('message').textContent='Taarifa zimesasishwa · '+new Date(d.generatedAt).toLocaleString('sw-TZ');loadFalConfig()}catch(e){$('message').textContent=e.message}}
+async function load(){ $('message').textContent='Inapakia...';try{const r=await fetch('/api/admin/ai/providers',{headers:{'x-admin-key':$('adminKey').value}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuingia.');render(d);$('message').textContent='Taarifa zimesasishwa · '+new Date(d.generatedAt).toLocaleString('sw-TZ')}catch(e){$('message').textContent=e.message}}
 async function checkLiveAvatar(){
  const out=$('liveAvatarCheck');out.textContent='Inakagua API key, avatars na voices...';
  try{
@@ -87,56 +82,6 @@ async function checkLiveAvatar(){
 }
 $('checkLiveAvatar').addEventListener('click',checkLiveAvatar);
  
-const falDefaults={
- image:{model:'fal-ai/flux/schnell',template:{prompt:'{{prompt}}',image_size:'landscape_4_3',num_images:1,output_format:'jpeg',enable_safety_checker:true}},
- video:{model:'minimax/h3-max-turbo',template:{prompt:'{{prompt}}',image_url:'{{imageUrl}}',target_audio_url:'{{audioUrl}}',duration:'{{durationSeconds}}',resolution:'{{resolution}}',prompt_expansion_mode:'balanced',aspect_ratio:'{{aspectRatio}}'}},
- music:{model:'fal-ai/lyria2',template:{prompt:'{{prompt}}'}},
- voice:{model:'fal-ai/elevenlabs/tts/eleven-v3',template:{text:'{{prompt}}',voice:'{{voiceId}}',language_code:'{{language}}',stability:0.5,similarity_boost:0.75,speed:1,apply_text_normalization:'auto'}},
- speech:{model:'fal-ai/whisper',template:{audio_url:'{{audioUrl}}'}},
- animation:{model:'fal-ai/wan-i2v',template:{prompt:'{{prompt}}',image_url:'{{imageUrl}}'}},
- motion:{model:'minimax/h3-max/reference-to-video',template:{prompt:'{{prompt}}',reference_image_urls:['{{imageUrl}}'],target_audio_url:'{{audioUrl}}',duration:'{{durationSeconds}}',resolution:'{{resolution}}',prompt_expansion_mode:'balanced',aspect_ratio:'{{aspectRatio}}'}},
- avatar_video:{model:'minimax/h3-max/lip-sync/image-to-video',template:{image_url:'{{imageUrl}}',audio_url:'{{audioUrl}}',resolution:'{{resolution}}',enable_transcription:true,enable_safety_checker:true}}
-};
-async function loadFalConfig(){
- const root=$('falConfigList');root.textContent='Inapakia model na templates...';
- try{
-  const r=await fetch('/api/admin/fal/config',{headers:{'x-admin-key':$('adminKey').value}}),d=await r.json();if(!r.ok)throw Error(d.error||'Imeshindikana kupakia.');
-  root.innerHTML='';
-  (d.tasks||[]).forEach(t=>{
-   const card=document.createElement('article');card.className='provider';
-   const title=document.createElement('h3');title.textContent=t.label+' · '+t.id;
-   const modelLabel=document.createElement('label');modelLabel.textContent='Chagua model';
-   const select=document.createElement('select');select.style.cssText='width:100%;padding:11px;border:1px solid #cbd6cb;border-radius:9px;margin:6px 0';
-   const choices=[...new Set([...(t.presets||[]),t.model].filter(Boolean))];
-   choices.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;select.append(o)});
-   const custom=document.createElement('option');custom.value='__custom__';custom.textContent='Model nyingine (andika mwenyewe)';select.append(custom);
-   const model=document.createElement('input');model.placeholder='fal.ai Model ID';model.value=t.model||'';model.style.cssText='width:100%;margin:5px 0 10px';
-   select.value=choices.includes(t.model)?t.model:'__custom__';model.hidden=select.value!=='__custom__';
-   select.onchange=()=>{model.hidden=select.value!=='__custom__';if(!model.hidden)model.value=select.value};
-   model.oninput=()=>{if(select.value!=='__custom__')select.value='__custom__'};
-   const templateLabel=document.createElement('label');templateLabel.textContent='Input template (JSON) — tumia {{prompt}}, {{imageUrl}}, {{audioUrl}}, {{durationSeconds}}, {{aspectRatio}}, {{voiceId}}, {{language}}';
-   const area=document.createElement('textarea');area.rows=9;area.style.cssText='width:100%;font:12px/1.45 ui-monospace,monospace;padding:10px;border:1px solid #cbd6cb;border-radius:9px';area.value=t.template||JSON.stringify(falDefaults[t.id]?.template||{},null,2);
-   const save=document.createElement('button');save.textContent='Hifadhi model na template';save.onclick=async()=>{save.disabled=true;try{const x=await fetch('/api/admin/fal/config',{method:'POST',headers:{'Content-Type':'application/json','x-admin-key':$('adminKey').value},body:JSON.stringify({task:t.id,model:model.value.trim(),template:area.value})}),j=await x.json();if(!x.ok)throw Error(j.error||'Imeshindikana kuhifadhi');$('falStatus').textContent=t.label+': model na template zimehifadhiwa. Kagua bei kwenye Admin → Pricing.';save.textContent='Imehifadhiwa ✓'}catch(e){$('falStatus').textContent=e.message}finally{save.disabled=false}};
-   const priceBtn=document.createElement('button');priceBtn.textContent=t.id==='video'?'Sasisha gharama ya supplier':'Pata bei ya supplier · weka x4';priceBtn.style.cssText='margin:8px 0 0 8px;background:#164b32;color:white';
-   priceBtn.onclick=async()=>{priceBtn.disabled=true;priceBtn.textContent='Inapata bei...';try{const pr=await fetch('/api/admin/fal/pricing/'+encodeURIComponent(t.id),{headers:{'x-admin-key':$('adminKey').value}}),pd=await pr.json();if(!pr.ok)throw Error(pd.error||'Bei haikupatikana');$('falStatus').textContent=t.label+': gharama supplier TZS '+Number(pd.providerCostTzs).toLocaleString('en-US')+' / '+pd.billingUnit+'; bei ya mteja TZS '+Number(pd.customerPriceTzs).toLocaleString('en-US')+' (x4). Fungua Billing Admin upakie upya jedwali.';priceBtn.textContent='Bei imesasishwa ✓'}catch(e){$('falStatus').textContent=e.message;priceBtn.textContent='Jaribu tena'}finally{priceBtn.disabled=false}};
-   if(t.id==='video'){const note=document.createElement('p');note.className='muted';note.textContent='Bei za mteja zimewekwa kwa tokens: Standard 350/sec na High Quality 2,000/sec. Premium itafunguliwa baadaye. Standard hutumia H3 Max Turbo; High Quality hutumia H3 Max. Zote lazima ziwe na native audio.';card.append(note)}
-   card.append(title,modelLabel,select,model,templateLabel,area,document.createElement('br'),save,priceBtn);root.append(card);
-  });
- }catch(e){root.textContent=e.message}
-}
-
-async function checkFal(){
- const out=$('falStatus');out.textContent='Inakagua usanidi...';
- try{
-  const r=await fetch('/api/admin/fal/status',{headers:{'x-admin-key':$('adminKey').value}});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kukagua fal.ai.');
-  const rows=['API key: '+(d.keyConfigured?'IMEWEKWA':'HAIJAWEKWA')];
-  (d.tasks||[]).forEach(t=>rows.push(t.label+': '+(t.ready?'READY':'HAIJAWEKWA KAMILI')+' · Model '+(t.modelConfigured?'ipo':'haipo')+' · Template '+(t.templateConfigured?'ipo':'haipo')+' · Bei '+(t.priceConfigured?'imewekwa':'haijaidhinishwa')+' · '+t.modelVariable+' / '+t.templateVariable+' / '+t.priceKey));
-  out.textContent=rows.join(' | ');loadFalConfig();
- }catch(e){out.textContent=e.message}
-}
-$('checkFal').addEventListener('click',checkFal);
-
 $('load').addEventListener('click',load);
 $('adminKey').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
 </script></body></html>

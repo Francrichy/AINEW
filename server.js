@@ -10,7 +10,7 @@ import { fileURLToPath } from 'url';
 import { initializeBilling, registerBillingRoutes, syncBillingPlans, walletModeEnabled, walletAvailable, consumeWalletCredits, cashWalletBalance, creditCashWallet } from './billing.js';
 import { registerFilmJobRoutes } from './film-jobs.js';
 import { buildAiProviderCatalog } from './ai-provider-registry.js';
-import { registerStudioFalRoutes } from './studio-fal-adapter.js';
+import { registerStudioLtx25Routes } from './studio-ltx25-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
 import { registerPawaPayRoutes } from './pawapay.js';
 import { createPersistentUserStore } from './auth-store.js';
@@ -18,6 +18,7 @@ import { createPersistentUserStore } from './auth-store.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
 const OR_KEY = env.OPENROUTER_API_KEY;
+const PK = env.POLLINATIONS_API_KEY; // Image generation only; LTX-2.5 is the sole video engine.
 const JWT_SECRET = env.JWT_SECRET || 'badilisha-hii';
 let MARKUP = Math.max(4, +(env.MARKUP || 4)); // bei ya matumizi = gharama halisi ×4; Admin anaweza kuongeza, si kupunguza
 let USD_TZS = +(env.USD_TZS || 2600);
@@ -36,11 +37,7 @@ const PLANS = {
   biashara: { name: 'Biashara',price: 30000,  bots: 10, maxTokens: 2500, tier: 'pro' },
   kampuni:  { name: 'Kampuni', price: 100000, bots: 50, maxTokens: 4000, tier: 'pro' },
 };
-const VIDEO_DAILY = +(env.VIDEO_DAILY || 5);
 const VIDEO_PACKAGES = { video_5:{name:'Video 5 kwa mwezi',price:7500,credits:5,days:30}, video_10:{name:'Video 10 kwa mwezi',price:15000,credits:10,days:30}, video_30:{name:'Video 30 kwa mwezi',price:45000,credits:30,days:30} };
-const PK = env.POLLINATIONS_API_KEY;
-const VIDEO_PROVIDER = String(env.VIDEO_PROVIDER || 'pollinations').toLowerCase();
-const OPENROUTER_VIDEO_MODEL = env.OPENROUTER_VIDEO_MODEL || 'bytedance/seedance-2.0';
 const OR_URL = env.OPENROUTER_URL || 'https://openrouter.ai/api/v1';
 const GH_API = env.GITHUB_API || 'https://api.github.com', RD_API = env.RENDER_API || 'https://api.render.com/v1';
 const PLUGIN_PLANS = (env.PLUGIN_PLANS || 'free,kawaida,biashara,kampuni').split(',');         // miunganisho ya GitHub na Render
@@ -581,8 +578,10 @@ app.get('/api/admin/liveavatar/check', admin, async (_req, res) => {
     res.status(502).json({ connected: false, error: error.message || 'LiveAvatar connection check failed.' });
   }
 });
-const syncFalPricing = registerStudioFalRoutes(app, { db, need, admin, env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
-registerBillingRoutes(app, { db, need, admin, plans: PLANS, onPricingChange: async (key, value) => { if (key === 'markup_multiplier') MARKUP = Math.max(4, value); if (key === 'usd_tzs' && value > 0) USD_TZS = value; await syncFalPricing(key, value); } });
+registerBillingRoutes(app, { db, need, admin, plans: PLANS, onPricingChange: async (key, value) => {
+  if (key === 'markup_multiplier') MARKUP = Math.max(4, value);
+  if (key === 'usd_tzs' && value > 0) USD_TZS = value;
+} });
 registerPawaPayRoutes(app, { db, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, creditCashWallet, notify });
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
@@ -687,6 +686,8 @@ const R2_SECRET_ACCESS_KEY = env.R2_SECRET_ACCESS_KEY || '';
 const studioS3 = R2_BUCKET && R2_ENDPOINT && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY
   ? new S3Client({ region: 'auto', endpoint: R2_ENDPOINT, forcePathStyle: true, credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY } })
   : null;
+// LTX-2.5 customer routes remain fail-closed until Admin explicitly enables the endpoint.
+registerStudioLtx25Routes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET });
 const studioPrefix = userId => 'mlimani-studio/users/' + userId + '/';
 const studioSafeName = value => String(value || 'media').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0,100) || 'media';
 registerStudioLibraryRoutes(app, { need, pluginTestAllowed, studioS3, R2_BUCKET, studioSafeName, randomUUID });
@@ -764,22 +765,6 @@ app.get('/api/studio/projects/:id/download', need, async (req, res) => {
     res.json({ url, expiresIn: 600, project });
   } catch (error) { res.status(error.status || 502).json({ error: error.message || 'Imeshindikana kuandaa download.' }); }
 });
-app.get('/api/studio/projects/:id/fal-url', need, async (req, res) => {
-  try {
-    const { project } = await readStudioProject(req.user.id, req.params.id);
-    const allowed = /^(image\/(jpeg|png|webp)|audio\/(mpeg|mp3|wav|ogg|mp4|webm))$/i;
-    if (!['image','voice'].includes(project.type) || !allowed.test(String(project.contentType || ''))) {
-      return res.status(415).json({ error: 'fal.ai inahitaji picha JPG/PNG/WEBP au sauti MP3/WAV/OGG/M4A.' });
-    }
-    // fal.ai fetches this temporary URL from its servers; the URL is issued only to
-    // the authenticated owner and expires automatically after six hours.
-    const expiresIn = 21600;
-    const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: R2_BUCKET, Key: project.storageKey }), { expiresIn });
-    res.set('Cache-Control', 'no-store').json({ url, expiresIn, contentType: project.contentType });
-  } catch (error) {
-    res.status(error.status || 502).json({ error: error.message || 'Imeshindikana kuandaa kiungo salama cha fal.ai.' });
-  }
-});
 app.delete('/api/studio/projects/:id', need, async (req, res) => {
   try {
     const { key, project } = await readStudioProject(req.user.id, req.params.id);
@@ -850,164 +835,6 @@ app.post('/api/studio/music', need, async (req, res) => {
     console.error('Mlimani Studio Music:', error.message);
     return res.status(502).json({ error: 'Imeshindikana kutengeneza muziki kwa sasa. Salio limerudishwa ikiwa provider ameshindwa. ' + error.message.slice(0, 250) });
   }
-});
-
-// ---------- video (kulipia, inakata mkopo) ----------
-const jobs = new Map();
-const videoReferenceImages = new Map();
-setInterval(() => {
-  const now = Date.now();
-  for (const [k, j] of jobs) if (now - j.t > 15 * 60e3) jobs.delete(k);
-  for (const [k, image] of videoReferenceImages) if (image.expiresAt <= now) videoReferenceImages.delete(k);
-}, 60e3);
-app.post('/api/video/reference', express.raw({ type: ['image/jpeg','image/png','image/webp'], limit: '5mb' }), need, (req, res) => {
-  const contentType = String(req.headers['content-type'] || '').split(';')[0].toLowerCase();
-  if (!Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'Chagua picha ya bidhaa kwanza.' });
-  if (!['image/jpeg','image/png','image/webp'].includes(contentType)) return res.status(415).json({ error: 'Picha lazima iwe JPG, PNG au WEBP.' });
-  if (req.body.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'Picha isizidi MB 5.' });
-  const id = randomUUID(), expiresAt = Date.now() + 10 * 60e3;
-  videoReferenceImages.set(id, { userId: req.user.id, buffer: req.body, contentType, expiresAt });
-  res.json({ referenceId: id, expiresAt });
-});
-// Pollinations fetches this short-lived, unguessable URL as a reference image.
-app.get('/api/video/reference/:id', (req, res) => {
-  const image = videoReferenceImages.get(String(req.params.id || ''));
-  if (!image || image.expiresAt <= Date.now()) {
-    videoReferenceImages.delete(String(req.params.id || ''));
-    return res.status(404).end();
-  }
-  res.set('Cache-Control', 'no-store, max-age=0').type(image.contentType).send(image.buffer);
-});
-const VIDEO_AVATAR_QUALITY = {
-  realistic: { key: 'video_realistic_5s_tzs', label: 'Avatar halisi' },
-  stylized: { key: 'video_stylized_5s_tzs', label: 'Avatar ya mtindo' },
-  cartoon: { key: 'video_cartoon_5s_tzs', label: 'Katuni' },
-};
-function videoQualityEstimate(db, duration, quality, walletBalanceTzs) {
-  const selected = VIDEO_AVATAR_QUALITY[quality];
-  if (!selected) return { enabled: false, error: 'Chagua ubora wa avatar unaotakiwa.' };
-  const rate = Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(selected.key)?.customer_price || 0);
-  const charge = rate * Math.ceil(duration / 5);
-  return {
-    quality, qualityLabel: selected.label, duration, customerPricePer5SecondsTzs: rate,
-    estimatedChargeTzs: charge, walletBalanceTzs,
-    enabled: Boolean((VIDEO_PROVIDER === 'openrouter' ? OR_KEY : VIDEO_PROVIDER === 'pollinations' ? PK : false) && rate > 0 && walletBalanceTzs >= charge),
-    provider: VIDEO_PROVIDER,
-    note: !(VIDEO_PROVIDER === 'openrouter' ? OR_KEY : VIDEO_PROVIDER === 'pollinations' ? PK : false) ? 'API ya mtoa huduma wa video haijaunganishwa au VIDEO_PROVIDER si sahihi.' : rate <= 0 ? 'Admin bado hajaweka bei ya ubora huu.' : walletBalanceTzs < charge ? 'Salio la Wallet halitoshi.' : 'Bei na salio viko tayari.'
-  };
-}
-app.get('/api/video/estimate', need, (req, res) => {
-  const duration = Number(req.query.duration || 5);
-  const quality = String(req.query.quality || 'realistic');
-  if (![5, 15].includes(duration)) return res.status(400).json({ error: 'Chagua sekunde 5 au 15.' });
-  if (!VIDEO_AVATAR_QUALITY[quality]) return res.status(400).json({ error: 'Ubora wa avatar si sahihi.' });
-  res.json(videoQualityEstimate(db, duration, quality, cashWalletBalance(db, req.user.id)));
-});
-app.post('/api/video', need, (req, res) => {
-  const u = req.user;
-  const duration = Number(req.body?.duration || 5);
-  if (![5, 15].includes(duration)) return res.status(400).json({ error: 'Kwa sasa video za sekunde 5 au 15 pekee ndizo zinazotumika.' });
-  const quality = String(req.body?.avatarQuality || 'realistic');
-  if (!VIDEO_AVATAR_QUALITY[quality]) return res.status(400).json({ error: 'Chagua ubora sahihi wa avatar.' });
-  const estimate = videoQualityEstimate(db, duration, quality, cashWalletBalance(db, u.id));
-  if (estimate.customerPricePer5SecondsTzs <= 0) return res.status(503).json({ error: estimate.note });
-  const expectedCharge = Number(req.body?.expectedChargeTzs);
-  if (!Number.isFinite(expectedCharge) || Math.abs(expectedCharge - estimate.estimatedChargeTzs) > 0.01) {
-    return res.status(409).json({ error: 'Bei imebadilika. Tafadhali kagua makadirio mapya kabla ya kuendelea.', currentEstimate: estimate });
-  }
-  const cashChargeTzs = estimate.estimatedChargeTzs;
-  if (cashWalletBalance(db, u.id) < cashChargeTzs) return res.status(402).json({ error: 'Salio la Wallet halitoshi kwa ubora huu wa video. Ongeza salio kuendelea.' });
-  if (VIDEO_PROVIDER === 'pollinations' && !PK) return res.status(503).json({ error: 'Pollinations API key haijawekwa kwenye Render.' });
-  if (VIDEO_PROVIDER === 'openrouter' && !OR_KEY) return res.status(503).json({ error: 'OpenRouter API key haijawekwa kwenye Render. Weka OPENROUTER_API_KEY.' });
-  if (!['pollinations', 'openrouter'].includes(VIDEO_PROVIDER)) return res.status(503).json({ error: 'VIDEO_PROVIDER lazima iwe pollinations au openrouter.' });
-  const aspectRatio = ['9:16', '16:9', '1:1'].includes(req.body?.aspectRatio) ? req.body.aspectRatio : '9:16';
-  const purpose = req.body?.purpose === 'advertisement' && duration === 15 ? 'advertisement' : 'video';
-  const creditsRequired = Math.ceil(duration / 5);
-  const referenceId = String(req.body?.referenceId || '');
-  const referenceImage = referenceId ? videoReferenceImages.get(referenceId) : null;
-  if (referenceId && (!referenceImage || referenceImage.userId !== u.id || referenceImage.expiresAt <= Date.now())) return res.status(400).json({ error: 'Picha ya bidhaa imeisha muda. Chagua picha tena.' });
-  if (referenceId && (duration !== 15 || purpose !== 'advertisement')) return res.status(400).json({ error: 'Picha ya bidhaa inatumika kwenye tangazo la sekunde 15 pekee.' });
-  const referenceBase = String(env.PUBLIC_BASE_URL || env.RENDER_EXTERNAL_URL || 'https://ainew-jju3.onrender.com').replace(/\/+$/, '');
-  const referenceUrl = referenceImage ? referenceBase + '/api/video/reference/' + referenceId : null;
-  const raw = String(req.body?.prompt || '').trim().slice(0, 1600);
-  if (raw.length < 3) return res.status(400).json({ error: 'Eleza video unayotaka.' });
-  if (BAD.test(raw)) return res.status(400).json({ error: 'Maelezo haya hayaruhusiwi.' });
-  if ([...jobs.values()].some(j => j.uid === u.id && j.status === 'working')) return res.status(429).json({ error: 'Subiri video ya kwanza imalizike.' });
-  const k = 'vid:u' + u.id;
-  if (used(k) >= VIDEO_DAILY) return res.status(429).json({ error: 'Video za leo zimeisha. Rudi kesho.' });
-  bump(k);
-  const qualityInstructions = {
-    realistic: 'Photorealistic real human people, natural skin texture, realistic facial anatomy, lifelike eyes and hands, natural body movement, cinematic live-action footage. Do not use cartoon, anime, illustration or 3D character styling.',
-    stylized: 'Stylized cinematic character design, semi-realistic appearance, artistic lighting and textures, clearly not a fully photorealistic live-action person. Avoid cartoon exaggeration.',
-    cartoon: 'Clearly animated cartoon characters, expressive simplified shapes, illustrated textures, family-friendly animation style. Do not make the characters look like real people.'
-  };
-  const qualityPrompt = raw + '\n\nVISUAL AVATAR QUALITY: ' + qualityInstructions[quality];
-  const id = randomUUID(), job = { uid: u.id, status: 'working', t: Date.now(), duration, creditsRequired, purpose, avatarQuality: quality, billingMode: 'cash', cashChargeTzs };
-  jobs.set(id, job);
-  (async () => {
-    try {
-      if (VIDEO_PROVIDER === 'openrouter') {
-        const payload = { model: OPENROUTER_VIDEO_MODEL, prompt: qualityPrompt, duration, aspect_ratio: aspectRatio,
-          resolution: env.OPENROUTER_VIDEO_RESOLUTION || '720p', generate_audio: env.OPENROUTER_VIDEO_AUDIO === 'true' };
-        if (referenceUrl) payload.input_references = [{ type: 'image_url', image_url: { url: referenceUrl } }];
-        const submitted = await fetch(OR_URL.replace(/\/+$/, '') + '/videos', { method: 'POST',
-          headers: { Authorization: `Bearer ${OR_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(30000) });
-        const submittedData = await submitted.json().catch(() => ({}));
-        if (!submitted.ok || !submittedData.id || !submittedData.polling_url) {
-          const detail = String(submittedData.error?.message || submittedData.error || submittedData.message || 'Ombi halikukubaliwa.').slice(0, 400);
-          throw new Error('OpenRouter: ' + detail);
-        }
-        const pollingUrl = new URL(submittedData.polling_url, OR_URL.replace(/\/+$/, '') + '/').toString();
-        const deadline = Date.now() + 12 * 60 * 1000;
-        let completed = null;
-        while (Date.now() < deadline) {
-          await new Promise(resolve => setTimeout(resolve, 15000));
-          const poll = await fetch(pollingUrl, { headers: { Authorization: `Bearer ${OR_KEY}` }, signal: AbortSignal.timeout(30000) });
-          const state = await poll.json().catch(() => ({}));
-          if (!poll.ok) throw new Error('OpenRouter imeshindwa kufuatilia video (HTTP ' + poll.status + ').');
-          if (state.status === 'completed') { completed = state; break; }
-          if (['failed', 'cancelled', 'expired'].includes(state.status)) throw new Error('OpenRouter video ' + state.status + ': ' + String(state.error || 'Sababu haikutolewa.').slice(0, 300));
-        }
-        if (!completed) throw new Error('OpenRouter bado inatengeneza video baada ya dakika 12. Jaribu tena baadaye.');
-        const contentUrl = completed.unsigned_urls?.[0] || (OR_URL.replace(/\/+$/, '') + '/videos/' + encodeURIComponent(submittedData.id) + '/content?index=0');
-        const downloaded = await fetch(contentUrl, { headers: { Authorization: `Bearer ${OR_KEY}` }, signal: AbortSignal.timeout(120000) });
-        const ct = downloaded.headers.get('content-type') || 'video/mp4';
-        if (!downloaded.ok || !ct.startsWith('video/')) throw new Error('OpenRouter imeshindwa kurudisha faili la video (HTTP ' + downloaded.status + ').');
-        job.buf = Buffer.from(await downloaded.arrayBuffer()); job.ct = ct;
-      } else {
-        const model = duration === 15 ? (env.VIDEO_MODEL_15S || 'bytedance/seedance-2.0') : (env.VIDEO_MODEL || 'seedance');
-        const referenceParam = referenceUrl ? '&reference_images=' + encodeURIComponent(JSON.stringify([referenceUrl])) : '';
-        const videoUrl = `https://gen.pollinations.ai/video/${encodeURIComponent(qualityPrompt)}?model=${encodeURIComponent(model)}&duration=${duration}&aspectRatio=${encodeURIComponent(aspectRatio)}${referenceParam}`;
-        const r = await fetch(videoUrl, { headers: { Authorization: `Bearer ${PK}`, Accept: 'video/mp4' }, signal: AbortSignal.timeout(290000) });
-        const ct = r.headers.get('content-type') || '';
-        if (!r.ok || !ct.startsWith('video/')) {
-          const providerDetail = (await r.text().catch(() => '')).replace(/\\s+/g, ' ').slice(0, 500);
-          console.error('video provider response:', r.status, ct, providerDetail);
-          throw new Error('Mlimani imeshindwa kupata video kutoka kwa huduma ya utengenezaji (HTTP ' + r.status + ').');
-        }
-        job.buf = Buffer.from(await r.arrayBuffer()); job.ct = ct;
-      }
-      if (job.buf.length > 20e6) throw new Error('video kubwa mno');
-      consumeWalletCredits(db, u.id, 'cash', job.cashChargeTzs, 'AI Video ' + quality + ' sekunde ' + duration);
-      job.status = 'done';
-    } catch (e) { job.status = 'error'; bump(k, -1); console.error('video error:', e.message); }
-    finally { if (referenceId) videoReferenceImages.delete(referenceId); }
-  })();
-  res.json({
-    id, duration, creditsRequired, purpose, avatarQuality: quality,
-    chargedTzs: cashChargeTzs,
-    walletBalanceTzs: cashWalletBalance(db, u.id)
-  });
-});
-app.get('/api/video/:id', need, (req, res) => {
-  const j = jobs.get(req.params.id);
-  if (!j || j.uid !== req.user.id) return res.status(404).json({ error: 'Haipo.' });
-  res.json({ status: j.status });
-});
-app.get('/api/video/:id/file', need, (req, res) => {
-  const j = jobs.get(req.params.id);
-  if (!j || j.uid !== req.user.id || j.status !== 'done') return res.status(404).end();
-  res.set('Content-Type', j.ct).send(j.buf);
 });
 
 // ---------- PLUGINS / MIUNGANISHO (GitHub, Render) ----------

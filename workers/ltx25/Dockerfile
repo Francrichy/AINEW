@@ -1,0 +1,42 @@
+# LTX-2.5 Serverless image skeleton; model weights are not downloaded here.
+FROM nvidia/cuda:13.2.0-cudnn-runtime-ubuntu24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    UV_PROJECT_ENVIRONMENT=/opt/LTX-2/.venv \
+    LTX25_MODEL_DIR=/runpod-volume/ltx25-models \
+    LTX25_PILOT_ENABLED=false \
+    LTX25_QUANTIZATION=fp8-cast \
+    LTX25_OFFLOAD=cpu \
+    LTX25_EXECUTION_TIMEOUT_SECONDS=360 \
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+
+# Use HTTPS for Ubuntu mirrors: the CI runner cannot reach the base image's
+# default HTTP mirror URLs. Ubuntu 24.04 supplies Python 3.12.
+RUN find /etc/apt -type f \( -name '*.sources' -o -name 'sources.list' \) \
+      -exec sed -i 's|http://|https://|g' {} + \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+      python3.12 python3.12-venv python3-pip git curl ca-certificates ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:/opt/LTX-2/.venv/bin:$PATH"
+
+WORKDIR /opt
+ARG LTX_REPO_REF=c3a7efb18256cba2d76cc32f5b47811d7c9ad642
+RUN git clone https://github.com/Lightricks/LTX-2.git \
+    && cd LTX-2 \
+    && git checkout "${LTX_REPO_REF}" \
+    && uv sync --package ltx-pipelines --no-dev \
+    && uv pip install runpod boto3 huggingface_hub
+
+WORKDIR /app
+COPY handler.py /app/handler.py
+COPY model_loader.py /app/model_loader.py
+COPY runpod_entrypoint.py /app/runpod_entrypoint.py
+COPY preflight.py /app/preflight.py
+COPY selective_download.py /app/selective_download.py
+
+CMD ["python", "-u", "runpod_entrypoint.py"]

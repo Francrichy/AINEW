@@ -2,88 +2,83 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAiProviderCatalog } from '../ai-provider-registry.js';
 
-test('provider catalog distinguishes configured credentials from working integrations', () => {
+const ltxEnv = enabled => ({
+  RUNPOD_API_KEY: 'runpod-secret',
+  RUNPOD_LTX25_ENDPOINT_ID: 'endpoint-id',
+  LTX25_CUSTOMER_ENABLED: enabled ? 'true' : 'false',
+  R2_BUCKET: 'mlimani-ai-videos',
+  R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+  R2_ACCESS_KEY_ID: 'r2-access-secret',
+  R2_SECRET_ACCESS_KEY: 'r2-secret-secret'
+});
+
+test('LTX-2.5 is the only registered video provider and remains disabled by default', () => {
   const catalog = buildAiProviderCatalog({
-    LIVEAVATAR_API_KEY: 'live-secret',
-    LIVEAVATAR_ETHAN_AVATAR_ID: 'ethan-id',
+    ...ltxEnv(false),
     POLLINATIONS_API_KEY: 'pollinations-secret',
     OPENROUTER_API_KEY: 'openrouter-secret',
-    VIDEO_PROVIDER: 'pollinations',
     ELEVENLABS_API_KEY: 'eleven-secret'
   });
-  const live = catalog.providers.find(p => p.id === 'liveavatar');
-  const pollinations = catalog.providers.find(p => p.id === 'pollinations');
-  const eleven = catalog.providers.find(p => p.id === 'elevenlabs');
-  assert.equal(live.ready, true);
-  assert.equal(pollinations.ready, true);
-  assert.equal(pollinations.selected, true);
-  assert.equal(pollinations.services.includes('image_generation'), true);
-  assert.equal(eleven.credentialConfigured, true);
-  assert.equal(eleven.ready, true);
-  assert.equal(eleven.services.includes('music_generation'), true);
-  assert.equal(catalog.services.find(s => s.id === 'music_generation').available, true);
+  const ltx = catalog.providers.find(provider => provider.id === 'ltx25');
+  const video = catalog.services.find(service => service.id === 'video_generation');
+  assert.equal(ltx.credentialConfigured, true);
+  assert.equal(ltx.ready, false);
+  assert.equal(ltx.selected, false);
+  assert.equal(video.available, false);
+  assert.deepEqual(video.providers.map(provider => provider.id), ['ltx25']);
+  assert.equal(catalog.services.find(service => service.id === 'image_generation').available, true);
+  assert.deepEqual(catalog.providers.find(provider => provider.id === 'pollinations').services, ['image_generation']);
+  assert.equal(catalog.services.find(service => service.id === 'music_generation').available, true);
+  assert.equal(catalog.services.find(service => service.id === 'chat').available, true);
   const serialized = JSON.stringify(catalog);
-  for (const secret of ['live-secret', 'pollinations-secret', 'openrouter-secret', 'eleven-secret']) {
+  for (const secret of ['runpod-secret', 'r2-access-secret', 'r2-secret-secret', 'openrouter-secret', 'eleven-secret', 'pollinations-secret']) {
     assert.equal(serialized.includes(secret), false);
   }
-  assert.equal(catalog.providers.every(p => typeof p.credentialName === 'string'), true);
 });
 
-test('provider selection respects configured video provider', () => {
-  const catalog = buildAiProviderCatalog({
-    OPENROUTER_API_KEY: 'secret',
-    VIDEO_PROVIDER: 'openrouter'
+test('LTX-2.5 becomes ready only when explicitly enabled and all RunPod/R2 settings exist', () => {
+  const enabled = buildAiProviderCatalog(ltxEnv(true));
+  const ltx = enabled.providers.find(provider => provider.id === 'ltx25');
+  const video = enabled.services.find(service => service.id === 'video_generation');
+  assert.equal(ltx.ready, true);
+  assert.equal(ltx.selected, true);
+  assert.equal(video.available, true);
+  assert.deepEqual(video.activeProviderIds, ['ltx25']);
+
+  const missingR2 = buildAiProviderCatalog({
+    RUNPOD_API_KEY: 'runpod-secret',
+    RUNPOD_LTX25_ENDPOINT_ID: 'endpoint-id',
+    LTX25_CUSTOMER_ENABLED: 'true'
   });
-  assert.equal(catalog.providers.find(p => p.id === 'openrouter-video').selected, true);
-  assert.equal(catalog.providers.find(p => p.id === 'pollinations').selected, false);
+  assert.equal(missingR2.providers.find(provider => provider.id === 'ltx25').ready, false);
 });
 
-test('Studio provider readiness is separate from API-key presence', () => {
+test('Music, Chat, Live Talk, voice and image services remain independent from LTX video', () => {
   const catalog = buildAiProviderCatalog({
+    LIVEAVATAR_API_KEY: 'live-secret',
+    ELEVENLABS_API_KEY: 'eleven-secret',
+    OPENROUTER_API_KEY: 'openrouter-secret',
     CARTESIA_API_KEY: 'cartesia-secret',
     DEEPGRAM_API_KEY: 'deepgram-secret',
-    STABILITY_API_KEY: 'stability-secret',
-    REPLICATE_API_TOKEN: 'replicate-secret'
+    STABILITY_API_KEY: 'stability-secret'
   });
-  for (const id of ['cartesia', 'deepgram', 'stability']) {
-    const provider = catalog.providers.find(p => p.id === id);
-    assert.equal(provider.integrationStatus, 'active');
-    assert.equal(provider.ready, true);
+  for (const id of ['liveavatar', 'elevenlabs', 'openrouter-chat', 'cartesia', 'deepgram', 'stability']) {
+    assert.equal(catalog.providers.find(provider => provider.id === id).ready, true);
   }
-  const replicate = catalog.providers.find(p => p.id === 'replicate');
-  assert.equal(replicate.credentialConfigured, true);
-  assert.equal(replicate.integrationStatus, 'active');
-  assert.equal(replicate.ready, true);
-  assert.equal(catalog.services.find(s => s.id === 'animation').available, true);
-  assert.equal(catalog.services.find(s => s.id === 'motion').available, false);
+  assert.equal(catalog.services.find(service => service.id === 'music_generation').available, true);
+  assert.equal(catalog.services.find(service => service.id === 'chat').available, true);
+  assert.equal(catalog.services.find(service => service.id === 'live_call').available, true);
+  assert.equal(catalog.services.find(service => service.id === 'voice_generation').available, true);
+  assert.equal(catalog.services.find(service => service.id === 'image_generation').available, true);
+  assert.equal(catalog.services.some(service => service.id === 'avatar_video'), false);
+  assert.equal(catalog.services.some(service => service.id === 'motion'), false);
 });
 
-test('Runway, Luma and HeyGen readiness follows credentials and keeps animation planned', () => {
-  const catalog = buildAiProviderCatalog({
-    RUNWAY_API_KEY: 'runway-secret',
-    LUMA_AGENTS_API_KEY: 'luma-secret',
-    HEYGEN_API_KEY: 'heygen-secret',
-    STUDIO_MOTION_PROVIDER: 'luma'
-  });
-  for (const id of ['runway', 'luma', 'heygen']) {
-    const provider = catalog.providers.find(p => p.id === id);
-    assert.equal(provider.integrationStatus, 'active');
-    assert.equal(provider.ready, true);
-  }
-  assert.equal(catalog.providers.find(p => p.id === 'luma').selected, true);
-  assert.equal(catalog.services.find(s => s.id === 'motion').available, true);
-  assert.equal(catalog.services.find(s => s.id === 'avatar_video').available, true);
-  assert.equal(catalog.services.find(s => s.id === 'avatar_library').available, true);
-  assert.equal(catalog.services.find(s => s.id === 'animation').available, false);
-});
-
-test('Replicate Animation is ready when its API token is configured because the default model and template are built in', () => {
-  const catalog = buildAiProviderCatalog({
-    REPLICATE_API_TOKEN: 'replicate-secret'
-  });
-  const replicate = catalog.providers.find(p => p.id === 'replicate');
+test('Replicate Animation is not advertised as active until its server routes are registered', () => {
+  const catalog = buildAiProviderCatalog({ REPLICATE_API_TOKEN: 'replicate-secret' });
+  const replicate = catalog.providers.find(provider => provider.id === 'replicate');
   assert.equal(replicate.credentialConfigured, true);
-  assert.equal(replicate.integrationStatus, 'active');
-  assert.equal(replicate.ready, true);
-  assert.equal(catalog.services.find(s => s.id === 'animation').available, true);
+  assert.equal(replicate.integrationStatus, 'planned');
+  assert.equal(replicate.ready, false);
+  assert.equal(catalog.services.find(service => service.id === 'animation').available, false);
 });
