@@ -32,7 +32,11 @@ export function buildAiProviderCatalog(env = process.env) {
       || ['liveavatar', 'elevenlabs', 'cartesia', 'deepgram', 'stability', 'openrouter-chat'].includes(provider.id)
       || provider.id === 'replicate' && String(env.STUDIO_ANIMATION_PROVIDER || 'replicate').toLowerCase() === 'replicate';
     const taskReady = provider.serviceRequiredEnv
-      ? Object.fromEntries(Object.entries(provider.serviceRequiredEnv).map(([service, keys]) => [service, credentialConfigured && keys.every(key => Boolean(env[key]))]))
+      ? Object.fromEntries(Object.entries(provider.serviceRequiredEnv).map(([service, keys]) => [service, credentialConfigured && keys.every(key =>
+          key === 'LTX25_CUSTOMER_ENABLED'
+            ? String(env[key] || '').toLowerCase() === 'true'
+            : Boolean(env[key])
+        )]))
       : null;
     const ready = provider.integration === 'active' && credentialConfigured
       && (provider.requiredEnv || []).every(key => Boolean(env[key]))
