@@ -45,6 +45,19 @@ class LTX25ContractTests(unittest.TestCase):
         result = validate_job({"prompt": "Test", "owner_id": "another-company"})
         self.assertEqual(result["owner_id"], "pilot")
 
+    def test_live_job_requires_server_assigned_owner_and_uuid(self):
+        with self.assertRaisesRegex(ValueError, "server-assigned user ID"):
+            validate_job({"prompt": "Test", "job_id": "123e4567-e89b-12d3-a456-426614174000"}, require_identity=True)
+        with self.assertRaisesRegex(ValueError, "server-assigned UUID"):
+            validate_job({"prompt": "Test", "owner_id": "123", "job_id": "not-a-uuid"}, require_identity=True)
+        result = validate_job({
+            "prompt": "Test",
+            "owner_id": "123",
+            "job_id": "123e4567-e89b-12d3-a456-426614174000",
+        }, require_identity=True)
+        self.assertEqual(result["owner_id"], "123")
+        self.assertEqual(result["job_id"], "123e4567-e89b-12d3-a456-426614174000")
+
     def test_frame_count_contract(self):
         self.assertEqual(6 * 24 + 1, 145)
         self.assertEqual(8 * 24 + 1, 193)
@@ -73,7 +86,7 @@ class LTX25ContractTests(unittest.TestCase):
             "LTX25_PILOT_ENABLED": "true",
             "LTX25_EXECUTION_TIMEOUT_SECONDS": "0",
         }, clear=True), patch("handler._check_r2_access") as check_storage:
-            result = handler({"input": {"prompt": "Test"}})
+            result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         self.assertEqual(result["status"], "error")
         self.assertIn("must be between 60 and 360", result["message"])
         check_storage.assert_not_called()
@@ -83,7 +96,7 @@ class LTX25ContractTests(unittest.TestCase):
             "LTX25_PILOT_ENABLED": "true",
             "LTX25_EXECUTION_TIMEOUT_SECONDS": "361",
         }, clear=True), patch("handler._check_r2_access") as check_storage:
-            result = handler({"input": {"prompt": "Test"}})
+            result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         self.assertEqual(result["status"], "error")
         self.assertIn("between 60 and 360", result["message"])
         check_storage.assert_not_called()
@@ -93,7 +106,7 @@ class LTX25ContractTests(unittest.TestCase):
             "LTX25_PILOT_ENABLED": "true",
             "R2_URL_TTL_SECONDS": "999999",
         }, clear=True), patch("handler._check_r2_access") as check_storage:
-            result = handler({"input": {"prompt": "Test"}})
+            result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         self.assertEqual(result["status"], "error")
         self.assertIn("must be between 60 and 86400", result["message"])
         check_storage.assert_not_called()
@@ -151,7 +164,7 @@ class LTX25ContractTests(unittest.TestCase):
         from handler import _INFERENCE_LOCK
         self.assertTrue(_INFERENCE_LOCK.acquire(blocking=False))
         try:
-            result = handler({"input": {"prompt": "Test"}})
+            result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         finally:
             _INFERENCE_LOCK.release()
         self.assertEqual(result["status"], "busy")
@@ -160,13 +173,13 @@ class LTX25ContractTests(unittest.TestCase):
 
     def test_handler_fails_closed_by_default(self):
         with patch.dict("os.environ", {}, clear=True):
-            result = handler({"input": {"prompt": "Test"}})
+            result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         self.assertEqual(result["status"], "blocked")
         self.assertEqual(result["code"], "PILOT_DISABLED")
 
     def test_enabled_flag_requires_storage_before_inference(self):
         with patch.dict("os.environ", {"LTX25_PILOT_ENABLED": "true"}, clear=True):
-            result = handler({"input": {"prompt": "Test"}})
+            result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         self.assertEqual(result["status"], "error")
         self.assertEqual(result["code"], "WORKER_ERROR")
         self.assertIn("Output storage is not configured", result["message"])
