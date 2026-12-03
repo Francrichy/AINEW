@@ -12,6 +12,7 @@ on:
       - "tests/studio-ltx25-adapter.test.js"
       - ".env.example"
       - "docs/LTX25_RUNPOD_PILOT.md"
+      - "public/production-studio.html"
       - ".github/workflows/ltx25-cpu-tests.yml"
   pull_request:
     paths:
