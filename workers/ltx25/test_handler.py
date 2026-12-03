@@ -184,8 +184,8 @@ class LTX25ContractTests(unittest.TestCase):
                 self.assertEqual(height % 64, 0)
                 self.assertGreaterEqual(width, target_width)
                 self.assertGreaterEqual(height, target_height)
-                self.assertLess(width - target_width, 32)
-                self.assertLess(height - target_height, 32)
+                self.assertLess(width - target_width, 64)
+                self.assertLess(height - target_height, 64)
 
     def test_720p_and_1080p_resolution_profiles(self):
         from handler import RESOLUTIONS
