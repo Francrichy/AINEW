@@ -175,11 +175,11 @@ def _upload_to_r2(file_path: Path, owner_id: str, job_id: str, url_ttl_seconds: 
 
 
 def _model_canvas_dimensions(resolution: str, aspect_ratio: str) -> tuple[int, int]:
-    """Return LTX canvas dimensions rounded up to multiples of the VAE's 32px grid."""
+    """Return two-stage LTX canvas dimensions rounded up to the required 64px grid."""
     target_width, target_height = RESOLUTIONS[resolution][aspect_ratio]
     return (
-        math.ceil(target_width / 32) * 32,
-        math.ceil(target_height / 32) * 32,
+        math.ceil(target_width / 64) * 64,
+        math.ceil(target_height / 64) * 64,
     )
 
 
