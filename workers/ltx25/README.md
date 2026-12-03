@@ -6,12 +6,13 @@ This directory contains an isolated LTX-2.5 text-to-video pilot worker. It does 
 
 - RunPod Serverless entrypoint: `runpod_entrypoint.py`.
 - Input validation: prompt, 6/8/10-second duration, 720p/1080p resolution, aspect ratio, seed, and standard quality profile.
-- Output dimensions: 720p uses 1280×720 landscape, 720×1280 portrait, or 720×720 square; 1080p uses 1920×1080 landscape, 1080×1920 portrait, or 1080×1080 square.
+- Output dimensions: 720p uses 1280×720 landscape, 720×1280 portrait, or 720×720 square; 1080p uses 1920×1080 landscape, 1080×1920 portrait, or 1080×1080 square. The model canvas is rounded up to the nearest 32-pixel VAE grid and FFmpeg center-crops the padded edge to the exact requested dimensions.
 - Model-pack validation: checks the five required official distilled split components without loading them into GPU memory; the duration head is optional because this worker supplies an explicit frame count.
 - Inference adapter: invokes the official `ltx_pipelines.distilled` Python CLI.
 - Memory optimization: defaults to official `--quantization fp8-cast` for the BF16 transformer, plus `--offload cpu` to stream weights from host RAM; the CUDA allocator uses expandable segments.
 - Model lifecycle: the current worker intentionally invokes the official LTX CLI in a subprocess per job. A persistent `DistilledPipeline` object alone is not a warm-model solution: the pinned upstream blocks build and release the text encoder, transformer, upsampler, and decoders around their individual operations. Any future warm-cache optimization must change and test those lifecycle boundaries deliberately; do not claim that keeping the pipeline object alive keeps all weights resident on the GPU.
-- Output validation: checks the MP4 with ffprobe.
+- Output finalization: crops the padded model canvas to exact 720p/1080p dimensions and re-encodes video/audio with FFmpeg.
+- Output validation: checks the finalized MP4 with ffprobe and requires both video and audio streams.
 - Output delivery: uploads the result to Cloudflare R2 and returns a short-lived signed URL.
 - Fail-closed switch: `LTX25_PILOT_ENABLED=false` by default.
 - Standard generation profile only. The 1080p path requests larger native output dimensions than 720p; its peak VRAM, latency, and cost must be measured on the selected RunPod GPU before customer enablement.
