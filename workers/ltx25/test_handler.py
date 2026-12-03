@@ -180,8 +180,8 @@ class LTX25ContractTests(unittest.TestCase):
         for tier in ("720p", "1080p"):
             for ratio, (target_width, target_height) in RESOLUTIONS[tier].items():
                 width, height = _model_canvas_dimensions(tier, ratio)
-                self.assertEqual(width % 32, 0)
-                self.assertEqual(height % 32, 0)
+                self.assertEqual(width % 64, 0)
+                self.assertEqual(height % 64, 0)
                 self.assertGreaterEqual(width, target_width)
                 self.assertGreaterEqual(height, target_height)
                 self.assertLess(width - target_width, 32)
