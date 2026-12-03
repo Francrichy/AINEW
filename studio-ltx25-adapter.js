@@ -218,6 +218,30 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
     }
   });
 
+  app.get('/api/studio/ltx25/jobs/:id/file', need, async (req, res) => {
+    const job = db.prepare("SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=? AND status='completed'").get(req.params.id, req.user.id);
+    if (!job?.storage_key) return res.status(404).json({ error: 'Video bado haijakamilika.' });
+    const expectedKey = 'studio/ltx25/' + String(req.user.id) + '/' + job.id + '.mp4';
+    if (job.storage_key !== expectedKey) return res.status(403).json({ error: 'Huna ruhusa ya kufungua video hii.' });
+    if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Cloudflare R2 haijaunganishwa kwenye Mlimani.' });
+    try {
+      const object = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey }));
+      res.set('Content-Type', 'video/mp4');
+      res.set('Content-Disposition', 'inline; filename="mlimani-ltx25-video.mp4"');
+      res.set('Cache-Control', 'private, no-store');
+      if (object.ContentLength) res.set('Content-Length', String(object.ContentLength));
+      if (object.Body && typeof object.Body.pipe === 'function') return object.Body.pipe(res);
+      if (object.Body && typeof object.Body.transformToByteArray === 'function') {
+        const bytes = await object.Body.transformToByteArray();
+        return res.end(Buffer.from(bytes));
+      }
+      return res.status(502).end();
+    } catch {
+      if (!res.headersSent) return res.status(502).json({ error: 'Imeshindikana kusoma video kutoka R2.' });
+      return res.end();
+    }
+  });
+
   app.get('/api/studio/ltx25/jobs/:id/download', need, async (req, res) => {
     const job = db.prepare("SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=? AND status='completed'").get(req.params.id, req.user.id);
     if (!job?.storage_key) return res.status(404).json({ error: 'Video bado haijakamilika.' });
