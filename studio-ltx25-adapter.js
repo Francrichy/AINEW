@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
-const PRICE_KEY = 'studio_ltx25_second_tzs';
+const PRICE_KEYS = { '720p': 'studio_ltx25_720p_second_tzs', '1080p': 'studio_ltx25_1080p_second_tzs' };
 const RUNPOD_API = 'https://api.runpod.ai/v2';
 const ALLOWED_DURATIONS = new Set([6, 8, 10]);
 const ALLOWED_RATIOS = new Set(['16:9', '9:16', '1:1']);
@@ -17,7 +17,9 @@ export function validateLtx25Request(body = {}) {
   const aspectRatio = ALLOWED_RATIOS.has(body.aspectRatio || body.aspect_ratio) ? (body.aspectRatio || body.aspect_ratio) : '16:9';
   const seed = body.seed === undefined ? 42 : Number(body.seed);
   if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647) throw Object.assign(new Error('Seed si sahihi.'), { status: 400 });
-  return { prompt, durationSeconds, aspectRatio, seed, quality: 'standard' };
+  const resolution = body.resolution === undefined ? '720p' : String(body.resolution);
+  if (!['720p', '1080p'].includes(resolution)) throw Object.assign(new Error('Chagua 720p au 1080p.'), { status: 400 });
+  return { prompt, durationSeconds, aspectRatio, resolution, seed, quality: 'standard' };
 }
 
 export function calculateLtx25Charge(durationSeconds, pricePerSecond) {
@@ -65,7 +67,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
     CREATE INDEX IF NOT EXISTS studio_ltx25_jobs_user_created ON studio_ltx25_jobs(user_id, created_at DESC);
   `);
 
-  const pricePerSecond = () => Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(PRICE_KEY)?.customer_price || 0);
+  const pricePerSecond = resolution => Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(PRICE_KEYS[resolution])?.customer_price || 0);
   const failAndRefund = (job, reason) => {
     if (job.billing_status === 'charged') {
       creditCashWallet(db, job.user_id, Number(job.charge_tzs), 'studio-ltx25-refund:' + job.id, 'Refund ya LTX-2.5 iliyoshindwa ' + job.id);
@@ -76,8 +78,8 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
 
   app.get('/api/studio/ltx25/estimate', need, (req, res) => {
     try {
-      const input = validateLtx25Request({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, aspectRatio: req.query.aspectRatio });
-      const rate = pricePerSecond();
+      const input = validateLtx25Request({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, aspectRatio: req.query.aspectRatio, resolution: req.query.resolution });
+      const rate = pricePerSecond(input.resolution);
       const charge = calculateLtx25Charge(input.durationSeconds, rate);
       const balance = cashWalletBalance(db, req.user.id);
       const configured = Boolean(runpodConfig(env) && studioS3 && R2_BUCKET);
@@ -86,6 +88,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
         provider: 'LTX-2.5',
         durationSeconds: input.durationSeconds,
         quality: 'standard',
+        resolution: input.resolution,
         aspectRatio: input.aspectRatio,
         customerPricePerSecondTzs: rate,
         estimatedChargeTzs: charge,
@@ -107,7 +110,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
     let input, charge;
     try {
       input = validateLtx25Request(req.body || {});
-      const rate = pricePerSecond();
+      const rate = pricePerSecond(input.resolution);
       charge = calculateLtx25Charge(input.durationSeconds, rate);
       if (rate <= 0 || charge <= 0) throw Object.assign(new Error('Bei ya LTX-2.5 haijaidhinishwa na Admin.'), { status: 503 });
       if (Number(req.body?.expectedChargeTzs) !== charge) throw Object.assign(new Error('Bei imebadilika. Kagua makadirio mapya kabla ya kuendelea.'), { status: 409 });
@@ -132,6 +135,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
           prompt: input.prompt,
           duration_seconds: input.durationSeconds,
           aspect_ratio: input.aspectRatio,
+          resolution: input.resolution,
           quality: input.quality,
           seed: input.seed,
           owner_id: String(req.user.id),
@@ -146,6 +150,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
         status: 'preparing',
         customerStatus: 'Video inatayarishwa',
         durationSeconds: input.durationSeconds,
+        resolution: input.resolution,
         chargedTzs: charge,
         walletBalanceTzs: cashWalletBalance(db, req.user.id)
       });
