@@ -80,7 +80,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
       const rate = pricePerSecond();
       const charge = calculateLtx25Charge(input.durationSeconds, rate);
       const balance = cashWalletBalance(db, req.user.id);
-      const configured = Boolean(runpodConfig(env));
+      const configured = Boolean(runpodConfig(env) && studioS3 && R2_BUCKET);
       res.set('Cache-Control', 'no-store');
       res.json({
         provider: 'LTX-2.5',
@@ -103,7 +103,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
 
   app.post('/api/studio/ltx25/jobs', need, async (req, res) => {
     const config = runpodConfig(env);
-    if (!config) return res.status(503).json({ error: 'LTX-2.5 bado haijawezeshwa kwa wateja. Hakuna malipo yaliyofanyika.' });
+    if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'LTX-2.5 au Cloudflare R2 haijaunganishwa kikamilifu. Hakuna malipo yaliyofanyika.' });
     let input, charge;
     try {
       input = validateLtx25Request(req.body || {});
