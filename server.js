@@ -138,6 +138,100 @@ app.get('/api/ai/providers', need, (_req, res) => {
   res.json(buildAiProviderCatalog(env));
 });
 
+// Dedicated Mlimani Labs prompt engine. It uses free OpenRouter models only,
+// has its own daily limit, and never consumes ordinary chat quota or wallet credits.
+app.post('/api/studio/prompt', need, async (req, res) => {
+  if (!OR_KEY) return res.status(503).json({ error: 'AI Prompt Engine haijaunganishwa kwa sasa.' });
+  const idea = String(req.body?.idea || '').trim().slice(0, 1200);
+  if (idea.length < 8) return res.status(400).json({ error: 'Eleza wazo la video kwa angalau herufi 8.' });
+
+  const usageKey = 'studio-prompt:' + req.user.id;
+  const configuredDailyLimit = Number.parseInt(env.STUDIO_PROMPT_DAILY_LIMIT || '20', 10);
+  const dailyLimit = Number.isFinite(configuredDailyLimit) ? Math.max(1, Math.min(50, configuredDailyLimit)) : 20;
+  if (used(usageKey) >= dailyLimit) {
+    return res.status(429).json({ error: 'Umefikia kikomo cha kuandaa prompt za video za leo. Jaribu tena kesho.' });
+  }
+
+  const field = (value, max = 180) => String(value || '').trim().slice(0, max) || 'Not specified';
+  const context = [
+    'Customer idea (original language; interpret naturally, including Tanzanian Kiswahili and local context):\n' + idea,
+    'Requested spoken language: ' + field(req.body?.spokenLanguage, 50),
+    'Video purpose: ' + field(req.body?.goal),
+    'Video title / brand: ' + field(req.body?.title),
+    'Target audience: ' + field(req.body?.audience),
+    'Visual direction: ' + field(req.body?.style, 300),
+    'Scene / environment: ' + field(req.body?.scene, 500),
+    'Clip duration: ' + field(req.body?.durationSeconds, 10) + ' seconds',
+    'Aspect ratio: ' + field(req.body?.aspectRatio, 20),
+    'Resolution: ' + field(req.body?.resolution, 20)
+  ].join('\n\n');
+
+  const system = [
+    'You are Mlimani Labs Prompt Engine, a professional director and prompt engineer specialized in LTX-2.5 video generation.',
+    'The customer can write in Tanzanian Kiswahili, colloquial Swahili, English, or a mixture. Understand the meaning and intent; never ask the customer to translate.',
+    'Return ONE production-ready video prompt in clear, natural ENGLISH. The visual and technical instructions must be English so LTX-2.5 can follow them consistently.',
+    'IMPORTANT LANGUAGE RULE: preserve any exact dialogue, voiceover, slogan, product name, company name, and requested on-screen wording exactly as supplied, in its original language. Never translate quoted dialogue or brand wording. If the customer requests speech but gives no exact line, write only a short natural line in the requested spoken language (for Kiswahili use natural Tanzanian Kiswahili). Do not invent speech if none was requested.',
+    'LTX-2.5 AUDIO: describe synchronized spoken voice, natural ambience, and relevant sound effects only when requested or clearly implied. Do not add background music unless requested. Do not promise audio when no audio is requested.',
+    'For 6–10 second clips, focus on one main subject and one clear primary action in a coherent continuous moment. Include subject appearance, action, location, time of day, lighting, visual style, shot size, at most one simple camera movement, relevant background activity, requested audio, and a clear ending frame.',
+    'Keep motion physically plausible and specific. Maintain character, clothing, product, location, and lighting continuity. Use local Tanzanian details only when supported by the customer brief or selected scene.',
+    'Do not invent logos, product packaging, labels, slogans, extra people, dialogue, events, or claims. Do not contradict the requested scene. Avoid excessive negative prompts, vague adjectives, scene cuts, multiple camera moves, and overloaded action lists.',
+    'Output only the final LTX-2.5 prompt, without headings, markdown fences, explanations, or analysis. Maximum 1800 characters.'
+  ].join(' ');
+
+  let models;
+  try {
+    models = (await freeModels()).slice(0, 3);
+  } catch (error) {
+    console.error('studio prompt model discovery:', error.message);
+    return res.status(503).json({ error: 'AI Prompt Engine haipati modeli ya bure kwa sasa. Jaribu tena baadaye.' });
+  }
+  if (!models.length) return res.status(503).json({ error: 'Hakuna modeli ya bure ya Prompt Engine inayopatikana kwa sasa.' });
+
+  bump(usageKey);
+  try {
+    let prompt = '';
+    for (const model of models) {
+      try {
+        const response = await fetch(OR_URL + '/chat/completions', {
+          method: 'POST',
+          signal: AbortSignal.timeout(45000),
+          headers: {
+            Authorization: 'Bearer ' + OR_KEY,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': env.SITE_URL || 'https://mlimani.net',
+            'X-Title': 'Mlimani Labs Prompt Engine'
+          },
+          body: JSON.stringify({
+            model: model.id,
+            max_tokens: 500,
+            temperature: 0.35,
+            messages: [
+              { role: 'system', content: system },
+              { role: 'user', content: context }
+            ]
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        const candidate = String(data.choices?.[0]?.message?.content || '').trim();
+        if (response.ok && candidate) {
+          prompt = candidate.slice(0, 1800);
+          break;
+        }
+        console.warn('Studio Prompt Engine model unavailable:', model.id, data.error?.message || response.status);
+      } catch (error) {
+        console.warn('Studio Prompt Engine model failed:', model.id, error.message);
+      }
+    }
+    if (!prompt) throw new Error('AI Prompt Engine haikuandalia prompt kwa sasa.');
+    res.set('Cache-Control', 'no-store');
+    return res.json({ prompt, remainingToday: Math.max(0, dailyLimit - used(usageKey)) });
+  } catch (error) {
+    bump(usageKey, -1);
+    console.error('studio prompt error:', error.message);
+    return res.status(502).json({ error: 'Imeshindikana kuandaa prompt ya video. Jaribu tena baada ya muda mfupi.' });
+  }
+});
+
 registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
 
 
