@@ -105,7 +105,7 @@ export function initializeBilling(db) {
     (config_key,label,service,unit,provider_cost,customer_price,currency,notes,updated_at)
     VALUES (?,?,?,?,?,?,?,?,?)`);
   for (const p of DEFAULT_PRICING) priceInsert.run(...p, now);
-  db.prepare("DELETE FROM admin_pricing WHERE config_key IN ('video_5s_tzs','video_realistic_5s_tzs','video_stylized_5s_tzs','video_cartoon_5s_tzs','studio_video_second_tzs','studio_motion_second_tzs','studio_avatar_video_second_tzs')").run();
+  db.prepare("DELETE FROM admin_pricing WHERE config_key IN ('video_5s_tzs','video_realistic_5s_tzs','video_stylized_5s_tzs','video_cartoon_5s_tzs','studio_video_second_tzs','studio_motion_second_tzs','studio_avatar_video_second_tzs','fal_image_tzs','fal_video_second_tzs','fal_music_minute_tzs','fal_voice_1000_chars_tzs','fal_speech_minute_tzs','fal_animation_tzs','fal_motion_second_tzs','fal_avatar_video_second_tzs','fal_talking_photo_second_tzs')").run();
 
   db.prepare(`INSERT OR IGNORE INTO admin_pricing
     (config_key,label,service,unit,provider_cost,customer_price,currency,notes,updated_at)
