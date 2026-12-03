@@ -94,7 +94,7 @@ def validate_job(job: dict[str, Any], *, require_identity: bool = False) -> dict
         "aspect_ratio": aspect_ratio,
         "quality": quality,
         "seed": seed,
-        "owner_id": str(int(owner_id)),
+        "owner_id": str(int(owner_id)) if require_identity else "pilot",
         "job_id": job_id,
     }
 
