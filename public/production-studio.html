@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:dark;--bg:#07070b;--panel:#101017;--panel2:#171321;--line:#30283d;--muted:#a5a1b5;--text:#f7f4ff;--violet:#a78bfa;--pink:#e879f9;--cyan:#67e8f9;--gold:#f2b544}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#35205b 0,transparent 42%),var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
-header{background:#090910eF;color:white;padding:16px max(16px,calc((100% - 1060px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}header a{color:#ddd6ea;text-decoration:none;font-weight:700}
+header{background:#090910eF;color:white;padding:16px max(16px,calc((100% - 1060px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}header a{color:#ddd6ea;text-decoration:none;font-weight:700}.studio-home-brand{font-weight:900;letter-spacing:.12em;color:#fff!important}.studio-home-brand:hover,header nav a:hover{color:#c4a7ff!important}
 main{max-width:1060px;margin:auto;padding:22px 16px 50px}.intro{padding:8px 0 18px}.intro h1{font-size:clamp(28px,5vw,42px);margin:6px 0;color:#fff}.intro p{color:var(--muted);line-height:1.55;margin:6px 0}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 18px}.tabs button,.btn{border:1px solid #413550;border-radius:13px;padding:13px 12px;font:inherit;font-weight:750;cursor:pointer}.tabs button{background:#171321;color:#d9d0e8}.tabs button[aria-selected=true],.btn.primary{background:linear-gradient(100deg,#8b5cf6,#c084fc);color:#100b19;border-color:transparent}.btn.gold{background:linear-gradient(100deg,#f2b544,#f7d38b);color:#21172a;border:0}.btn.soft{background:#211a2c;color:#eee7fa;border-color:#49365e}
 .panel{background:linear-gradient(145deg,#15141d,#0e0e14);border:1px solid var(--line);border-radius:20px;padding:clamp(15px,3vw,24px);margin:12px 0;box-shadow:0 12px 35px #0005}.panel h2{margin:0 0 7px;color:#f5efff}.muted,.help{color:var(--muted);line-height:1.5}.help{font-size:.9rem}
@@ -16,7 +16,7 @@ main{max-width:1060px;margin:auto;padding:22px 16px 50px}.intro{padding:8px 0 18
 .progress-wrap{display:flex;align-items:center;gap:10px;margin-top:12px}.progress-wrap progress{flex:1;accent-color:#a78bfa}
 @media(max-width:650px){main{padding:12px 10px 32px}header{padding:14px 12px}.tabs{grid-template-columns:repeat(2,1fr)}.tabs button{min-height:54px}.grid,.workflow-grid{grid-template-columns:1fr}.actions{display:grid;grid-template-columns:1fr}.actions .btn{width:100%}.panel{border-radius:16px}.timeline-scene{flex-basis:92px;min-height:72px}}
 </style></head><body>
-<header><strong>MLIMANI STUDIO</strong><nav><a href="/studio.html">← Rudi Studio</a></nav></header>
+<header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Studio">MLIMANI STUDIO</a><nav><a href="/">← Rudi Studio</a></nav></header>
 <main><div class="intro"><span class="pill">CREATIVE WORKSPACE</span><h1>Tengeneza kazi zako</h1><p>Panga na uhifadhi miradi yako, au tengeneza AI Video zenye mwendo na sauti. Kwa sasa huduma ya kuunda inayopatikana ni AI Video.</p></div>
 <nav class="tabs" aria-label="Huduma za Studio">
 <button data-tab="record" aria-selected="true">📁 My Projects</button><button data-tab="ai" aria-selected="false">✨ AI Video</button>
