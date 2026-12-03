@@ -50,7 +50,7 @@ small,.muted{color:var(--muted)}.status{display:inline-block;border-radius:999px
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'');
-function tag(p){if(p.ready&&p.selected)return '<span class="status ready">Active · Selected</span>';if(p.ready)return '<span class="status ready">Ready · Not selected</span>';if(p.credentialConfigured&&p.integrationStatus!=='active')return '<span class="status planned">Key exists · Integration planned</span>';if(p.integrationStatus==='planned')return '<span class="status planned">Planned</span>';return '<span class="status key">Needs API key</span>'}
+function tag(p){if(p.ready&&p.selected)return '<span class="status ready">Active · Selected</span>';if(p.ready)return '<span class="status ready">Ready · Not selected</span>';if(p.credentialConfigured&&p.integrationStatus!=='active')return '<span class="status planned">Key exists · Integration planned</span>';if(p.integrationStatus==='planned')return '<span class="status planned">Planned</span>';if(p.credentialConfigured)return '<span class="status key">Key exists · Not enabled or incomplete</span>';return '<span class="status key">Needs API key</span>'}
 function render(data){
  $('services').innerHTML='';
  (data.services||[]).forEach(s=>{const d=document.createElement('div');d.className='service';const n=document.createElement('strong');n.textContent=s.name+' — '+(s.available?'Available':'Not ready');const p=document.createElement('div');p.className='muted';p.textContent=s.description+' · Providers: '+(s.providers||[]).map(x=>x.name).join(', ');d.append(n,p);$('services').append(d)});
