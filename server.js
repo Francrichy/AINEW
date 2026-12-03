@@ -11,6 +11,7 @@ import { initializeBilling, registerBillingRoutes, syncBillingPlans, walletModeE
 import { registerFilmJobRoutes } from './film-jobs.js';
 import { buildAiProviderCatalog } from './ai-provider-registry.js';
 import { registerStudioFalRoutes } from './studio-fal-adapter.js';
+import { registerStudioLtx25Routes } from './studio-ltx25-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
 import { registerPawaPayRoutes } from './pawapay.js';
 import { createPersistentUserStore } from './auth-store.js';
@@ -687,6 +688,8 @@ const R2_SECRET_ACCESS_KEY = env.R2_SECRET_ACCESS_KEY || '';
 const studioS3 = R2_BUCKET && R2_ENDPOINT && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY
   ? new S3Client({ region: 'auto', endpoint: R2_ENDPOINT, forcePathStyle: true, credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY } })
   : null;
+// LTX-2.5 customer routes remain fail-closed until Admin explicitly enables the endpoint.
+registerStudioLtx25Routes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET });
 const studioPrefix = userId => 'mlimani-studio/users/' + userId + '/';
 const studioSafeName = value => String(value || 'media').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0,100) || 'media';
 registerStudioLibraryRoutes(app, { need, pluginTestAllowed, studioS3, R2_BUCKET, studioSafeName, randomUUID });
