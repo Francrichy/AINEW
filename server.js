@@ -212,8 +212,6 @@ app.post('/api/studio/prompt', need, async (req, res) => {
         });
         const data = await response.json().catch(() => ({}));
         const candidate = String(data.choices?.[0]?.message?.content || '').trim()
-          .replace(/^\`\`\`(?:text|markdown)?\s*/i, '')
-          .replace(/\s*\`\`\`$/i, '')
           .trim();
         if (response.ok && candidate) {
           prompt = candidate.slice(0, 1800);
