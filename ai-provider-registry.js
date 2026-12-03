@@ -4,6 +4,7 @@ const providerDefinitions = [
   { id: 'liveavatar', name: 'LiveAvatar', services: ['live_avatar', 'live_call', 'avatar_library'], key: 'LIVEAVATAR_API_KEY', integration: 'active', description: 'Live avatars, real-time calls and avatar catalog.' },
   { id: 'pollinations', name: 'Pollinations', services: ['image_generation', 'video_generation'], key: 'POLLINATIONS_API_KEY', integration: 'active', description: 'Current short-video generation adapter.' },
   { id: 'openrouter-video', name: 'OpenRouter Video', services: ['video_generation'], key: 'OPENROUTER_API_KEY', integration: 'active', description: 'Asynchronous video generation adapter; model pricing may apply.' },
+  { id: 'ltx25', name: 'LTX-2.5 · RunPod', services: ['video_generation'], key: 'RUNPOD_API_KEY', serviceRequiredEnv: { video_generation: ['RUNPOD_LTX25_ENDPOINT_ID','LTX25_CUSTOMER_ENABLED','R2_BUCKET','R2_ENDPOINT','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY'] }, integration: 'active', description: 'Mlimani primary video engine. RunPod endpoint and private R2 storage must be configured; customer generation remains disabled until explicitly enabled.' },
   { id: 'openrouter-chat', name: 'OpenRouter', services: ['chat', 'text_generation'], key: 'OPENROUTER_API_KEY', integration: 'active', description: 'Text and chat model routing.' },
   { id: 'elevenlabs', name: 'ElevenLabs', services: ['music_generation'], key: 'ELEVENLABS_API_KEY', integration: 'active', description: 'Music generation adapter is available in Mlimani Studio.' },
   { id: 'cartesia', name: 'Cartesia', services: ['voice_generation'], key: 'CARTESIA_API_KEY', integration: 'active', description: 'Text-to-speech adapter is available; a valid voice ID and approved price are required.' },
@@ -13,7 +14,6 @@ const providerDefinitions = [
   { id: 'runway', name: 'Runway', services: ['video_generation', 'motion'], key: 'RUNWAY_API_KEY', integration: 'active', description: 'Text-to-video and motion task adapter is available; Admin-approved pricing is required.' },
   { id: 'luma', name: 'Luma', services: ['video_generation', 'motion'], key: 'LUMA_AGENTS_API_KEY', integration: 'active', description: 'Ray video generation and motion task adapter is available; Admin-approved pricing is required.' },
   { id: 'heygen', name: 'HeyGen', services: ['avatar_video', 'avatar_library'], key: 'HEYGEN_API_KEY', integration: 'active', description: 'Avatar and talking-photo video adapter plus avatar/voice catalog are available; Admin-approved pricing is required.' },
-  { id: 'fal', name: 'fal.ai', services: ['voice_generation', 'music_generation', 'speech_to_text', 'speech_recognition', 'video_generation', 'image_generation', 'image_editing', 'animation', 'motion', 'avatar_video', 'talking_photo'], key: 'FAL_API_KEY', serviceRequiredEnv: { image_generation: ['FAL_IMAGE_MODEL','FAL_IMAGE_INPUT_TEMPLATE'], image_editing: ['FAL_IMAGE_MODEL','FAL_IMAGE_INPUT_TEMPLATE'], video_generation: ['FAL_VIDEO_MODEL','FAL_VIDEO_INPUT_TEMPLATE'], music_generation: ['FAL_MUSIC_MODEL','FAL_MUSIC_INPUT_TEMPLATE'], voice_generation: ['FAL_VOICE_MODEL','FAL_VOICE_INPUT_TEMPLATE'], speech_to_text: ['FAL_SPEECH_MODEL','FAL_SPEECH_INPUT_TEMPLATE'], speech_recognition: ['FAL_SPEECH_MODEL','FAL_SPEECH_INPUT_TEMPLATE'], animation: ['FAL_ANIMATION_MODEL','FAL_ANIMATION_INPUT_TEMPLATE'], motion: ['FAL_MOTION_MODEL','FAL_MOTION_INPUT_TEMPLATE'], avatar_video: ['FAL_AVATAR_VIDEO_MODEL','FAL_AVATAR_VIDEO_INPUT_TEMPLATE'], talking_photo: ['FAL_AVATAR_VIDEO_MODEL','FAL_AVATAR_VIDEO_INPUT_TEMPLATE'] }, integration: 'active', description: 'fal.ai queue adapter is implemented for image, video, music, voice, speech, animation, motion and talking-avatar tasks. Each task still needs its model, input template and Admin-approved price.' },
   { id: 'did', name: 'D-ID', services: ['avatar_video', 'talking_photo'], key: 'DID_API_KEY', integration: 'planned', description: 'Talking-photo provider integration planned.' }
 ];
 
@@ -37,6 +37,7 @@ export function buildAiProviderCatalog(env = process.env) {
     const credentialConfigured = Boolean(env[provider.key]);
     const selected = provider.id === 'pollinations' && videoChoice === 'pollinations'
       || provider.id === 'openrouter-video' && videoChoice === 'openrouter'
+      || provider.id === 'ltx25' && String(env.LTX25_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
       || ['liveavatar', 'elevenlabs', 'cartesia', 'deepgram', 'stability', 'heygen', 'openrouter-chat'].includes(provider.id)
       || provider.id === 'runway' && String(env.STUDIO_MOTION_PROVIDER || 'runway').toLowerCase() === 'runway'
       || provider.id === 'luma' && String(env.STUDIO_MOTION_PROVIDER || 'runway').toLowerCase() === 'luma'
