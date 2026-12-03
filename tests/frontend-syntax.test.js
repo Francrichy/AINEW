@@ -84,7 +84,8 @@ test('Video Creator uses LTX-2.5 with 720p/1080p options and Admin-controlled pr
   assert.match(server, /registerStudioLtx25Routes/);
   assert.doesNotMatch(server, /registerStudioFalRoutes|\/api\/video\/estimate|app\.post\('\/api\/video'/);
   assert.doesNotMatch(adapter, /avatar-video|motion\/estimate/);
-  assert.doesNotMatch(registry, /fal\.ai|pollinations|openrouter-video|heygen|runway|luma/);
+  assert.doesNotMatch(registry, /fal\.ai|id: 'fal'|openrouter-video|heygen|runway|luma/);
+  assert.match(registry, /id: 'pollinations'.*services: \['image_generation'\]/);
   assert.deepEqual((registry.match(/id: 'ltx25'/g) || []).length, 1);
   assert.match(adapter, /studio_ltx25_720p_second_tzs/);
   assert.match(adapter, /studio_ltx25_1080p_second_tzs/);
