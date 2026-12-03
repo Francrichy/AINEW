@@ -64,24 +64,27 @@ test('registration and login return users to their signed-in account', () => {
   assert.match(store, /AINEW_CONFIG_DATABASE_URL/);
 });
 
-test('AI Video offers quality tiers with upfront estimates and Admin-controlled prices', () => {
+test('Video Creator uses LTX-2.5 with 720p/1080p options and Admin-controlled prices', () => {
   const html = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   const server = readFileSync('server.js', 'utf8');
+  const adapter = readFileSync('studio-ltx25-adapter.js', 'utf8');
   const billing = readFileSync('billing.js', 'utf8');
-  assert.match(html, /id="videoAvatarQuality"/);
-  assert.match(html, /value="realistic"/);
-  assert.match(html, /value="stylized"/);
-  assert.match(html, /value="cartoon"/);
+  assert.match(html, /id="aiResolution"/);
+  assert.match(html, /value="720p"/);
+  assert.match(html, /value="1080p"/);
+  assert.match(html, /value="6"/);
+  assert.match(html, /value="8"/);
+  assert.match(html, /value="10"/);
   assert.match(html, /getVideoEstimate\(\)/);
   assert.match(html, /expectedChargeTzs:estimate\.estimatedChargeTzs/);
-  assert.match(server, /app\.get\('\/api\/video\/estimate'/);
-  assert.match(server, /video_realistic_5s_tzs/);
-  assert.match(server, /video_stylized_5s_tzs/);
-  assert.match(server, /video_cartoon_5s_tzs/);
-  assert.match(server, /VISUAL AVATAR QUALITY/);
-  assert.match(billing, /AI Video – Avatar halisi/);
-  assert.match(billing, /AI Video – Avatar ya mtindo/);
-  assert.match(billing, /AI Video – Katuni/);
+  assert.match(html, /\/api\/studio\/ltx25\/estimate/);
+  assert.match(html, /\/api\/studio\/ltx25\/jobs/);
+  assert.doesNotMatch(html, /videoAvatarQuality|adPurpose|fetch\('\/api\/video/);
+  assert.match(server, /registerStudioLtx25Routes/);
+  assert.match(adapter, /studio_ltx25_720p_second_tzs/);
+  assert.match(adapter, /studio_ltx25_1080p_second_tzs/);
+  assert.match(billing, /LTX-2\.5 Video 720p/);
+  assert.match(billing, /LTX-2\.5 Video 1080p/);
 });
 
 test('Live Talk uses realistic provider avatars and does not fall back to sandbox', () => {
