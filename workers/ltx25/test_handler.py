@@ -156,6 +156,18 @@ class LTX25ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "Test", "aspect_ratio": "4:3"})
 
+    def test_model_canvas_dimensions_align_to_32px_grid_and_final_dimensions(self):
+        from handler import RESOLUTIONS, _model_canvas_dimensions
+        for tier in ("720p", "1080p"):
+            for ratio, (target_width, target_height) in RESOLUTIONS[tier].items():
+                width, height = _model_canvas_dimensions(tier, ratio)
+                self.assertEqual(width % 32, 0)
+                self.assertEqual(height % 32, 0)
+                self.assertGreaterEqual(width, target_width)
+                self.assertGreaterEqual(height, target_height)
+                self.assertLess(width - target_width, 32)
+                self.assertLess(height - target_height, 32)
+
     def test_720p_and_1080p_resolution_profiles(self):
         from handler import RESOLUTIONS
         for resolution, expected in {
