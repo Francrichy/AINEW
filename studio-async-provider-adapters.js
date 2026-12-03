@@ -34,8 +34,6 @@ const parseBody = async response => {
   return body;
 };
 
-const voiceSeconds = script => Math.max(5, Math.min(600, Math.ceil(String(script || '').trim().split(/\s+/).filter(Boolean).length / 2.5)));
-
 export function registerStudioAsyncProviderRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet }) {
   const now = () => Date.now();
   const getPrice = key => Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(key)?.customer_price || 0);
