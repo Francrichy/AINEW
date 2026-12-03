@@ -126,8 +126,11 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
       .run(id, req.user.id, input.prompt, input.durationSeconds, input.aspectRatio, input.seed, charge, now, now);
 
     try {
-      consumeWalletCredits(db, req.user.id, 'cash', charge, 'Mlimani Studio LTX-2.5 reservation ' + id);
-      db.prepare("UPDATE studio_ltx25_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
+      const reserveAndCharge = db.transaction(() => {
+        consumeWalletCredits(db, req.user.id, 'cash', charge, 'Mlimani Studio LTX-2.5 reservation ' + id);
+        db.prepare("UPDATE studio_ltx25_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
+      });
+      reserveAndCharge();
       const submitted = await runpodFetch(config, '/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
