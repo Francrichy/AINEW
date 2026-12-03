@@ -81,7 +81,7 @@ main{max-width:1060px;margin:auto;padding:22px 16px 50px}.intro{padding:8px 0 18
 <p class="help">Unaweza kuchagua mandhari na aina ya jengo. AI itajumuisha chaguo lako kwenye prompt; unaweza pia kuandika eneo tofauti kwenye maelezo yako.</p>
 <p class="help">Ushauri: eleza kitendo kimoja kikuu, mhusika/bidhaa, eneo na unachotaka kamera ionyeshe. Kwa clip ya sekunde 6–10, usijaze matukio mengi.</p><div class="actions"><button class="btn soft" id="prepareVideoPrompt">1. AI iboreshe prompt yangu</button></div>
 <label for="videoPrompt">2. Kagua AI Video Prompt</label><p class="help">Andika wazo lako kwa Kiswahili. AI litabadilisha maelezo yako kuwa prompt iliyo wazi kwa ajili ya kutengeneza video. Mazungumzo au maneno unayotaka yasikike kwenye video yatabaki katika lugha uliyochagua.</p><textarea id="videoPrompt" maxlength="1600" placeholder="AI itaandaa maelezo ya kiufundi hapa. Unaweza kuyakagua na kuyarekebisha kabla ya kuanza."></textarea>
-<div class="grid"><div><label for="aiResolution">Ubora wa video</label><select id="aiResolution"><option value="720p">720p – Standard</option><option value="1080p">1080p – Full HD</option></select><p class="help">Chagua 720p au 1080p. Bei itaonyeshwa kabla ya kuthibitisha.</p></div><div><label for="aiDuration">Urefu wa clip</label><select id="aiDuration"><option value="6">Sekunde 6</option><option value="8">Sekunde 8</option><option value="10">Sekunde 10</option></select></div><div><label for="aspectRatio">Muonekano</label><select id="aspectRatio"><option value="9:16">Wima – TikTok/Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div></div>
+<div class="grid"><div><label for="aiResolution">Ubora wa video</label><select id="aiResolution"><option value="720p">MLIMANI LABS 2.0 – 720P</option><option value="1080p">MLIMANI LABS 2.1 – 1080P</option></select><p class="help">Chagua 720p au 1080p. Bei itaonyeshwa kabla ya kuthibitisha.</p></div><div><label for="aiDuration">Urefu wa clip</label><select id="aiDuration"><option value="6">Sekunde 6</option><option value="8">Sekunde 8</option><option value="10">Sekunde 10</option></select></div><div><label for="aspectRatio">Muonekano</label><select id="aspectRatio"><option value="9:16">Wima – TikTok/Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div></div>
 <div class="actions"><button class="btn primary" id="generateVideo">3. Tengeneza AI Video</button></div>
 <div id="videoPriceEstimate" class="status">Tunapima bei kulingana na ubora na muda wa video.</div><div id="aiVideoStatus" class="status">Hakuna malipo yatakayofanyika kabla ya kuonyesha bei na kupata uthibitisho wako.</div>
 <video id="aiVideoPreview" class="hidden" controls playsinline></video>
@@ -183,7 +183,7 @@ async function prepareFilmScenes(){
  finally{$('prepareFilmScenes').disabled=false}
 }
 async function loadFilmEstimate(totalSeconds){
- const token=auth();const r=await fetch('/api/studio/film/estimate?durationSeconds='+totalSeconds,{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kupata makadirio');return d;
+ const token=auth();const r=await fetch('/api/studio/film/estimate?durationSeconds='+totalSeconds,{headers:{Authorization:'Bearer '+token}});const d=await readStudioApiJson(r,'Makadirio ya video');if(!r.ok)throw new Error(d.error||'Imeshindikana kupata makadirio');return d;
 }
 async function startFilmRender(){
  const token=auth();if(!token){setStatus('filmRenderStatus','Tafadhali ingia kwanza.');return}
@@ -237,6 +237,15 @@ $('generateMusic').onclick=async()=>{const token=auth(),theme=$('theme').value.t
 let generatedVideoBlob=null,generatedVideoUrl=null,lastCompletedLtxJobId=null;
 async function prepareVideoPrompt(){const token=auth();if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}const message=$('videoKeyMessage').value.trim();if(message.length<8){setStatus('aiVideoStatus','Eleza bidhaa, huduma au ujumbe wa video kwanza.');return}$('prepareVideoPrompt').disabled=true;setStatus('aiVideoStatus','AI inaandaa prompt ya video...');try{const brief='You are Mlimani Labs AI Video Prompt Coach, serving customers in Tanzania. The customer may write in natural Tanzanian Kiswahili, colloquial Swahili, English, or a mixture; understand the meaning directly and never ask the customer to translate. Convert the brief provided by the customer into ONE clear, production-ready visual prompt in concise natural English so the video generation system can follow them clearly. User language for any spoken words: '+$('videoLanguage').value+'. Video type: '+$('videoGoal').value+'. Title: '+$('videoTitle').value+'. Audience: '+$('videoAudience').value+'. User brief (preserve its intent and all named product details): '+message+'. Visual preference: '+$('videoStyle').value+'. Scene/environment selection: '+getVideoSceneGuidance()+'. Clip duration: '+$('aiDuration').value+' seconds. Aspect ratio: '+$('aspectRatio').value+'. Resolution: '+$('aiResolution').value+'. Keep the technical visual prompt in concise natural English for AI video generation, but preserve any requested spoken dialogue, slogan, on-screen wording, names, and product details verbatim in the selected language. Understand Tanzanian expressions and context; do not flatten or reinterpret local meaning. The customer-facing instructions and explanations must remain in simple Kiswahili. Structure it as: main subject and appearance; one primary visible action in a logical sequence; setting and time of day; lighting and visual style; shot size and one simple camera movement; background activity; audio/dialogue only if the user requested it; clear ending frame. For a 6–10 second clip, prioritize ONE main subject and ONE primary action. Do not invent logos, product labels, slogans, extra people, dialogue or events not requested. Avoid contradictory instructions, multiple camera moves, rapid scene changes, long lists of actions, vague adjectives and unnecessary negative prompts. If the brief asks for too many actions, keep the most important action and make the prompt coherent rather than cramming everything in. Return only the final prompt, no headings or explanation, maximum 1400 characters.';const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[{role:'user',content:brief}]})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuandaa prompt');$('videoPrompt').value=String(d.reply||'').trim().slice(0,1500);setStatus('aiVideoStatus','Prompt iko tayari. Isome na uirekebishe kabla ya kutengeneza video.');}catch(e){setStatus('aiVideoStatus',e.message)}finally{$('prepareVideoPrompt').disabled=false}}
 $('prepareVideoPrompt').onclick=prepareVideoPrompt;
+
+async function readStudioApiJson(response, context='Ombi la huduma'){
+ const raw=await response.text();
+ try{return raw?JSON.parse(raw):{}}catch(error){
+  const contentType=response.headers.get('content-type')||'haijatajwa';
+  const preview=raw.replace(/\\s+/g,' ').slice(0,180);
+  throw new Error(context+': seva imerudisha majibu yasiyo JSON (HTTP '+response.status+', '+contentType+'). '+(preview||'Hakuna maudhui yaliyorejeshwa.'));
+ }
+}
 async function getVideoEstimate(){
  const token=auth();if(!token)return null;
  const params=new URLSearchParams({durationSeconds:$('aiDuration').value,resolution:$('aiResolution').value,aspectRatio:$('aspectRatio').value});
@@ -247,7 +256,7 @@ async function refreshVideoEstimate(){
  try{
   const d=await getVideoEstimate();
   if(!d){setStatus('videoPriceEstimate','Ingia kwenye akaunti ili kuona bei ya video.');return}
-  setStatus('videoPriceEstimate','Mlimani AI Video · Ubora '+$('aiResolution').value+' · sekunde '+d.durationSeconds+'\\nBei kwa sekunde: TZS '+Number(d.customerPricePerSecondTzs).toLocaleString('sw-TZ')+'\\nJumla: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+'\\n'+(d.note||''));
+  setStatus('videoPriceEstimate','Mlimani AI Video · Ubora '+($('aiResolution').value==='720p'?'MLIMANI LABS 2.0 – 720P':'MLIMANI LABS 2.1 – 1080P')+' · sekunde '+d.durationSeconds+'\\nBei kwa sekunde: TZS '+Number(d.customerPricePerSecondTzs).toLocaleString('sw-TZ')+'\\nJumla: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+'\\n'+(d.note||''));
   $('generateVideo').disabled=!d.enabled;
  }catch(e){setStatus('videoPriceEstimate',e.message);$('generateVideo').disabled=true}
 }
@@ -264,17 +273,17 @@ async function generateAiVideo(){
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
   const estimate=await getVideoEstimate();
   if(!estimate||!estimate.enabled)throw new Error(estimate?.note||'Huduma ya AI Video bado haijawezeshwa.');
-  const confirmed=window.confirm('MLIMANI AI VIDEO\\nUbora: '+resolution+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
+  const confirmed=window.confirm('MLIMANI LABS STUDIO\\nUbora: '+(resolution==='720p'?'MLIMANI LABS 2.0 – 720P':'MLIMANI LABS 2.1 – 1080P')+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
   const r=await fetch('/api/studio/ltx25/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs})});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
+  const d=await readStudioApiJson(r,'Kuanzisha video');if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
   const jobId=d.jobId;localStorage.setItem('mlimani-ltx25-job',jobId);
   let finalStatus='preparing',latest=d;
   for(let i=0;i<180;i++){
    await new Promise(ok=>setTimeout(ok,5000));
    const p=await fetch('/api/studio/ltx25/jobs/'+encodeURIComponent(jobId),{headers:{Authorization:'Bearer '+token}});
-   const pd=await p.json();if(!p.ok)throw new Error(pd.error||'Imeshindikana kuangalia hali ya video.');
+   const pd=await readStudioApiJson(p,'Kufuatilia video');if(!p.ok)throw new Error(pd.error||'Imeshindikana kuangalia hali ya video.');
    latest=pd;finalStatus=pd.status;
    if(finalStatus==='preparing')setStatus('aiVideoStatus','Video inatayarishwa...');
    else if(finalStatus==='generating')setStatus('aiVideoStatus','Inatengeneza video...');
