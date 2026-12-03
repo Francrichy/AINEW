@@ -73,13 +73,24 @@ def validate_job(job: dict[str, Any]) -> dict[str, Any]:
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2147483647:
         raise ValueError("seed must be an integer between 0 and 2147483647.")
 
+    owner_id = job.get("owner_id")
+    if isinstance(owner_id, bool) or not str(owner_id or "").isdigit() or int(owner_id) < 1:
+        raise ValueError("owner_id must be a positive server-assigned user ID.")
+
+    job_id = job.get("job_id")
+    try:
+        job_id = str(uuid.UUID(str(job_id)))
+    except (ValueError, TypeError, AttributeError):
+        raise ValueError("job_id must be a valid server-assigned UUID.") from None
+
     return {
         "prompt": prompt.strip(),
         "duration_seconds": duration,
         "aspect_ratio": aspect_ratio,
         "quality": quality,
         "seed": seed,
-        "owner_id": "pilot",  # fixed namespace until trusted server-side tenant identity exists
+        "owner_id": str(int(owner_id)),
+        "job_id": job_id,
     }
 
 
@@ -202,7 +213,7 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
         model_paths = resolve_model_paths(model_dir)
         width, height = RESOLUTIONS[request["aspect_ratio"]]
         frames = request["duration_seconds"] * FPS + 1
-        job_id = str(event.get("id") or uuid.uuid4())
+        job_id = request["job_id"]
 
         with tempfile.TemporaryDirectory(prefix="ltx25-") as temp_dir:
             output_path = Path(temp_dir) / "result.mp4"
