@@ -6,10 +6,18 @@ on:
       - feature/ltx25-runpod-pilot
     paths:
       - "workers/ltx25/**"
+      - "studio-ltx25-adapter.js"
+      - "billing.js"
+      - "server.js"
+      - "tests/studio-ltx25-adapter.test.js"
       - ".github/workflows/ltx25-cpu-tests.yml"
   pull_request:
     paths:
       - "workers/ltx25/**"
+      - "studio-ltx25-adapter.js"
+      - "billing.js"
+      - "server.js"
+      - "tests/studio-ltx25-adapter.test.js"
       - ".github/workflows/ltx25-cpu-tests.yml"
 
 jobs:
@@ -24,6 +32,15 @@ jobs:
           python-version: "3.12"
       - name: Run CPU-only unit tests
         run: python -m unittest discover -s workers/ltx25 -p "test_*.py" -v
+      - name: Install Node dependencies
+        run: npm install
+      - name: Check application JavaScript syntax
+        run: |
+          node --check server.js
+          node --check billing.js
+          node --check studio-ltx25-adapter.js
+      - name: Run Node tests
+        run: npm test
 
   container-build:
     runs-on: ubuntu-latest
