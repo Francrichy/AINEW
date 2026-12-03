@@ -30,7 +30,7 @@ main{max-width:1060px;margin:auto;padding:22px 16px 50px}.intro{padding:8px 0 18
 <div class="actions"><button class="btn gold" id="downloadRecording" disabled>Pakua video uliyorekodi</button><button class="btn soft" id="downloadUpload" disabled>Pakua nakala ya video uliyopakia</button><button class="btn primary" id="saveRecordingCloud" disabled>Hifadhi kwenye kifaa hiki</button><button class="btn primary" id="saveUploadCloud" disabled>Hifadhi kwenye kifaa hiki</button></div><div id="projects" class="panel" style="margin-top:18px"><h3>Miradi yangu ya Studio</h3><p class="help">Miradi itahifadhiwa kwenye kifaa na browser hii bila gharama ya Cloud. Haitasawazishwa kwenye vifaa vingine.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua cloud storage...</div><div id="projectList"></div></div>
 <p class="help">Kurekodi na kuhifadhi miradi hufanyika kwenye kifaa chako bila Cloud. Miradi itaonekana kwenye browser hii tu; pakua nakala ya ziada ili usiipoteze ukibadilisha kifaa au browser. Kwa filamu ndefu, fungua kichupo cha Long Video Creator ili kupanga scenes kwenye storyboard na timeline.</p>
 </section>
-<section id="ai" class="panel hidden"><h2>Video Creator</h2><p class="muted">Fuata hatua hizi: eleza wazo, tengeneza prompt, ikague, kisha tengeneza na uhifadhi video. Kwa sasa AI inatoa clip za sekunde 5 au 15; si filamu kamili ya dakika 30.</p>
+<section id="ai" class="panel hidden"><h2>Video Creator</h2><p class="muted">Tengeneza video za LTX-2.5 zenye mwendo na sauti. Chagua 720p au 1080p, urefu wa clip na muonekano. Kagua bei kabla ya kuthibitisha.</p>
 <div class="workflow-grid">
  <div><label for="videoTitle">Jina la video / mradi</label><input id="videoTitle" maxlength="100" placeholder="Mfano: Tangazo la Mlimani Coffee"></div>
  <div><label for="videoGoal">Unatengeneza video ya aina gani?</label><select id="videoGoal"><option value="Tangazo la bidhaa au huduma">Tangazo la bidhaa/huduma</option><option value="Video ya mitandao ya kijamii">Mitandao ya kijamii</option><option value="Video ya elimu au maelekezo">Elimu/maelekezo</option><option value="Video ya biashara au kampuni">Biashara/kampuni</option><option value="Video ya tukio">Tukio</option><option value="Scene ya filamu">Scene ya filamu</option></select></div>
@@ -41,13 +41,12 @@ main{max-width:1060px;margin:auto;padding:22px 16px 50px}.intro{padding:8px 0 18
 <label for="videoStyle">Muonekano na mazingira ya video</label><textarea id="videoStyle" rows="2" placeholder="Mfano: Picha halisi, mwanga wa asubuhi, mazingira ya kisasa, kamera laini..."></textarea>
 <div class="actions"><button class="btn soft" id="prepareVideoPrompt">1. AI iandae maelezo ya video</button></div>
 <label for="videoPrompt">2. Kagua na urekebishe prompt ya video</label><textarea id="videoPrompt" maxlength="1600" placeholder="Prompt ya video itaonekana hapa. Unaweza kuibadilisha kabla ya kuanza."></textarea>
-<div class="grid"><div><label for="videoAvatarQuality">Ubora wa wahusika / avatars</label><select id="videoAvatarQuality"><option value="realistic">Mtu halisi – ubora wa juu</option><option value="stylized">Mtu wa kisanii – ubora wa kati</option><option value="cartoon">Katuni – gharama nafuu</option></select><p class="help">Bei hutofautiana kulingana na ubora uliochagua na urefu wa video.</p></div><div><label for="aiDuration">Urefu wa clip</label><select id="aiDuration"><option value="5">Sekunde 5</option><option value="15">Sekunde 15</option></select></div><div><label for="aspectRatio">Muonekano</label><select id="aspectRatio"><option value="9:16">Wima – TikTok/Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div></div>
-<label class="check"><input type="checkbox" id="adPurpose"> Hili ni tangazo la bidhaa (sekunde 15)</label>
+<div class="grid"><div><label for="aiResolution">Ubora wa video</label><select id="aiResolution"><option value="720p">720p – Standard</option><option value="1080p">1080p – Full HD</option></select><p class="help">Chagua 720p au 1080p. Bei itaonyeshwa kabla ya kuthibitisha.</p></div><div><label for="aiDuration">Urefu wa clip</label><select id="aiDuration"><option value="6">Sekunde 6</option><option value="8">Sekunde 8</option><option value="10">Sekunde 10</option></select></div><div><label for="aspectRatio">Muonekano</label><select id="aspectRatio"><option value="9:16">Wima – TikTok/Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div></div>
 <div class="actions"><button class="btn primary" id="generateVideo">3. Tengeneza AI Video</button></div>
 <div id="videoPriceEstimate" class="status">Tunapima bei kulingana na ubora na muda wa video.</div><div id="aiVideoStatus" class="status">Hakuna malipo yatakayofanyika kabla ya kuonyesha bei na kupata uthibitisho wako.</div>
 <video id="aiVideoPreview" class="hidden" controls playsinline></video>
 <div class="actions"><button id="downloadAiVideo" class="btn gold hidden">Pakua AI Video</button><button id="saveAiVideoCloud" class="btn primary hidden">Hifadhi video kwenye Miradi yangu</button></div>
-<p class="help">Baada ya video kukamilika, unaweza kuipakua au kuihifadhi kwenye Miradi yangu kwenye kifaa hiki.</p>
+<p class="help">Video ikikamilika, unaweza kuisikiliza, kuipakua au kuihifadhi kwenye Miradi yangu.</p>
 </section>
 <section id="music" class="panel hidden"><h2>Music Generator</h2><p class="muted">Andaa lyrics na uzalishe audio ya AI. Uzalishaji wa muziki unahitaji API key ya provider na bei ya Studio Music kuidhinishwa na Admin kabla ya kutumia salio.</p>
 <div class="grid"><div><label for="songTitle">Jina la wimbo</label><input id="songTitle" placeholder="Jina la wimbo"></div><div><label for="genre">Aina ya muziki</label><select id="genre"><option>Bongo Flava</option><option>Afrobeats</option><option>Gospel</option><option>Singeli</option><option>Hip-hop</option><option>R&B</option><option>Acoustic</option></select></div><div><label for="songLang">Lugha</label><select id="songLang"><option>Kiswahili</option><option>English</option><option>Kiswahili and English</option></select></div><div><label for="mood">Hisia</label><select id="mood"><option>Furaha na matumaini</option><option>Mapenzi</option><option>Hamasa</option><option>Ibada na shukrani</option><option>Maisha na changamoto</option></select></div></div>
@@ -172,12 +171,69 @@ $('generateMusic').onclick=async()=>{const token=auth(),theme=$('theme').value.t
 let generatedVideoBlob=null,generatedVideoUrl=null;
 async function prepareVideoPrompt(){const token=auth();if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}const message=$('videoKeyMessage').value.trim();if(message.length<8){setStatus('aiVideoStatus','Eleza bidhaa, huduma au ujumbe wa video kwanza.');return}$('prepareVideoPrompt').disabled=true;setStatus('aiVideoStatus','AI inaandaa prompt ya video...');try{const brief='Andaa prompt moja ya kitaalamu ya kutengeneza video fupi kwa AI. Aina: '+$('videoGoal').value+'. Jina: '+$('videoTitle').value+'. Walengwa: '+$('videoAudience').value+'. Lugha: '+$('videoLanguage').value+'. Ujumbe: '+message+'. Muonekano: '+$('videoStyle').value+'. Toa prompt moja tu, yenye maelezo ya scene, mazingira, mwanga, movement ya kamera, subject na mwisho wa video. Usiongeze maelezo ya nje ya prompt. Iwe chini ya herufi 1500. Usidai video tayari imetengenezwa.';const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[{role:'user',content:brief}]})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuandaa prompt');$('videoPrompt').value=String(d.reply||'').trim().slice(0,1500);setStatus('aiVideoStatus','Prompt iko tayari. Isome na uirekebishe kabla ya kutengeneza video.');}catch(e){setStatus('aiVideoStatus',e.message)}finally{$('prepareVideoPrompt').disabled=false}}
 $('prepareVideoPrompt').onclick=prepareVideoPrompt;
-async function getVideoEstimate(){const token=auth();if(!token)return null;const duration=Number($('aiDuration').value),quality=$('videoAvatarQuality').value;const r=await fetch('/api/video/estimate?duration='+duration+'&quality='+encodeURIComponent(quality),{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kupata makadirio');return d}
-async function refreshVideoEstimate(){try{const d=await getVideoEstimate();if(!d){setStatus('videoPriceEstimate','Ingia kwenye akaunti ili kuona bei ya ubora uliochagua.');return}setStatus('videoPriceEstimate','Ubora: '+d.qualityLabel+'\\nMuda: sekunde '+d.duration+'\\nBei kwa sekunde 5: TZS '+Number(d.customerPricePer5SecondsTzs).toLocaleString('sw-TZ')+'\\nJumla: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+'\\n'+d.note);}catch(e){setStatus('videoPriceEstimate',e.message)}}
-$('videoAvatarQuality').addEventListener('change',refreshVideoEstimate);$('aiDuration').addEventListener('change',refreshVideoEstimate);
-async function generateAiVideo(){const token=auth();if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}const prompt=$('videoPrompt').value.trim(),duration=Number($('aiDuration').value),ad=$('adPurpose').checked,quality=$('videoAvatarQuality').value;if(prompt.length<3){setStatus('aiVideoStatus','Andika au andaa prompt ya video kwanza.');return}if(ad&&duration!==15){setStatus('aiVideoStatus','Tangazo linahitaji clip ya sekunde 15.');return}$('generateVideo').disabled=true;$('saveAiVideoCloud').classList.add('hidden');$('aiVideoPreview').classList.add('hidden');$('downloadAiVideo').classList.add('hidden');try{setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');const estimate=await getVideoEstimate();if(!estimate||!estimate.enabled)throw new Error(estimate?.note||'Huduma au bei haijawashwa.');const confirmed=window.confirm('MLIMANI AI VIDEO\\nUbora: '+estimate.qualityLabel+'\\nMuda: sekunde '+duration+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nMalipo yatakatwa baada ya video kufanikiwa. Endelea?');if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}setStatus('aiVideoStatus','Tunaomba AI itengeneze clip. Malipo yatakatwa baada ya provider kufanikiwa.');const r=await fetch('/api/video',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,duration,avatarQuality:quality,expectedChargeTzs:estimate.estimatedChargeTzs,aspectRatio:$('aspectRatio').value,purpose:ad?'advertisement':'video'})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video');aiJob=d.id;let status='working';for(let i=0;i<60&&status==='working';i++){await new Promise(ok=>setTimeout(ok,5000));const p=await fetch('/api/video/'+encodeURIComponent(aiJob),{headers:{Authorization:'Bearer '+token}});const pd=await p.json();if(!p.ok)throw new Error(pd.error||'Imeshindikana kuangalia hali');status=pd.status;}if(status!=='done')throw new Error(status==='error'?'AI imeshindwa kutengeneza video. Hakuna malipo yaliyokatwa. Jaribu tena.':'Video bado inaendelea au muda wa kusubiri umeisha. Angalia tena baadaye.');const file=await fetch('/api/video/'+encodeURIComponent(aiJob)+'/file',{headers:{Authorization:'Bearer '+token}});if(!file.ok)throw new Error('Video imetengenezwa lakini haikuweza kupakuliwa.');generatedVideoBlob=await file.blob();if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);generatedVideoUrl=URL.createObjectURL(generatedVideoBlob);$('aiVideoPreview').src=generatedVideoUrl;$('aiVideoPreview').classList.remove('hidden');$('downloadAiVideo').classList.remove('hidden');$('saveAiVideoCloud').classList.remove('hidden');$('downloadAiVideo').onclick=()=>{const a=document.createElement('a');a.href=generatedVideoUrl;a.download=(($('videoTitle').value.trim()||'mlimani-ai-video').replace(/[^a-z0-9-_]+/gi,'-'))+'.mp4';a.click()};setStatus('aiVideoStatus','Video iko tayari. Ubora: '+estimate.qualityLabel+'. Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'. Sikiliza, pakua au ihifadhi kwenye Miradi yangu.');}catch(e){setStatus('aiVideoStatus',e.message)}finally{$('generateVideo').disabled=false;refreshVideoEstimate()}}
+async function getVideoEstimate(){
+ const token=auth();if(!token)return null;
+ const params=new URLSearchParams({durationSeconds:$('aiDuration').value,resolution:$('aiResolution').value,aspectRatio:$('aspectRatio').value});
+ const r=await fetch('/api/studio/ltx25/estimate?'+params.toString(),{headers:{Authorization:'Bearer '+token}});
+ const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kupata makadirio');return d;
+}
+async function refreshVideoEstimate(){
+ try{
+  const d=await getVideoEstimate();
+  if(!d){setStatus('videoPriceEstimate','Ingia kwenye akaunti ili kuona bei ya video.');return}
+  setStatus('videoPriceEstimate','LTX-2.5 · '+d.resolution+' · sekunde '+d.durationSeconds+'\\nBei kwa sekunde: TZS '+Number(d.customerPricePerSecondTzs).toLocaleString('sw-TZ')+'\\nJumla: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+'\\n'+(d.note||''));
+  $('generateVideo').disabled=!d.enabled;
+ }catch(e){setStatus('videoPriceEstimate',e.message);$('generateVideo').disabled=true}
+}
+$('aiResolution').addEventListener('change',refreshVideoEstimate);
+$('aiDuration').addEventListener('change',refreshVideoEstimate);
+$('aspectRatio').addEventListener('change',refreshVideoEstimate);
+async function generateAiVideo(){
+ const token=auth();
+ if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
+ const prompt=$('videoPrompt').value.trim(),durationSeconds=Number($('aiDuration').value),resolution=$('aiResolution').value,aspectRatio=$('aspectRatio').value;
+ if(prompt.length<3){setStatus('aiVideoStatus','Andika au andaa prompt ya video kwanza.');return}
+ $('generateVideo').disabled=true;$('saveAiVideoCloud').classList.add('hidden');$('aiVideoPreview').classList.add('hidden');$('downloadAiVideo').classList.add('hidden');
+ try{
+  setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
+  const estimate=await getVideoEstimate();
+  if(!estimate||!estimate.enabled)throw new Error(estimate?.note||'LTX-2.5 bado haijawezeshwa.');
+  const confirmed=window.confirm('MLIMANI AI VIDEO · LTX-2.5\\nUbora: '+resolution+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
+  if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}
+  setStatus('aiVideoStatus','Tunatuma ombi la video...');
+  const r=await fetch('/api/studio/ltx25/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
+  const jobId=d.jobId;localStorage.setItem('mlimani-ltx25-job',jobId);
+  let finalStatus='preparing',latest=d;
+  for(let i=0;i<180;i++){
+   await new Promise(ok=>setTimeout(ok,5000));
+   const p=await fetch('/api/studio/ltx25/jobs/'+encodeURIComponent(jobId),{headers:{Authorization:'Bearer '+token}});
+   const pd=await p.json();if(!p.ok)throw new Error(pd.error||'Imeshindikana kuangalia hali ya video.');
+   latest=pd;finalStatus=pd.status;
+   if(finalStatus==='preparing')setStatus('aiVideoStatus','Video inatayarishwa...');
+   else if(finalStatus==='generating')setStatus('aiVideoStatus','LTX-2.5 inatengeneza video...');
+   else if(finalStatus==='completed'||finalStatus==='failed'||finalStatus==='refund_review')break;
+  }
+  if(finalStatus!=='completed'){
+   if(finalStatus==='failed'||finalStatus==='refund_review')throw new Error(latest.error||'Video imeshindwa. Angalia hali ya Wallet ikiwa marejesho yanahitaji ukaguzi.');
+   setStatus('aiVideoStatus','Video bado inatengenezwa. Kazi yako imehifadhiwa; unaweza kurudi kuangalia baadaye.');
+   return;
+  }
+  const file=await fetch('/api/studio/ltx25/jobs/'+encodeURIComponent(jobId)+'/file',{headers:{Authorization:'Bearer '+token}});
+  if(!file.ok)throw new Error('Video imekamilika lakini imeshindikana kuipakua.');
+  generatedVideoBlob=await file.blob();
+  if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);
+  generatedVideoUrl=URL.createObjectURL(generatedVideoBlob);
+  $('aiVideoPreview').src=generatedVideoUrl;$('aiVideoPreview').classList.remove('hidden');
+  $('downloadAiVideo').classList.remove('hidden');$('saveAiVideoCloud').classList.remove('hidden');
+  $('downloadAiVideo').onclick=()=>{const a=document.createElement('a');a.href=generatedVideoUrl;a.download=(($('videoTitle').value.trim()||'mlimani-ltx25-video').replace(/[^a-z0-9-_]+/gi,'-'))+'.mp4';a.click()};
+  localStorage.removeItem('mlimani-ltx25-job');
+  setStatus('aiVideoStatus','Video ya LTX-2.5 imekamilika. Ubora: '+resolution+'. Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'. Sikiliza au pakua video yenye sauti.');
+ }catch(e){setStatus('aiVideoStatus',e.message)}
+ finally{$('generateVideo').disabled=false;refreshVideoEstimate()}
+}
 $('generateVideo').onclick=generateAiVideo;
-$('saveAiVideoCloud').onclick=()=>{if(!generatedVideoBlob)return;const title=$('videoTitle').value.trim()||'AI Video';const file=new File([generatedVideoBlob],'mlimani-ai-video.mp4',{type:generatedVideoBlob.type||'video/mp4'});$('saveAiVideoCloud').disabled=true;saveStudioLocal(file,'video',title,Number($('aiDuration').value),'aiVideoStatus').finally(()=>$('saveAiVideoCloud').disabled=false)};
+$('saveAiVideoCloud').onclick=()=>{if(!generatedVideoBlob)return;const title=$('videoTitle').value.trim()||'AI Video';const file=new File([generatedVideoBlob],'mlimani-ltx25-video.mp4',{type:generatedVideoBlob.type||'video/mp4'});$('saveAiVideoCloud').disabled=true;saveStudioLocal(file,'video',title,Number($('aiDuration').value),'aiVideoStatus').finally(()=>$('saveAiVideoCloud').disabled=false)};
 $('useFilmScene').onclick=()=>{const scene=$('filmScenePrompt').value.trim();if(!scene){setStatus('filmStatus','Weka scene moja kutoka kwenye script kwanza.');return}$('videoGoal').value='Scene ya filamu';$('videoTitle').value=$('filmTitle').value.trim()||'Scene ya filamu';$('videoKeyMessage').value=scene;$('videoStyle').value='Hifadhi mwendelezo wa wahusika, mavazi, eneo na mwonekano wa filamu. Scene hii ni sehemu ya hadithi kubwa.';showTab('ai');setStatus('aiVideoStatus','Scene imehamishiwa kwenye Video Creator. Bonyeza AI iandae prompt, kagua, kisha tengeneza clip.');};
 $('downloadMusic').onclick=()=>downloadText('musicResult','mlimani-music-draft.txt');$('downloadFilm').onclick=()=>downloadText('filmResult','mlimani-film-draft.txt');function downloadText(id,name){const value=$(id).value;if(!value.trim())return;const a=document.createElement('a'),u=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 window.addEventListener('beforeunload',()=>{if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());if(recordedUrl)URL.revokeObjectURL(recordedUrl);if(uploadUrl)URL.revokeObjectURL(uploadUrl)});
