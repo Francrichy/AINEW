@@ -65,6 +65,15 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
       updated_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS studio_ltx25_jobs_user_created ON studio_ltx25_jobs(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS studio_ltx25_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      job_id TEXT NOT NULL UNIQUE,
+      user_id INTEGER NOT NULL,
+      category TEXT NOT NULL,
+      comment TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS studio_ltx25_feedback_user_created ON studio_ltx25_feedback(user_id, created_at DESC);
   `);
 
   const pricePerSecond = resolution => Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(PRICE_KEYS[resolution])?.customer_price || 0);
@@ -245,6 +254,24 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
       return res.json({ jobId: job.id, status: 'preparing', customerStatus: 'Video inatayarishwa' });
     } catch (error) {
       return res.status(error.status || 502).json({ error: 'Imeshindikana kupata hali ya video kwa sasa.' });
+    }
+  });
+
+  app.post('/api/studio/ltx25/jobs/:id/feedback', need, (req, res) => {
+    const job = db.prepare("SELECT id FROM studio_ltx25_jobs WHERE id=? AND user_id=? AND status='completed'").get(req.params.id, req.user.id);
+    if (!job) return res.status(404).json({ error: 'Video iliyokamilika haijapatikana.' });
+    const category = String(req.body?.category || '').trim();
+    const allowed = new Set(['wrong_subject','wrong_action','camera_framing','audio_dialogue','visual_quality','other']);
+    if (!allowed.has(category)) return res.status(400).json({ error: 'Chagua aina sahihi ya mrejesho.' });
+    const comment = String(req.body?.comment || '').trim().slice(0, 500);
+    try {
+      db.prepare('INSERT INTO studio_ltx25_feedback(job_id,user_id,category,comment,created_at) VALUES(?,?,?,?,?)')
+        .run(job.id, req.user.id, category, comment, Date.now());
+      return res.status(201).json({ saved: true, message: 'Asante! Mrejesho wako utatusaidia kuboresha matokeo ya video.' });
+    } catch (error) {
+      if (String(error.message || '').includes('UNIQUE')) return res.status(409).json({ error: 'Tayari umetuma mrejesho kwa video hii.' });
+      console.error('LTX feedback save failed:', error.message);
+      return res.status(500).json({ error: 'Imeshindikana kuhifadhi mrejesho kwa sasa.' });
     }
   });
 
