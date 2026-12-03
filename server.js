@@ -146,7 +146,8 @@ app.post('/api/studio/prompt', need, async (req, res) => {
   if (idea.length < 8) return res.status(400).json({ error: 'Eleza wazo la video kwa angalau herufi 8.' });
 
   const usageKey = 'studio-prompt:' + req.user.id;
-  const dailyLimit = Math.max(1, Math.min(50, Number(env.STUDIO_PROMPT_DAILY_LIMIT || 20)));
+  const configuredDailyLimit = Number.parseInt(env.STUDIO_PROMPT_DAILY_LIMIT || '20', 10);
+  const dailyLimit = Number.isFinite(configuredDailyLimit) ? Math.max(1, Math.min(50, configuredDailyLimit)) : 20;
   if (used(usageKey) >= dailyLimit) {
     return res.status(429).json({ error: 'Umefikia kikomo cha kuandaa prompt za video za leo. Jaribu tena kesho.' });
   }
@@ -211,8 +212,7 @@ app.post('/api/studio/prompt', need, async (req, res) => {
           })
         });
         const data = await response.json().catch(() => ({}));
-        const candidate = String(data.choices?.[0]?.message?.content || '').trim()
-          .trim();
+        const candidate = String(data.choices?.[0]?.message?.content || '').trim();
         if (response.ok && candidate) {
           prompt = candidate.slice(0, 1800);
           break;
