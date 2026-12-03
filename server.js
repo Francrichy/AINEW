@@ -10,7 +10,6 @@ import { fileURLToPath } from 'url';
 import { initializeBilling, registerBillingRoutes, syncBillingPlans, walletModeEnabled, walletAvailable, consumeWalletCredits, cashWalletBalance, creditCashWallet } from './billing.js';
 import { registerFilmJobRoutes } from './film-jobs.js';
 import { buildAiProviderCatalog } from './ai-provider-registry.js';
-import { registerStudioFalRoutes } from './studio-fal-adapter.js';
 import { registerStudioLtx25Routes } from './studio-ltx25-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
 import { registerPawaPayRoutes } from './pawapay.js';
@@ -582,8 +581,10 @@ app.get('/api/admin/liveavatar/check', admin, async (_req, res) => {
     res.status(502).json({ connected: false, error: error.message || 'LiveAvatar connection check failed.' });
   }
 });
-const syncFalPricing = registerStudioFalRoutes(app, { db, need, admin, env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
-registerBillingRoutes(app, { db, need, admin, plans: PLANS, onPricingChange: async (key, value) => { if (key === 'markup_multiplier') MARKUP = Math.max(4, value); if (key === 'usd_tzs' && value > 0) USD_TZS = value; await syncFalPricing(key, value); } });
+registerBillingRoutes(app, { db, need, admin, plans: PLANS, onPricingChange: async (key, value) => {
+  if (key === 'markup_multiplier') MARKUP = Math.max(4, value);
+  if (key === 'usd_tzs' && value > 0) USD_TZS = value;
+} });
 registerPawaPayRoutes(app, { db, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, creditCashWallet, notify });
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
@@ -766,22 +767,6 @@ app.get('/api/studio/projects/:id/download', need, async (req, res) => {
     const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: R2_BUCKET, Key: project.storageKey, ResponseContentDisposition: 'attachment; filename="' + studioSafeName(project.filename) + '"' }), { expiresIn: 600 });
     res.json({ url, expiresIn: 600, project });
   } catch (error) { res.status(error.status || 502).json({ error: error.message || 'Imeshindikana kuandaa download.' }); }
-});
-app.get('/api/studio/projects/:id/fal-url', need, async (req, res) => {
-  try {
-    const { project } = await readStudioProject(req.user.id, req.params.id);
-    const allowed = /^(image\/(jpeg|png|webp)|audio\/(mpeg|mp3|wav|ogg|mp4|webm))$/i;
-    if (!['image','voice'].includes(project.type) || !allowed.test(String(project.contentType || ''))) {
-      return res.status(415).json({ error: 'fal.ai inahitaji picha JPG/PNG/WEBP au sauti MP3/WAV/OGG/M4A.' });
-    }
-    // fal.ai fetches this temporary URL from its servers; the URL is issued only to
-    // the authenticated owner and expires automatically after six hours.
-    const expiresIn = 21600;
-    const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: R2_BUCKET, Key: project.storageKey }), { expiresIn });
-    res.set('Cache-Control', 'no-store').json({ url, expiresIn, contentType: project.contentType });
-  } catch (error) {
-    res.status(error.status || 502).json({ error: error.message || 'Imeshindikana kuandaa kiungo salama cha fal.ai.' });
-  }
 });
 app.delete('/api/studio/projects/:id', need, async (req, res) => {
   try {
