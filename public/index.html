@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08070f">
-<meta name="description" content="Mlimani Studio — create cinematic AI videos, talking avatars and full-motion characters.">
+<meta name="description" content="Mlimani Studio — create AI videos with LTX-2.5, native sound and motion.">
 <title>Mlimani Studio — Dream it. Create it.</title>
 <style>
 :root{color-scheme:dark;--bg:#08070f;--panel:#11101a;--panel2:#191526;--line:#30283f;--muted:#aaa4b8;--text:#fbf9ff;--violet:#a78bfa;--pink:#ec8df6;--cyan:#7ce8f3}
@@ -46,7 +46,7 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <div class="page">
 <header>
 <a class="brand" href="/"><span class="brand-mark">▶</span><span>MLIMANI <small>STUDIO</small></span></a>
-<nav aria-label="Main navigation"><a href="/">Home</a><a href="/fal-studio.html">Create Video</a><a href="/production-studio.html#projects">My Projects</a><a href="/guide.html">Guide & Help</a></nav>
+<nav aria-label="Main navigation"><a href="/">Home</a><a href="/production-studio.html?mode=video">Create Video</a><a href="/production-studio.html#projects">My Projects</a><a href="/guide.html">Guide & Help</a></nav>
 <div class="actions"><a class="action help-link" href="/guide.html">Help</a><a class="action" href="/login">Log in</a><a class="action primary" href="/register">Start Creating</a></div>
 </header>
 <main>
@@ -54,8 +54,8 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <div class="hero-copy">
 <div class="eyebrow">✦ THE AI VIDEO CREATION STUDIO</div>
 <h1>Dream it.<br>Create it.<br><em>See it move.</em></h1>
-<p class="lead">Turn a simple idea into cinematic AI videos, expressive characters and stories in motion. Create, direct and bring your imagination to life.</p>
-<div class="hero-actions"><a class="action primary" href="/fal-studio.html">Start Creating Free ↗</a><a class="action" href="#showcase">Explore the Studio ↓</a></div>
+<p class="lead">Turn your ideas into LTX-2.5 videos with motion and sound. Create 720p or 1080p clips, build longer films and make original music in one studio.</p>
+<div class="hero-actions"><a class="action primary" href="/production-studio.html?mode=video">Start Creating Free ↗</a><a class="action" href="#showcase">Explore the Studio ↓</a></div>
 <div class="trust"><span>✦ Text to Video</span><span>◉ Image to Motion</span><span>▶ Cinematic Creation</span></div>
 </div>
 <div class="showreel" id="showcase" aria-label="Mlimani Studio video showcase">
@@ -68,9 +68,9 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <section class="section">
 <div class="section-head"><div><h2>Choose how to create</h2><p>Three creative paths. One studio.</p></div></div>
 <div class="modes">
-<a class="mode" href="/fal-studio.html?task=video"><span class="mode-icon">🎬</span><span><strong>AI Video</strong><p>Turn text and images into cinematic scenes.</p></span></a>
-<a class="mode" href="/fal-studio.html?task=avatar_video"><span class="mode-icon">🎙</span><span><strong>Talking Avatar</strong><p>Bring a character to life with your script and voice.</p></span></a>
-<a class="mode" href="/fal-studio.html?task=motion"><span class="mode-icon">✧</span><span><strong>Full Motion Avatar</strong><p>Create expressive characters with full-body movement.</p></span></a>
+<a class="mode" href="/production-studio.html?mode=video"><span class="mode-icon">🎬</span><span><strong>LTX-2.5 AI Video</strong><p>Create 720p and 1080p video with motion and sound.</p></span></a>
+<a class="mode" href="/production-studio.html?mode=music"><span class="mode-icon">♫</span><span><strong>Music Generator</strong><p>Create original music and soundtracks for your projects.</p></span></a>
+<a class="mode" href="/production-studio.html?mode=film"><span class="mode-icon">🎞</span><span><strong>Long Film Creator</strong><p>Plan scenes and assemble longer video projects.</p></span></a>
 </div>
 <form class="prompt-card" id="promptForm"><input id="idea" type="search" autocomplete="off" placeholder="Describe the video you want to create…" aria-label="Describe your video idea"><button type="submit">Create Video ↗</button></form>
 </section>
@@ -78,7 +78,7 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <div class="section-head"><div><h2>Made for creators and businesses</h2><p>From first idea to finished video.</p></div></div>
 <div class="benefits">
 <article class="benefit"><b>🎥 Cinematic storytelling</b><p>Build scenes, set the mood and guide the camera with natural-language prompts.</p></article>
-<article class="benefit"><b>🧑🏽‍🎤 Characters with presence</b><p>Create talking presenters and animated characters for your stories and campaigns.</p></article>
+<article class="benefit"><b>🔊 Video with sound and motion</b><p>Create moving scenes with generated audio in one LTX-2.5 workflow.</p></article>
 <article class="benefit"><b>🎞️ Longer productions</b><p>Plan multi-scene projects and continue building your film in the Mlimani workspace.</p></article>
 </div>
 </section>
@@ -86,7 +86,7 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <footer><span>© Mlimani Studio</span><span>Dream it. Create it. Bring it to life.</span><span><a href="/guide.html">Help</a> · <a href="/production-studio.html#projects">My Projects</a></span></footer>
 </div>
 <script>
-document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/fal-studio.html?task=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});
+document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/production-studio.html?mode=video?task=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});
 </script>
 </body>
 </html>
