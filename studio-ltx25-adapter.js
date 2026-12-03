@@ -160,13 +160,35 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
     } catch (error) {
       try {
         const job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
-        if (job) failAndRefund(job, 'Imeshindikana kuanzisha LTX job: ' + error.message);
-      } catch (refundError) {
-        console.error('LTX-2.5 submit refund failed:', id, refundError.message);
-        db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=?")
-          .run('Refund inahitaji ukaguzi wa Admin.', Date.now(), id);
+        if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
+          // A definitive provider 4xx means RunPod rejected the submission.
+          failAndRefund(job, 'RunPod imekataa ombi: ' + error.message);
+          return res.status(error.status).json({ error: 'RunPod imekataa kuanza video. Salio limerudishwa ikiwa lilikuwa limekatwa.' });
+        }
+        if (job?.billing_status === 'charged') {
+          // Network/5xx/ambiguous responses may mean RunPod accepted the job.
+          // Do not refund automatically and risk a free render; flag for reconciliation.
+          db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=?")
+            .run('Hali ya kuwasilisha RunPod haijathibitishwa. Usirudie ombi; linahitaji ukaguzi wa Admin.', Date.now(), id);
+          return res.status(202).json({
+            jobId: id,
+            status: 'refund_review',
+            customerStatus: 'Ombi linakaguliwa',
+            message: 'Usirudie ombi hili kwa sasa. Mfumo unakagua hali ya kazi na salio.'
+          });
+        }
+        if (job) {
+          db.prepare("UPDATE studio_ltx25_jobs SET status='failed',error=?,updated_at=? WHERE id=?")
+            .run('Ombi halikukatwa kwenye Wallet: ' + error.message, Date.now(), id);
+        }
+      } catch (reviewError) {
+        console.error('LTX-2.5 submit reconciliation failed:', id, reviewError.message);
+        try {
+          db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=?")
+            .run('Hali ya malipo inahitaji ukaguzi wa Admin.', Date.now(), id);
+        } catch {}
       }
-      return res.status(error.status || 502).json({ error: 'Imeshindikana kuanzisha video ya LTX-2.5. Mfumo umejaribu kurejesha salio ikiwa lilikatwa.' });
+      return res.status(error.status || 502).json({ error: 'Imeshindikana kuanzisha video ya LTX-2.5. Hakuna ombi jipya lililoanzishwa.' });
     }
   });
 
@@ -174,7 +196,12 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
     let job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=?').get(req.params.id, req.user.id);
     if (!job) return res.status(404).json({ error: 'Video haijapatikana.' });
     if (job.status === 'completed' || job.status === 'failed' || job.status === 'refund_review') {
-      return res.json({ jobId: job.id, status: job.status, customerStatus: job.status === 'completed' ? 'Imekamilika' : 'Imeshindwa', error: job.error || null });
+      return res.json({
+        jobId: job.id,
+        status: job.status,
+        customerStatus: job.status === 'completed' ? 'Imekamilika' : job.status === 'refund_review' ? 'Ombi linakaguliwa' : 'Imeshindwa',
+        error: job.error || null
+      });
     }
     const config = runpodConfig(env);
     if (!config || !job.runpod_job_id) return res.status(503).json({ error: 'Muunganisho wa LTX-2.5 haupatikani.' });
