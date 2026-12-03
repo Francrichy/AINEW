@@ -13,6 +13,7 @@ test('LTX request validation accepts the pilot duration and aspect-ratio contrac
     durationSeconds: 8,
     aspectRatio: '9:16',
     seed: 12,
+    resolution: '720p',
     quality: 'standard'
   });
 });
@@ -21,6 +22,12 @@ test('LTX request validation rejects empty prompts, unsupported durations and in
   assert.throws(() => validateLtx25Request({ prompt: ' ' }), /maelezo ya video/);
   assert.throws(() => validateLtx25Request({ prompt: 'test', durationSeconds: 15 }), /sekunde 6, 8 au 10/);
   assert.throws(() => validateLtx25Request({ prompt: 'test', seed: -1 }), /Seed si sahihi/);
+});
+
+test('LTX request validation supports 720p and 1080p only', () => {
+  assert.equal(validateLtx25Request({ prompt: 'Test', resolution: '720p' }).resolution, '720p');
+  assert.equal(validateLtx25Request({ prompt: 'Test', resolution: '1080p' }).resolution, '1080p');
+  assert.throws(() => validateLtx25Request({ prompt: 'Test', resolution: '4K' }), /Chagua 720p au 1080p/);
 });
 
 test('LTX price estimate multiplies the approved per-second rate by exact clip duration', () => {
