@@ -71,6 +71,13 @@ Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / 
 - A same-origin authenticated video streaming route was added so preview/download does not depend on browser CORS rules for R2.
 - The legacy fal.ai routes and provider settings are intentionally still present for rollback protection. They are not used by the new Video Creator UI; remove them only after a successful end-to-end LTX GPU/R2 test and a review of any other legacy callers.
 
+## Legacy provider retirement
+- Removed the fal.ai adapter, PostgreSQL/SQLite fal configuration store, fal Admin controls, fal queue routes, and old fal setup guide.
+- Removed the old Pollinations/OpenRouter avatar-style video API and the standalone Runway/Luma Motion and HeyGen Talking Avatar endpoints/pages.
+- Pollinations remains registered for image generation only. ElevenLabs Music Generator, Cartesia Voice Studio, Deepgram speech recognition, Stability image generation, Replicate Animation, Live Talk, Wallet, and AI Chat remain separate services.
+- Old bookmarked fal and Motion/Avatar pages redirect to the LTX-2.5 Video Creator; the landing page now sends new customers directly to LTX.
+- Historical in-flight Runway/Luma/HeyGen jobs are detected by the retained async-job status route and refunded instead of being polled through a removed provider adapter.
+
 ## Existing system protection
 - Keep existing Agnes/fal.ai Film Worker and production routes untouched.
 - No silent fallback to Agnes, fal.ai, or another paid model.
