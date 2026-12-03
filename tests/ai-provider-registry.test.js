@@ -15,6 +15,7 @@ const ltxEnv = enabled => ({
 test('LTX-2.5 is the only registered video provider and remains disabled by default', () => {
   const catalog = buildAiProviderCatalog({
     ...ltxEnv(false),
+    POLLINATIONS_API_KEY: 'pollinations-secret',
     OPENROUTER_API_KEY: 'openrouter-secret',
     ELEVENLABS_API_KEY: 'eleven-secret'
   });
@@ -25,10 +26,12 @@ test('LTX-2.5 is the only registered video provider and remains disabled by defa
   assert.equal(ltx.selected, false);
   assert.equal(video.available, false);
   assert.deepEqual(video.providers.map(provider => provider.id), ['ltx25']);
+  assert.equal(catalog.services.find(service => service.id === 'image_generation').available, true);
+  assert.deepEqual(catalog.providers.find(provider => provider.id === 'pollinations').services, ['image_generation']);
   assert.equal(catalog.services.find(service => service.id === 'music_generation').available, true);
   assert.equal(catalog.services.find(service => service.id === 'chat').available, true);
   const serialized = JSON.stringify(catalog);
-  for (const secret of ['runpod-secret', 'r2-access-secret', 'r2-secret-secret', 'openrouter-secret', 'eleven-secret']) {
+  for (const secret of ['runpod-secret', 'r2-access-secret', 'r2-secret-secret', 'openrouter-secret', 'eleven-secret', 'pollinations-secret']) {
     assert.equal(serialized.includes(secret), false);
   }
 });
