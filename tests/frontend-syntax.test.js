@@ -68,6 +68,7 @@ test('Video Creator uses LTX-2.5 with 720p/1080p options and Admin-controlled pr
   const html = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   const server = readFileSync('server.js', 'utf8');
   const adapter = readFileSync('studio-ltx25-adapter.js', 'utf8');
+  const registry = readFileSync('ai-provider-registry.js', 'utf8');
   const billing = readFileSync('billing.js', 'utf8');
   assert.match(html, /id="aiResolution"/);
   assert.match(html, /value="720p"/);
@@ -81,6 +82,10 @@ test('Video Creator uses LTX-2.5 with 720p/1080p options and Admin-controlled pr
   assert.match(html, /\/api\/studio\/ltx25\/jobs/);
   assert.doesNotMatch(html, /videoAvatarQuality|adPurpose|fetch\('\/api\/video/);
   assert.match(server, /registerStudioLtx25Routes/);
+  assert.doesNotMatch(server, /registerStudioFalRoutes|\/api\/video\/estimate|app\.post\('\/api\/video'/);
+  assert.doesNotMatch(adapter, /avatar-video|motion\/estimate/);
+  assert.doesNotMatch(registry, /fal\.ai|pollinations|openrouter-video|heygen|runway|luma/);
+  assert.deepEqual((registry.match(/id: 'ltx25'/g) || []).length, 1);
   assert.match(adapter, /studio_ltx25_720p_second_tzs/);
   assert.match(adapter, /studio_ltx25_1080p_second_tzs/);
   assert.match(billing, /LTX-2\.5 Video 720p/);
