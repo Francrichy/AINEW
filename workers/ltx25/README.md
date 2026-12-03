@@ -6,7 +6,7 @@ This directory contains an isolated LTX-2.5 text-to-video pilot worker. It does 
 
 - RunPod Serverless entrypoint: `runpod_entrypoint.py`.
 - Input validation: prompt, 6/8/10-second duration, 720p/1080p resolution, aspect ratio, seed, and standard quality profile.
-- Output dimensions: 720p uses 1280×720 landscape, 720×1280 portrait, or 720×720 square; 1080p uses 1920×1080 landscape, 1080×1920 portrait, or 1080×1080 square. The model canvas is rounded up to the nearest 32-pixel VAE grid and FFmpeg center-crops the padded edge to the exact requested dimensions.
+- Output dimensions: 720p uses 1280×720 landscape, 720×1280 portrait, or 720×720 square; 1080p uses 1920×1080 landscape, 1080×1920 portrait, or 1080×1080 square. The model canvas is rounded up to the nearest 64-pixel two-stage VAE grid and FFmpeg center-crops the padded edge to the exact requested dimensions.
 - Model-pack validation: checks the five required official distilled split components without loading them into GPU memory; the duration head is optional because this worker supplies an explicit frame count.
 - Inference adapter: invokes the official `ltx_pipelines.distilled` Python CLI.
 - Memory optimization: defaults to official `--quantization fp8-cast` for the BF16 transformer, plus `--offload cpu` to stream weights from host RAM; the CUDA allocator uses expandable segments.
