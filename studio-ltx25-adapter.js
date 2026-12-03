@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -15,7 +15,7 @@ export function validateLtx25Request(body = {}) {
     throw Object.assign(new Error('Kwa majaribio ya sasa chagua sekunde 6, 8 au 10.'), { status: 400 });
   }
   const aspectRatio = ALLOWED_RATIOS.has(body.aspectRatio || body.aspect_ratio) ? (body.aspectRatio || body.aspect_ratio) : '16:9';
-  const seed = body.seed === undefined ? 42 : Number(body.seed);
+  const seed = body.seed === undefined ? randomInt(0, 2147483648) : Number(body.seed);
   if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647) throw Object.assign(new Error('Seed si sahihi.'), { status: 400 });
   const resolution = body.resolution === undefined ? '720p' : String(body.resolution);
   if (!['720p', '1080p'].includes(resolution)) throw Object.assign(new Error('Chagua 720p au 1080p.'), { status: 400 });
