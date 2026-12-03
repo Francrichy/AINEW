@@ -74,9 +74,11 @@ test('Music, Chat, Live Talk, voice and image services remain independent from L
   assert.equal(catalog.services.some(service => service.id === 'motion'), false);
 });
 
-test('Replicate Animation remains available independently of LTX video', () => {
+test('Replicate Animation is not advertised as active until its server routes are registered', () => {
   const catalog = buildAiProviderCatalog({ REPLICATE_API_TOKEN: 'replicate-secret' });
   const replicate = catalog.providers.find(provider => provider.id === 'replicate');
-  assert.equal(replicate.ready, true);
-  assert.equal(catalog.services.find(service => service.id === 'animation').available, true);
+  assert.equal(replicate.credentialConfigured, true);
+  assert.equal(replicate.integrationStatus, 'planned');
+  assert.equal(replicate.ready, false);
+  assert.equal(catalog.services.find(service => service.id === 'animation').available, false);
 });
