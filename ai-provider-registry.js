@@ -2,6 +2,7 @@
 // This reports configuration and integration readiness only; it never exposes secrets.
 const providerDefinitions = [
   { id: 'liveavatar', name: 'LiveAvatar', services: ['live_avatar', 'live_call', 'avatar_library'], key: 'LIVEAVATAR_API_KEY', integration: 'active', description: 'Live avatars, real-time calls and avatar catalog.' },
+  { id: 'pollinations', name: 'Pollinations', services: ['image_generation'], key: 'POLLINATIONS_API_KEY', integration: 'active', description: 'Image generation only; no longer used for video generation.' },
   { id: 'ltx25', name: 'LTX-2.5 · RunPod', services: ['video_generation'], key: 'RUNPOD_API_KEY', serviceRequiredEnv: { video_generation: ['RUNPOD_LTX25_ENDPOINT_ID','LTX25_CUSTOMER_ENABLED','R2_BUCKET','R2_ENDPOINT','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY'] }, integration: 'active', description: 'Mlimani primary video engine. RunPod endpoint and private R2 storage must be configured; customer generation remains disabled until explicitly enabled.' },
   { id: 'openrouter-chat', name: 'OpenRouter', services: ['chat', 'text_generation'], key: 'OPENROUTER_API_KEY', integration: 'active', description: 'Text and chat model routing.' },
   { id: 'elevenlabs', name: 'ElevenLabs', services: ['music_generation'], key: 'ELEVENLABS_API_KEY', integration: 'active', description: 'Music generation adapter is available in Mlimani Studio.' },
@@ -26,7 +27,8 @@ const serviceDefinitions = [
 export function buildAiProviderCatalog(env = process.env) {
   const configured = providerDefinitions.map(provider => {
     const credentialConfigured = Boolean(env[provider.key]);
-    const selected = provider.id === 'ltx25' && String(env.LTX25_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
+    const selected = provider.id === 'pollinations'
+      || provider.id === 'ltx25' && String(env.LTX25_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
       || ['liveavatar', 'elevenlabs', 'cartesia', 'deepgram', 'stability', 'openrouter-chat'].includes(provider.id)
       || provider.id === 'replicate' && String(env.STUDIO_ANIMATION_PROVIDER || 'replicate').toLowerCase() === 'replicate';
     const taskReady = provider.serviceRequiredEnv
