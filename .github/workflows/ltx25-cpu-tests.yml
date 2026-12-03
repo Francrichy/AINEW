@@ -10,6 +10,8 @@ on:
       - "billing.js"
       - "server.js"
       - "tests/studio-ltx25-adapter.test.js"
+      - ".env.example"
+      - "docs/LTX25_RUNPOD_PILOT.md"
       - ".github/workflows/ltx25-cpu-tests.yml"
   pull_request:
     paths:
