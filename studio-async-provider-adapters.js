@@ -170,6 +170,16 @@ export function registerStudioAsyncProviderRoutes(app, { db, need, env, cashWall
     if (['completed', 'failed'].includes(job.status) || !job.provider_job_id) {
       return res.json({ jobId: job.id, provider: job.provider, jobType: job.job_type, status: job.status, outputUrl: job.output_url, error: job.error, billingStatus: job.billing_status, chargedTzs: job.charge_tzs });
     }
+    if (job.provider !== 'replicate') {
+      try { refund(job, 'Huduma ya zamani ya Motion/Talking Avatar imeondolewa; salio limerudishwa.'); }
+      catch (error) {
+        console.error('Retired Studio provider refund failed:', job.id, error.message);
+        db.prepare("UPDATE studio_async_jobs SET billing_status='refund_review',status='failed',error=?,updated_at=? WHERE id=?")
+          .run('Huduma ya zamani imeondolewa; refund inahitaji ukaguzi wa Admin.', now(), job.id);
+      }
+      const updated = db.prepare('SELECT billing_status,error FROM studio_async_jobs WHERE id=?').get(job.id);
+      return res.json({ jobId: job.id, provider: job.provider, status: 'failed', error: updated.error, billingStatus: updated.billing_status, chargedTzs: job.charge_tzs });
+    }
     try {
       const data = await getReplicate(job.provider_job_id);
       const normalized = normalizeJob(data);
