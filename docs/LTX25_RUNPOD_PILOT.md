@@ -51,6 +51,16 @@ Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / 
 - The prepared selective downloader targets `/runpod-volume/ltx25-models` and downloads five required files only. It has not been executed.
 - A separate Network Volume has not been confirmed as created. Before creation, confirm same-data-center attachment compatibility and the displayed monthly cost.
 
+## Mlimani customer adapter — code staged, still fail-closed
+- Added `studio-ltx25-adapter.js` and registered its routes in the Mlimani app.
+- Customer endpoints are `/api/studio/ltx25/estimate`, `/api/studio/ltx25/jobs`, `/api/studio/ltx25/jobs/:id`, and the owner-checked download route.
+- The app requires `RUNPOD_API_KEY`, `RUNPOD_LTX25_ENDPOINT_ID`, `LTX25_CUSTOMER_ENABLED=true`, an approved non-zero `studio_ltx25_second_tzs` price, and its own configured R2 credentials before generation is allowed.
+- The new retail price is seeded at zero; customer generation therefore remains disabled by default.
+- The authenticated app supplies the customer's numeric user ID and a server-generated UUID. The worker rejects live jobs without both values and writes output to `studio/ltx25/{userId}/{jobId}.mp4`.
+- The app checks job ownership and the exact expected R2 object key before generating a fresh one-hour download URL.
+- Customer-visible states intentionally map RunPod queue activity to a neutral “Video inatayarishwa” label; the UI does not expose queue position.
+- Current worker contract is still standard quality and 6/8/10-second clips. The 720p/1080p selector, customer UI migration, and end-to-end GPU/R2 validation are not complete. Do not enable customer generation yet.
+
 ## Existing system protection
 - Keep existing Agnes/fal.ai Film Worker and production routes untouched.
 - No silent fallback to Agnes, fal.ai, or another paid model.
