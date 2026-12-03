@@ -13,7 +13,7 @@ main{max-width:1060px;margin:auto;padding:22px 16px 50px}.intro{padding:8px 0 18
 .timeline-wrap{margin:16px 0;padding:15px;border:1px solid #40334e;border-radius:16px;background:#0b0a10}.timeline-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.timeline-track{display:flex;gap:5px;overflow-x:auto;padding:5px 2px 12px;scrollbar-color:#7554a0 #171321}.timeline-scene{flex:0 0 105px;min-height:78px;border:1px solid #514066;border-radius:10px;background:linear-gradient(145deg,#34214b,#1a263b);color:#f5efff;text-align:left;padding:9px;cursor:pointer}.timeline-scene.active{border:2px solid #c4a7ff;background:linear-gradient(145deg,#573a79,#263e59)}.timeline-scene strong{display:block;font-size:.82rem}.timeline-scene small{display:block;color:#c6b8da;margin-top:7px}.timeline-note{font-size:.78rem;color:#a9a0b7}
 .scene-library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:10px 0 14px}.scene-card{position:relative;display:flex;flex-direction:column;overflow:hidden;text-align:left;padding:0;border:1px solid #453751;border-radius:15px;background:#14111b;color:#f7f4ff;cursor:pointer;min-width:0;transition:border-color .18s,transform .18s,box-shadow .18s}.scene-card:hover{transform:translateY(-2px);border-color:#a78bfa}.scene-card[aria-pressed=true]{border:2px solid #c4a7ff;box-shadow:0 0 0 2px #8b5cf633,0 8px 24px #0007}.scene-art{height:94px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-size:42px;background:linear-gradient(145deg,#273e5b,#60416d)}.scene-art:before,.scene-art:after{content:"";position:absolute;left:-10%;right:-10%;height:40%;bottom:-12%;border-radius:50% 50% 0 0;background:#152c35aa}.scene-art:after{left:35%;bottom:-22%;background:#a78bfa33}.scene-art span{position:relative;z-index:1;filter:drop-shadow(0 5px 5px #0008)}.scene-card:nth-child(3n+2) .scene-art{background:linear-gradient(145deg,#165b79,#d6a66b)}.scene-card:nth-child(3n) .scene-art{background:linear-gradient(145deg,#244b38,#9b9a5c)}.scene-card:nth-child(4n) .scene-art{background:linear-gradient(145deg,#4b315f,#9a6d88)}.scene-card:nth-child(5n) .scene-art{background:linear-gradient(145deg,#284b62,#8cb5bd)}.scene-card strong{font-size:.88rem;padding:9px 10px 2px}.scene-card small{color:#bcb2ca;font-size:.73rem;padding:0 10px 10px}.scene-selected-note{font-size:.82rem;color:#cdbcf0;margin:4px 0 10px}.scene-select-fallback{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}@media(max-width:650px){.scene-library{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.scene-art{height:82px}.scene-card strong{font-size:.82rem}}
 
-.progress-wrap{display:flex;align-items:center;gap:10px;margin-top:12px}.progress-wrap progress{flex:1;accent-color:#a78bfa}
+.quick-create>label{font-size:1.05rem}.quick-create textarea#videoKeyMessage{min-height:112px}.advanced-settings,.prompt-preview{margin:14px 0;border:1px solid #40364d;border-radius:12px;padding:12px;background:#100e17}.advanced-settings>summary,.prompt-preview>summary{cursor:pointer;font-weight:750;color:#d9c6ff}.advanced-inner{padding-top:10px}.prompt-preview textarea{margin-top:8px}.quick-create>.grid{margin-top:14px}.progress-wrap{display:flex;align-items:center;gap:10px;margin-top:12px}.progress-wrap progress{flex:1;accent-color:#a78bfa}
 @media(max-width:650px){main{padding:12px 10px 32px}header{padding:14px 12px}.tabs{grid-template-columns:repeat(2,1fr)}.tabs button{min-height:54px}.grid,.workflow-grid{grid-template-columns:1fr}.actions{display:grid;grid-template-columns:1fr}.actions .btn{width:100%}.panel{border-radius:16px}.timeline-scene{flex-basis:92px;min-height:72px}}
 </style></head><body>
 <header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Labs Studio">MLIMANI LABS STUDIO</a><nav><a href="/">← Rudi Studio</a></nav></header>
@@ -33,59 +33,57 @@ main{max-width:1060px;margin:auto;padding:22px 16px 50px}.intro{padding:8px 0 18
 <p class="help">Miradi yako imehifadhiwa kwenye kifaa hiki na browser hii. Fungua hapa kuendelea au kuangalia miradi yako.</p>
 </section>
 <section id="ai" class="panel hidden"><h2>Video Creator</h2><p class="muted">Tengeneza video za AI zenye mwendo na sauti kupitia Mlimani Labs Studio. Chagua ubora wa 720p au 1080p, muda wa video na mtindo unaopendelea. Kagua gharama kabla ya kuthibitisha.</p>
-<div class="workflow-grid">
- <div><label for="videoTitle">Jina la video / mradi</label><input id="videoTitle" maxlength="100" placeholder="Mfano: Tangazo la Mlimani Coffee"></div>
- <div><label for="videoGoal">Unatengeneza video ya aina gani?</label><select id="videoGoal"><option value="Tangazo la bidhaa au huduma">Tangazo la bidhaa/huduma</option><option value="Video ya mitandao ya kijamii">Mitandao ya kijamii</option><option value="Video ya elimu au maelekezo">Elimu/maelekezo</option><option value="Video ya biashara au kampuni">Biashara/kampuni</option><option value="Video ya tukio">Tukio</option><option value="Scene ya filamu">Scene ya filamu</option></select></div>
- <div><label for="videoAudience">Walengwa</label><input id="videoAudience" maxlength="180" placeholder="Mfano: Wateja wa kahawa Tanzania"></div>
- <div><label for="videoLanguage">Lugha ya maudhui</label><select id="videoLanguage"><option>Kiswahili</option><option>English</option><option>Kiswahili na English</option></select></div>
-</div>
-<label for="videoKeyMessage">Ujumbe mkuu / bidhaa / huduma</label><textarea id="videoKeyMessage" rows="3" placeholder="Eleza bidhaa, faida yake na ujumbe unaotaka watazamaji wakumbuke..."></textarea>
-<label for="videoStyle">Muonekano na mazingira ya video</label><textarea id="videoStyle" rows="2" placeholder="Mfano: Picha halisi, mwanga wa asubuhi, mazingira ya kisasa, kamera laini..."></textarea>
-<div><label>Chagua mazingira ya video (Scene Library)</label>
- <p class="help">Gusa picha unayotaka. Eneo ulilochagua litaongezwa kwenye maelekezo ya AI Video.</p>
- <select id="videoEnvironment" class="scene-select-fallback" aria-hidden="true" tabindex="-1">
-  <option value="auto">AI ichague kulingana na maelezo yangu</option><option value="dar_es_salaam">Dar es Salaam</option><option value="zanzibar_coast">Zanzibar</option><option value="factory">Kiwanda</option><option value="warehouse">Ghala</option><option value="farm">Shamba</option><option value="hotel">Hoteli</option><option value="school">Shule / Chuo</option><option value="hospital">Hospitali</option><option value="office">Ofisi</option><option value="shop">Soko / Duka</option><option value="forest">Msitu</option><option value="mountains">Milima</option><option value="animals">Wanyama</option><option value="residential">Nyumba</option><option value="roads">Barabara</option>
- </select>
- <div class="scene-library" id="sceneLibrary" role="group" aria-label="Mazingira ya video">
-  <button type="button" class="scene-card" data-scene="dar_es_salaam" aria-pressed="false"><span class="scene-art"><span>🌇</span></span><strong>Dar es Salaam</strong><small>Jiji na ufukwe wa bahari</small></button>
-  <button type="button" class="scene-card" data-scene="zanzibar_coast" aria-pressed="false"><span class="scene-art"><span>🏝️</span></span><strong>Zanzibar</strong><small>Ufukwe na maji ya bahari</small></button>
-  <button type="button" class="scene-card" data-scene="factory" aria-pressed="false"><span class="scene-art"><span>🏭</span></span><strong>Kiwanda</strong><small>Uzalishaji wa viwandani</small></button>
-  <button type="button" class="scene-card" data-scene="warehouse" aria-pressed="false"><span class="scene-art"><span>🏢</span></span><strong>Ghala</strong><small>Uhifadhi na usambazaji</small></button>
-  <button type="button" class="scene-card" data-scene="farm" aria-pressed="false"><span class="scene-art"><span>🌾</span></span><strong>Shamba</strong><small>Mazao na kilimo</small></button>
-  <button type="button" class="scene-card" data-scene="hotel" aria-pressed="false"><span class="scene-art"><span>🏨</span></span><strong>Hoteli</strong><small>Resort na ukarimu</small></button>
-  <button type="button" class="scene-card" data-scene="school" aria-pressed="false"><span class="scene-art"><span>🏫</span></span><strong>Shule / Chuo</strong><small>Mazingira ya elimu</small></button>
-  <button type="button" class="scene-card" data-scene="hospital" aria-pressed="false"><span class="scene-art"><span>🏥</span></span><strong>Hospitali</strong><small>Huduma za afya</small></button>
-  <button type="button" class="scene-card" data-scene="office" aria-pressed="false"><span class="scene-art"><span>🏙️</span></span><strong>Ofisi</strong><small>Ofisi za kisasa</small></button>
-  <button type="button" class="scene-card" data-scene="shop" aria-pressed="false"><span class="scene-art"><span>🛍️</span></span><strong>Soko / Duka</strong><small>Supermarket na biashara</small></button>
-  <button type="button" class="scene-card" data-scene="forest" aria-pressed="false"><span class="scene-art"><span>🌳</span></span><strong>Msitu</strong><small>Mandhari ya kijani</small></button>
-  <button type="button" class="scene-card" data-scene="mountains" aria-pressed="false"><span class="scene-art"><span>🏔️</span></span><strong>Milima</strong><small>Mandhari ya asili</small></button>
-  <button type="button" class="scene-card" data-scene="animals" aria-pressed="false"><span class="scene-art"><span>🦒</span></span><strong>Wanyama</strong><small>Wanyamapori na pori</small></button>
-  <button type="button" class="scene-card" data-scene="residential" aria-pressed="false"><span class="scene-art"><span>🏡</span></span><strong>Nyumba</strong><small>Makazi ya kisasa</small></button>
-  <button type="button" class="scene-card" data-scene="roads" aria-pressed="false"><span class="scene-art"><span>🛣️</span></span><strong>Barabara</strong><small>Safari na usafiri</small></button>
+<div class="quick-create">
+ <label for="videoKeyMessage">Una wazo gani la video?</label>
+ <textarea id="videoKeyMessage" rows="4" maxlength="1200" placeholder="Mfano: Tengeneza tangazo la sekunde 8 la Mlimani Instant Coffee. Mwanamke Mtanzania akiwa jikoni asubuhi anatengeneza kahawa, kisha anaonyesha kikombe kwa kamera. Tumia Kiswahili kwenye sauti."></textarea>
+ <p class="help">Andika wazo lako kwa Kiswahili au English. AI itaboresha maelekezo yenyewe kabla ya kutengeneza video.</p>
+ <button type="button" id="prepareVideoPrompt" class="hidden" aria-hidden="true" tabindex="-1">Prepare prompt</button>
+ <details class="advanced-settings">
+  <summary>Mipangilio ya hiari (si lazima)</summary>
+  <div class="advanced-inner">
+   <div class="grid">
+    <div><label for="videoTitle">Jina la video</label><input id="videoTitle" maxlength="100" placeholder="Mfano: Tangazo la Mlimani Coffee"></div>
+    <div><label for="videoGoal">Aina ya video</label><select id="videoGoal"><option value="Tangazo la bidhaa au huduma">Tangazo la bidhaa/huduma</option><option value="Video ya mitandao ya kijamii">Mitandao ya kijamii</option><option value="Video ya elimu au maelekezo">Elimu/maelekezo</option><option value="Video ya biashara au kampuni">Biashara/kampuni</option><option value="Video ya tukio">Tukio</option><option value="Scene ya filamu">Scene ya filamu</option></select></div>
+    <div><label for="videoAudience">Walengwa</label><input id="videoAudience" maxlength="180" placeholder="Mfano: Wateja wa kahawa Tanzania"></div>
+    <div><label for="videoLanguage">Lugha ya sauti/maneno</label><select id="videoLanguage"><option>Kiswahili</option><option>English</option><option>Kiswahili na English</option></select></div>
+   </div>
+   <label for="videoStyle">Muonekano unaopendelea</label><textarea id="videoStyle" rows="2" placeholder="Mfano: Picha halisi, mwanga wa asubuhi, kamera laini..."></textarea>
+   <label>Chagua mazingira (hiari)</label>
+   <p class="help">Ukiacha bila kuchagua, AI itafuata maelezo yako.</p>
+   <select id="videoEnvironment" class="scene-select-fallback" aria-hidden="true" tabindex="-1">
+    <option value="auto">AI ichague kulingana na maelezo yangu</option><option value="dar_es_salaam">Dar es Salaam</option><option value="zanzibar_coast">Zanzibar</option><option value="factory">Kiwanda</option><option value="warehouse">Ghala</option><option value="farm">Shamba</option><option value="hotel">Hoteli</option><option value="school">Shule / Chuo</option><option value="hospital">Hospitali</option><option value="office">Ofisi</option><option value="shop">Soko / Duka</option><option value="forest">Msitu</option><option value="mountains">Milima</option><option value="animals">Wanyama</option><option value="residential">Nyumba</option><option value="roads">Barabara</option>
+   </select>
+   <div class="scene-library" id="sceneLibrary" role="group" aria-label="Mazingira ya video">
+    <button type="button" class="scene-card" data-scene="dar_es_salaam" aria-pressed="false"><span class="scene-art"><span>🌇</span></span><strong>Dar es Salaam</strong><small>Jiji na ufukwe wa bahari</small></button>
+    <button type="button" class="scene-card" data-scene="zanzibar_coast" aria-pressed="false"><span class="scene-art"><span>🏝️</span></span><strong>Zanzibar</strong><small>Ufukwe na bahari</small></button>
+    <button type="button" class="scene-card" data-scene="factory" aria-pressed="false"><span class="scene-art"><span>🏭</span></span><strong>Kiwanda</strong><small>Uzalishaji viwandani</small></button>
+    <button type="button" class="scene-card" data-scene="warehouse" aria-pressed="false"><span class="scene-art"><span>🏢</span></span><strong>Ghala</strong><small>Uhifadhi na usambazaji</small></button>
+    <button type="button" class="scene-card" data-scene="farm" aria-pressed="false"><span class="scene-art"><span>🌾</span></span><strong>Shamba</strong><small>Mazingira ya kilimo</small></button>
+    <button type="button" class="scene-card" data-scene="hotel" aria-pressed="false"><span class="scene-art"><span>🏨</span></span><strong>Hoteli</strong><small>Hoteli na resort</small></button>
+    <button type="button" class="scene-card" data-scene="school" aria-pressed="false"><span class="scene-art"><span>🏫</span></span><strong>Shule / Chuo</strong><small>Mazingira ya elimu</small></button>
+    <button type="button" class="scene-card" data-scene="hospital" aria-pressed="false"><span class="scene-art"><span>🏥</span></span><strong>Hospitali</strong><small>Huduma za afya</small></button>
+    <button type="button" class="scene-card" data-scene="office" aria-pressed="false"><span class="scene-art"><span>🏙️</span></span><strong>Ofisi</strong><small>Ofisi za kisasa</small></button>
+    <button type="button" class="scene-card" data-scene="shop" aria-pressed="false"><span class="scene-art"><span>🛍️</span></span><strong>Soko / Duka</strong><small>Biashara na rejareja</small></button>
+    <button type="button" class="scene-card" data-scene="forest" aria-pressed="false"><span class="scene-art"><span>🌳</span></span><strong>Msitu</strong><small>Mandhari ya asili</small></button>
+    <button type="button" class="scene-card" data-scene="mountains" aria-pressed="false"><span class="scene-art"><span>🏔️</span></span><strong>Milima</strong><small>Mandhari ya milima</small></button>
+    <button type="button" class="scene-card" data-scene="animals" aria-pressed="false"><span class="scene-art"><span>🦒</span></span><strong>Wanyama</strong><small>Wanyamapori</small></button>
+    <button type="button" class="scene-card" data-scene="residential" aria-pressed="false"><span class="scene-art"><span>🏡</span></span><strong>Nyumba</strong><small>Makazi ya kisasa</small></button>
+    <button type="button" class="scene-card" data-scene="roads" aria-pressed="false"><span class="scene-art"><span>🛣️</span></span><strong>Barabara</strong><small>Safari na usafiri</small></button>
+   </div>
+   <p class="scene-selected-note" id="sceneSelectedNote" aria-live="polite">AI itachagua mazingira kulingana na maelezo yako.</p>
+   <div><label for="videoBuilding">Aina ya jengo (hiari)</label><select id="videoBuilding"><option value="none">AI ichague</option><option value="modern office tower">Jengo la ofisi</option><option value="modern factory building">Jengo la kiwanda</option><option value="large logistics warehouse">Ghala</option><option value="modern shopping mall">Mall / biashara</option><option value="luxury hotel or resort building">Hoteli / resort</option><option value="modern residential house">Nyumba</option><option value="modern school or university building">Shule / chuo</option><option value="modern hospital building">Hospitali</option><option value="traditional rural building">Jengo la kijijini</option></select></div>
+   <details class="prompt-preview"><summary>Angalia au rekebisha prompt ya AI</summary><p class="help">Prompt itatayarishwa moja kwa moja unapobonyeza Tengeneza Video.</p><textarea id="videoPrompt" maxlength="1600" placeholder="Prompt ya AI itaonekana hapa baada ya kuandaliwa..."></textarea></details>
+  </div>
+ </details>
+ <div class="grid">
+  <div><label for="aiResolution">Ubora</label><select id="aiResolution"><option value="720p">MLIMANI LABS 2.0 – 720P</option><option value="1080p">MLIMANI LABS 2.1 – 1080P</option></select></div>
+  <div><label for="aiDuration">Muda wa video</label><select id="aiDuration"><option value="6">Sekunde 6</option><option value="8">Sekunde 8</option><option value="10">Sekunde 10</option></select></div>
+  <div><label for="aspectRatio">Muundo wa video</label><select id="aspectRatio"><option value="9:16">Wima – TikTok / Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div>
  </div>
- <p class="scene-selected-note" id="sceneSelectedNote" aria-live="polite">Hakuna mazingira maalum yaliyochaguliwa — AI itatumia maelezo yako.</p>
+ <div id="videoPriceEstimate" class="status">Bei itaonyeshwa kulingana na ubora na muda.</div>
+ <div class="actions"><button class="btn primary" id="generateVideo">Tengeneza Video</button></div>
+ <div id="aiVideoStatus" class="status">Kagua bei kabla ya kuthibitisha. Hakuna malipo yatakayofanyika bila uthibitisho wako.</div>
 </div>
- <div><label for="videoBuilding">Aina ya jengo (si lazima)</label><select id="videoBuilding">
-  <option value="none">Usiongeze jengo maalum</option>
-  <option value="modern office tower">Jengo refu la ofisi</option>
-  <option value="modern factory building">Jengo la kiwanda</option>
-  <option value="large logistics warehouse">Ghala kubwa la kisasa</option>
-  <option value="modern shopping mall">Mall / jengo la biashara</option>
-  <option value="luxury hotel or resort building">Hoteli / resort</option>
-  <option value="modern residential house">Nyumba ya kisasa</option>
-  <option value="modern school or university building">Shule / chuo</option>
-  <option value="modern hospital building">Hospitali</option>
-  <option value="traditional rural building">Jengo la kijijini</option>
- </select></div>
-</div>
-<p class="help">Unaweza kuchagua mandhari na aina ya jengo. AI itajumuisha chaguo lako kwenye prompt; unaweza pia kuandika eneo tofauti kwenye maelezo yako.</p>
-<p class="help">Ushauri: eleza kitendo kimoja kikuu, mhusika/bidhaa, eneo na unachotaka kamera ionyeshe. Kwa clip ya sekunde 6–10, usijaze matukio mengi.</p><div class="actions"><button class="btn soft" id="prepareVideoPrompt">1. AI iboreshe prompt yangu</button></div>
-<label for="videoPrompt">2. Kagua AI Video Prompt</label><p class="help">Andika wazo lako kwa Kiswahili. AI litabadilisha maelezo yako kuwa prompt iliyo wazi kwa ajili ya kutengeneza video. Mazungumzo au maneno unayotaka yasikike kwenye video yatabaki katika lugha uliyochagua.</p><textarea id="videoPrompt" maxlength="1600" placeholder="AI itaandaa maelezo ya kiufundi hapa. Unaweza kuyakagua na kuyarekebisha kabla ya kuanza."></textarea>
-<div class="grid"><div><label for="aiResolution">Ubora wa video</label><select id="aiResolution"><option value="720p">MLIMANI LABS 2.0 – 720P</option><option value="1080p">MLIMANI LABS 2.1 – 1080P</option></select><p class="help">Chagua 720p au 1080p. Bei itaonyeshwa kabla ya kuthibitisha.</p></div><div><label for="aiDuration">Urefu wa clip</label><select id="aiDuration"><option value="6">Sekunde 6</option><option value="8">Sekunde 8</option><option value="10">Sekunde 10</option></select></div><div><label for="aspectRatio">Muonekano</label><select id="aspectRatio"><option value="9:16">Wima – TikTok/Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div></div>
-<div class="actions"><button class="btn primary" id="generateVideo">3. Tengeneza AI Video</button></div>
-<div id="videoPriceEstimate" class="status">Tunapima bei kulingana na ubora na muda wa video.</div><div id="aiVideoStatus" class="status">Hakuna malipo yatakayofanyika kabla ya kuonyesha bei na kupata uthibitisho wako.</div>
-<video id="aiVideoPreview" class="hidden" controls playsinline></video>
-<div class="actions"><button id="downloadAiVideo" class="btn gold hidden">Pakua AI Video</button><button id="saveAiVideoCloud" class="btn primary hidden">Hifadhi video kwenye Miradi yangu</button></div>
 <p class="help">Video ikikamilika, unaweza kuisikiliza, kuipakua au kuihifadhi kwenye Miradi yangu.</p>
 <div id="videoFeedbackPanel" class="status hidden">
  <strong>Je, matokeo ya video yamefanana na maelekezo yako?</strong>
@@ -266,8 +264,8 @@ $('aspectRatio').addEventListener('change',refreshVideoEstimate);
 async function generateAiVideo(){
  const token=auth();
  if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
- const sceneGuidance=getVideoSceneGuidance();const prompt=[$('videoPrompt').value.trim(),sceneGuidance].filter(Boolean).join('\n\nScene / environment direction: '),durationSeconds=Number($('aiDuration').value),resolution=$('aiResolution').value,aspectRatio=$('aspectRatio').value;
- if(prompt.length<3){setStatus('aiVideoStatus','Andika au andaa prompt ya video kwanza.');return}
+ if(!$('videoPrompt').value.trim()){await prepareVideoPrompt()};const sceneGuidance=getVideoSceneGuidance();const prompt=[$('videoPrompt').value.trim(),sceneGuidance].filter(Boolean).join('\n\nScene / environment direction: '),durationSeconds=Number($('aiDuration').value),resolution=$('aiResolution').value,aspectRatio=$('aspectRatio').value;
+ if(prompt.length<3){setStatus('aiVideoStatus','Andika wazo la video kwanza.');return}
  $('generateVideo').disabled=true;$('saveAiVideoCloud').classList.add('hidden');$('aiVideoPreview').classList.add('hidden');$('downloadAiVideo').classList.add('hidden');$('videoFeedbackPanel').classList.add('hidden');
  try{
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
