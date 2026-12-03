@@ -5,7 +5,8 @@ This directory contains an isolated LTX-2.5 text-to-video pilot worker. It does 
 ## Current implementation
 
 - RunPod Serverless entrypoint: `runpod_entrypoint.py`.
-- Input validation: prompt, 6/8/10-second duration, aspect ratio, seed, and standard quality profile.
+- Input validation: prompt, 6/8/10-second duration, 720p/1080p resolution, aspect ratio, seed, and standard quality profile.
+- Output dimensions: 720p uses 1280×720 landscape, 720×1280 portrait, or 720×720 square; 1080p uses 1920×1080 landscape, 1080×1920 portrait, or 1080×1080 square.
 - Model-pack validation: checks the five required official distilled split components without loading them into GPU memory; the duration head is optional because this worker supplies an explicit frame count.
 - Inference adapter: invokes the official `ltx_pipelines.distilled` Python CLI.
 - Memory optimization: defaults to official `--quantization fp8-cast` for the BF16 transformer, plus `--offload cpu` to stream weights from host RAM; the CUDA allocator uses expandable segments.
@@ -13,7 +14,7 @@ This directory contains an isolated LTX-2.5 text-to-video pilot worker. It does 
 - Output validation: checks the MP4 with ffprobe.
 - Output delivery: uploads the result to Cloudflare R2 and returns a short-lived signed URL.
 - Fail-closed switch: `LTX25_PILOT_ENABLED=false` by default.
-- Standard profile only: high quality is deliberately not exposed until a measured second profile is implemented.
+- Standard generation profile only. The 1080p path requests larger native output dimensions than 720p; its peak VRAM, latency, and cost must be measured on the selected RunPod GPU before customer enablement.
 
 The worker does not download model weights automatically and does not silently fall back to Agnes or fal.ai.
 
