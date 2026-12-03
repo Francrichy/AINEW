@@ -174,6 +174,29 @@ def _upload_to_r2(file_path: Path, owner_id: str, job_id: str, url_ttl_seconds: 
     return key, url
 
 
+def _model_canvas_dimensions(resolution: str, aspect_ratio: str) -> tuple[int, int]:
+    """Return LTX canvas dimensions rounded up to multiples of the VAE's 32px grid."""
+    target_width, target_height = RESOLUTIONS[resolution][aspect_ratio]
+    return (
+        math.ceil(target_width / 32) * 32,
+        math.ceil(target_height / 32) * 32,
+    )
+
+
+def _finalize_video(input_path: Path, output_path: Path, width: int, height: int) -> None:
+    """Crop the padded model canvas to the exact requested output dimensions."""
+    command = [
+        "ffmpeg", "-y", "-i", str(input_path),
+        "-vf", f"crop={width}:{height}:(in_w-out_w)/2:(in_h-out_h)/2",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+        str(output_path),
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True, timeout=120)
+    if result.returncode != 0 or not output_path.is_file() or output_path.stat().st_size < 1024:
+        raise RuntimeError("Video finalization failed; exact output resolution could not be created.")
+
+
 def _probe_video(output_path: Path) -> tuple[float, bool]:
     """Require a readable MP4 containing both video and audio streams."""
     probe = subprocess.run(
@@ -228,11 +251,13 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
                     "missing_components": model_status["missing_components"]}
 
         model_paths = resolve_model_paths(model_dir)
-        width, height = RESOLUTIONS[request["resolution"]][request["aspect_ratio"]]
+        target_width, target_height = RESOLUTIONS[request["resolution"]][request["aspect_ratio"]]
+        width, height = _model_canvas_dimensions(request["resolution"], request["aspect_ratio"])
         frames = request["duration_seconds"] * FPS + 1
         job_id = request["job_id"]
 
         with tempfile.TemporaryDirectory(prefix="ltx25-") as temp_dir:
+            raw_output_path = Path(temp_dir) / "result-raw.mp4"
             output_path = Path(temp_dir) / "result.mp4"
             command = [
                 "python", "-m", "ltx_pipelines.distilled",
@@ -247,7 +272,7 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
                 "--width", str(width),
                 "--frame-rate", str(FPS),
                 "--num-frames", str(frames),
-                "--output-path", str(output_path),
+                "--output-path", str(raw_output_path),
                 *_optimization_args(),
             ]
             if "duration_head" in model_paths:
@@ -265,10 +290,11 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
             if result.returncode != 0:
                 detail = (result.stderr or result.stdout or "LTX pipeline failed")[-3000:]
                 return {"status": "error", "code": "INFERENCE_FAILED", "message": detail}
-            if not output_path.is_file() or output_path.stat().st_size < 1024:
+            if not raw_output_path.is_file() or raw_output_path.stat().st_size < 1024:
                 return {"status": "error", "code": "OUTPUT_MISSING",
                         "message": "LTX pipeline did not create a valid MP4 file."}
 
+            _finalize_video(raw_output_path, output_path, target_width, target_height)
             actual_duration, has_audio = _probe_video(output_path)
             key, url = _upload_to_r2(output_path, request["owner_id"], job_id, url_ttl_seconds)
 
