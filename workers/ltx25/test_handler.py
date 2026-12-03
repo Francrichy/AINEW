@@ -156,6 +156,21 @@ class LTX25ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "Test", "aspect_ratio": "4:3"})
 
+    def test_720p_and_1080p_resolution_profiles(self):
+        from handler import RESOLUTIONS
+        for resolution, expected in {
+            "720p": {"16:9": (1280, 720), "9:16": (720, 1280), "1:1": (720, 720)},
+            "1080p": {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080)},
+        }.items():
+            with self.subTest(resolution=resolution):
+                result = validate_job({"prompt": "Test", "resolution": resolution})
+                self.assertEqual(result["resolution"], resolution)
+                self.assertEqual(RESOLUTIONS[resolution], expected)
+
+    def test_rejects_unsupported_resolution(self):
+        with self.assertRaisesRegex(ValueError, "720p or 1080p"):
+            validate_job({"prompt": "Test", "resolution": "4K"})
+
     def test_high_quality_not_enabled_in_first_pilot(self):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "Test", "quality": "high"})
