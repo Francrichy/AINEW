@@ -156,6 +156,25 @@ class LTX25ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_job({"prompt": "Test", "aspect_ratio": "4:3"})
 
+    def test_finalizer_crops_to_exact_output_size_and_keeps_audio_encoding(self):
+        import tempfile
+        from pathlib import Path
+        from handler import _finalize_video
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source = Path(temp_dir) / "raw.mp4"
+            target = Path(temp_dir) / "final.mp4"
+            source.write_bytes(b"raw-video")
+            def fake_ffmpeg(command, **kwargs):
+                Path(command[-1]).write_bytes(b"x" * 2048)
+                return MagicMock(returncode=0, stdout="", stderr="")
+            with patch("handler.subprocess.run", side_effect=fake_ffmpeg) as run:
+                _finalize_video(source, target, 1280, 720)
+            self.assertTrue(target.is_file())
+            command = run.call_args.args[0]
+            self.assertIn("crop=1280:720:(in_w-out_w)/2:(in_h-out_h)/2", command)
+            self.assertIn("libx264", command)
+            self.assertIn("aac", command)
+
     def test_model_canvas_dimensions_align_to_32px_grid_and_final_dimensions(self):
         from handler import RESOLUTIONS, _model_canvas_dimensions
         for tier in ("720p", "1080p"):
