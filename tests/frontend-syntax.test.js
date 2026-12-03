@@ -66,6 +66,7 @@ test('registration and login return users to their signed-in account', () => {
 
 test('Video Creator uses LTX-2.5 with 720p/1080p options and Admin-controlled prices', () => {
   const html = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
+  const landing = readFileSync(path.join('public', 'index.html'), 'utf8');
   const server = readFileSync('server.js', 'utf8');
   const adapter = readFileSync('studio-ltx25-adapter.js', 'utf8');
   const registry = readFileSync('ai-provider-registry.js', 'utf8');
@@ -91,6 +92,12 @@ test('Video Creator uses LTX-2.5 with 720p/1080p options and Admin-controlled pr
   assert.match(adapter, /studio_ltx25_1080p_second_tzs/);
   assert.match(billing, /LTX-2\.5 Video 720p/);
   assert.match(billing, /LTX-2\.5 Video 1080p/);
+  assert.match(landing, /LTX-2\.5 AI Video/);
+  assert.match(landing, /Music Generator/);
+  assert.doesNotMatch(landing, /Talking Avatar|Full Motion Avatar|fal-studio\.html/);
+  assert.match(server, /app\.post\('\/api\/studio\/music'/);
+  assert.match(server, /ELEVENLABS_API_KEY/);
+  assert.match(server, /registerPawaPayRoutes/);
 });
 
 test('Live Talk uses realistic provider avatars and does not fall back to sandbox', () => {
