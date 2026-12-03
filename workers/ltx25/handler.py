@@ -305,7 +305,7 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
             "output": {"url": url, "storage_key": key, "content_type": "video/mp4"},
             "requested_duration_seconds": request["duration_seconds"],
             "actual_duration_seconds": round(actual_duration, 2),
-            "resolution": f"{width}x{height}",
+            "resolution": f"{target_width}x{target_height}",
             "resolution_tier": request["resolution"],
             "aspect_ratio": request["aspect_ratio"],
             "quality_profile": "standard",
