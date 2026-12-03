@@ -1,5 +1,6 @@
 import express from 'express';
 import { randomUUID } from 'crypto';
+import { registerPawaPayStatusCallbacks } from './pawapay-status-callbacks.js';
 
 // PawaPay callbacks are treated only as notifications. The callback body itself
 // never authorizes a credit: we query PawaPay's authenticated API for the
@@ -174,4 +175,5 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
 
   app.use('/api/pawapay', router);
   app.post('/api/webhooks/pawapay/deposits', handleDepositCallback);
+  registerPawaPayStatusCallbacks(app, { env });
 }
