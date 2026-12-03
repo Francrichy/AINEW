@@ -65,7 +65,7 @@ Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / 
 - The Studio Video Creator now targets the LTX-2.5 customer API instead of the legacy `/api/video` routes.
 - Customer choices: 720p or 1080p; 6, 8, or 10 seconds; landscape, portrait, or square.
 - 720p and 1080p have separate Admin pricing keys. Both seed at TZS 0, so neither tier can charge or start a job until Admin approves its price.
-- The worker targets 720p at 1280×720 / 720×1280 / 720×720 and 1080p at 1920×1080 / 1080×1920 / 1080×1080. It rounds the internal canvas up to the nearest 32-pixel VAE grid and uses FFmpeg to center-crop to the exact requested dimensions.
+- The worker targets 720p at 1280×720 / 720×1280 / 720×720 and 1080p at 1920×1080 / 1080×1920 / 1080×1080. It rounds the internal canvas up to the nearest 64-pixel two-stage VAE grid and uses FFmpeg to center-crop to the exact requested dimensions.
 - These are requested output dimensions, not a performance guarantee. 1080p GPU memory, runtime, and cost still require a real test on the selected GPU.
 - The customer UI uses neutral preparation/generation wording and never displays RunPod queue position. Audio remains mandatory: the worker rejects MP4 output without both audio and video streams.
 - A same-origin authenticated video streaming route was added so preview/download does not depend on browser CORS rules for R2.
