@@ -37,8 +37,8 @@ test('LTX request validation supports 720p and 1080p only', () => {
 });
 
 test('LTX price estimate multiplies the approved per-second rate by exact clip duration', () => {
-  assert.equal(calculateLtx25Charge(10, 350), 3500);
-  assert.equal(calculateLtx25Charge(6, 500), 3000);
+  assert.equal(calculateLtx25Charge(10, 345), 3450);
+  assert.equal(calculateLtx25Charge(6, 495), 2970);
   assert.throws(() => calculateLtx25Charge(0, 350));
   assert.throws(() => calculateLtx25Charge(10, -1));
 });
