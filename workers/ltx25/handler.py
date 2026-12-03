@@ -26,9 +26,16 @@ FPS = 24
 # this handler concurrently. RunPod is also configured for one worker/GPU.
 _INFERENCE_LOCK = threading.Lock()
 RESOLUTIONS = {
-    "16:9": (1024, 576),
-    "9:16": (576, 1024),
-    "1:1": (512, 512),
+    "720p": {
+        "16:9": (1280, 720),
+        "9:16": (720, 1280),
+        "1:1": (720, 720),
+    },
+    "1080p": {
+        "16:9": (1920, 1080),
+        "9:16": (1080, 1920),
+        "1:1": (1080, 1080),
+    },
 }
 
 def _optimization_args() -> list[str]:
@@ -62,8 +69,12 @@ def validate_job(job: dict[str, Any], *, require_identity: bool = False) -> dict
         raise ValueError("duration_seconds must be 6, 8, or 10 for this pilot.")
 
     aspect_ratio = job.get("aspect_ratio", job.get("aspectRatio", "16:9"))
-    if aspect_ratio not in RESOLUTIONS:
+    if aspect_ratio not in {"16:9", "9:16", "1:1"}:
         raise ValueError("aspect_ratio must be 16:9, 9:16, or 1:1.")
+
+    resolution = job.get("resolution", "720p")
+    if resolution not in RESOLUTIONS:
+        raise ValueError("resolution must be 720p or 1080p.")
 
     quality = job.get("quality", "standard")
     if quality != "standard":
@@ -92,6 +103,7 @@ def validate_job(job: dict[str, Any], *, require_identity: bool = False) -> dict
         "prompt": prompt.strip(),
         "duration_seconds": duration,
         "aspect_ratio": aspect_ratio,
+        "resolution": resolution,
         "quality": quality,
         "seed": seed,
         "owner_id": str(int(owner_id)) if require_identity else "pilot",
@@ -216,7 +228,7 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
                     "missing_components": model_status["missing_components"]}
 
         model_paths = resolve_model_paths(model_dir)
-        width, height = RESOLUTIONS[request["aspect_ratio"]]
+        width, height = RESOLUTIONS[request["resolution"]][request["aspect_ratio"]]
         frames = request["duration_seconds"] * FPS + 1
         job_id = request["job_id"]
 
@@ -268,6 +280,7 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
             "requested_duration_seconds": request["duration_seconds"],
             "actual_duration_seconds": round(actual_duration, 2),
             "resolution": f"{width}x{height}",
+            "resolution_tier": request["resolution"],
             "aspect_ratio": request["aspect_ratio"],
             "quality_profile": "standard",
             "audio": "included" if has_audio else "missing",
