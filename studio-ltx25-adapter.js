@@ -216,8 +216,8 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
   app.get('/api/studio/ltx25/jobs/:id/download', need, async (req, res) => {
     const job = db.prepare("SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=? AND status='completed'").get(req.params.id, req.user.id);
     if (!job?.storage_key) return res.status(404).json({ error: 'Video bado haijakamilika.' });
-    const prefix = 'studio/ltx25/' + String(req.user.id) + '/';
-    if (!job.storage_key.startsWith(prefix) || !job.storage_key.endsWith('/' + job.id + '.mp4') && job.storage_key !== prefix + job.id + '.mp4') {
+    const expectedKey = 'studio/ltx25/' + String(req.user.id) + '/' + job.id + '.mp4';
+    if (job.storage_key !== expectedKey) {
       return res.status(403).json({ error: 'Huna ruhusa ya kufungua video hii.' });
     }
     if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Cloudflare R2 haijaunganishwa kwenye Mlimani.' });
