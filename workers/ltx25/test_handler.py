@@ -175,7 +175,7 @@ class LTX25ContractTests(unittest.TestCase):
             self.assertIn("libx264", command)
             self.assertIn("aac", command)
 
-    def test_model_canvas_dimensions_align_to_32px_grid_and_final_dimensions(self):
+    def test_model_canvas_dimensions_align_to_64px_grid_and_final_dimensions(self):
         from handler import RESOLUTIONS, _model_canvas_dimensions
         for tier in ("720p", "1080p"):
             for ratio, (target_width, target_height) in RESOLUTIONS[tier].items():
