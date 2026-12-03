@@ -8,7 +8,7 @@ const providerDefinitions = [
   { id: 'elevenlabs', name: 'ElevenLabs', services: ['music_generation'], key: 'ELEVENLABS_API_KEY', integration: 'active', description: 'Music generation adapter is available in Mlimani Studio.' },
   { id: 'cartesia', name: 'Cartesia', services: ['voice_generation'], key: 'CARTESIA_API_KEY', integration: 'active', description: 'Text-to-speech adapter is available; a valid voice ID and approved price are required.' },
   { id: 'deepgram', name: 'Deepgram', services: ['speech_to_text', 'speech_recognition'], key: 'DEEPGRAM_API_KEY', integration: 'active', description: 'Pre-recorded audio transcription adapter is available; language support must be verified per account/model.' },
-  { id: 'replicate', name: 'Replicate', services: ['animation'], key: 'REPLICATE_API_TOKEN', integration: 'active', description: 'Asynchronous character-animation adapter; default model minimax/video-01-live, with optional Admin model override.' },
+  { id: 'replicate', name: 'Replicate', services: ['animation'], key: 'REPLICATE_API_TOKEN', integration: 'planned', description: 'Animation adapter code is staged but its routes are not registered in the current server release.' },
   { id: 'stability', name: 'Stability AI', services: ['image_generation', 'image_editing'], key: 'STABILITY_API_KEY', integration: 'active', description: 'Stable Image Core generation adapter is available; an approved per-image price is required.' }
 ];
 
