@@ -32,11 +32,12 @@ db.exec(`
  CREATE TABLE IF NOT EXISTS clips (
   job_id TEXT NOT NULL, clip_index INTEGER NOT NULL, scene_index INTEGER NOT NULL,
   part_index INTEGER NOT NULL, seconds INTEGER NOT NULL, video_id TEXT, status TEXT NOT NULL DEFAULT 'queued',
-  file_path TEXT, ltx_job_id TEXT, PRIMARY KEY(job_id,clip_index)
+  file_path TEXT, ltx_job_id TEXT, output_key TEXT, PRIMARY KEY(job_id,clip_index)
  );
 `);
 try { db.exec('ALTER TABLE jobs ADD COLUMN reference_image_path TEXT'); } catch {}
 try { db.exec('ALTER TABLE clips ADD COLUMN ltx_job_id TEXT'); } catch {}
+try { db.exec('ALTER TABLE clips ADD COLUMN output_key TEXT'); } catch {}
 const s3 = process.env.R2_ENDPOINT && process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
  ? new S3Client({ region: 'auto', endpoint: process.env.R2_ENDPOINT, credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY } })
  : null;
@@ -103,14 +104,21 @@ async function getClip(clip, jobDir) {
    job_id:ltxJobId,
    ...(imagePayload||{})
   };
-  const created=await runpod('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input})});
+  let created;
+  try {
+   created=await runpod('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input})});
+  } catch(error) {
+   if(!error.status || error.status>=500) error.submissionUncertain=true;
+   throw error;
+  }
   runpodJobId=created.id;
   if(!runpodJobId) throw new Error('RunPod haikurudisha job ID ya LTX-2.5.');
   db.prepare('UPDATE clips SET video_id=?,ltx_job_id=?,status=? WHERE job_id=? AND clip_index=?').run(runpodJobId,ltxJobId,'submitted',clip.job_id,clip.clip_index);
  }
  let result=null;
  for(let attempt=0;attempt<360;attempt++) {
-  result=await runpod('/status/'+encodeURIComponent(runpodJobId));
+  try { result=await runpod('/status/'+encodeURIComponent(runpodJobId)); }
+  catch(error) { if(!error.status || error.status>=500) error.submissionUncertain=true; throw error; }
   const status=String(result.status||'').toUpperCase();
   if(status==='COMPLETED') break;
   if(['FAILED','CANCELLED','TIMED_OUT'].includes(status)) {
@@ -119,7 +127,7 @@ async function getClip(clip, jobDir) {
   }
   await sleep(10000);
  }
- if(String(result?.status||'').toUpperCase()!=='COMPLETED') throw new Error('RunPod haijakamilisha clip ndani ya muda wa kusubiri uliowekwa.');
+ if(String(result?.status||'').toUpperCase()!=='COMPLETED') { const error=new Error('RunPod haijathibitisha kukamilika kwa clip ndani ya saa moja.'); error.submissionUncertain=true; throw error; }
  const output=result.output||{};
  const generated=output.output||{};
  if(output.status!=='completed'||!generated.storage_key||!generated.url) {
@@ -129,13 +137,14 @@ async function getClip(clip, jobDir) {
  if(!ltxJobId || generated.storage_key!==expectedKey) {
   throw new Error('R2 storage key ya clip haikupita ukaguzi wa akaunti.');
  }
- const response=await fetch(generated.url,{signal:AbortSignal.timeout(180000)});
- if(!response.ok) throw new Error('Imeshindikana kupakua clip ya LTX-2.5 kutoka Cloudflare R2.');
+ let response;
+ try { response=await fetch(generated.url,{signal:AbortSignal.timeout(180000)}); }
+ catch(error) { error.submissionUncertain=true; throw error; }
+ if(!response.ok) { const error=new Error('Imeshindikana kupakua clip ya LTX-2.5 kutoka Cloudflare R2 (HTTP '+response.status+').'); if(response.status>=500) error.submissionUncertain=true; throw error; }
  const bytes=Buffer.from(await response.arrayBuffer());
  if(bytes.length<1024) throw new Error('Clip iliyorejeshwa na LTX-2.5 ni ndogo au si video halali.');
  fs.writeFileSync(file,bytes,{flag:'w'});
- db.prepare("UPDATE clips SET status='completed',file_path=? WHERE job_id=? AND clip_index=?").run(file,clip.job_id,clip.clip_index);
- if(s3) await s3.send(new (await import('@aws-sdk/client-s3')).DeleteObjectCommand({Bucket:bucket,Key:generated.storage_key})).catch(error=>console.warn('Temporary LTX clip cleanup failed:',error.message));
+ db.prepare("UPDATE clips SET status='completed',file_path=?,output_key=? WHERE job_id=? AND clip_index=?").run(file,generated.storage_key,clip.job_id,clip.clip_index);
  return file;
 }
 async function notifyApp(appJobId,status,error) {
@@ -187,10 +196,10 @@ async function processJob(jobId) {
   const output=path.join(OUTPUT_DIR,jobId+'.mp4');
   await runFfmpeg(['-y','-f','concat','-safe','0','-i',list,'-c:v','libx264','-preset','veryfast','-crf','23','-c:a','aac','-movflags','+faststart',output]);
   let outputKey=null;
-  if(s3) {
-   outputKey='films/'+job.owner_id+'/'+jobId+'.mp4';
-   await s3.send(new PutObjectCommand({Bucket:bucket,Key:outputKey,Body:fs.createReadStream(output),ContentType:'video/mp4'}));
-  }
+  outputKey='films/'+job.owner_id+'/'+jobId+'.mp4';
+  await s3.send(new PutObjectCommand({Bucket:bucket,Key:outputKey,Body:fs.createReadStream(output),ContentType:'video/mp4'}));
+  const temporaryKeys=db.prepare('SELECT output_key FROM clips WHERE job_id=? AND output_key IS NOT NULL').all(jobId);
+  for(const item of temporaryKeys) await s3.send(new (await import('@aws-sdk/client-s3')).DeleteObjectCommand({Bucket:bucket,Key:item.output_key}));
   db.prepare("UPDATE jobs SET status='completed',progress=100,completed_scenes=total_scenes,output_path=?,output_key=?,updated_at=? WHERE id=?")
    .run(output,outputKey,Date.now(),jobId);
   await notifyApp(job.external_job_id,'completed');
@@ -199,8 +208,9 @@ async function processJob(jobId) {
   if(job.reference_image_path) fs.rmSync(job.reference_image_path,{force:true});
  } catch(error) {
   console.error('Film job failed',jobId,error);
-  db.prepare("UPDATE jobs SET status='failed',error=?,updated_at=? WHERE id=?").run(String(error.message||'Uzalishaji umeshindwa.').slice(0,1000),Date.now(),jobId);
-  await notifyApp(job.external_job_id,'failed',String(error.message||'Uzalishaji umeshindwa.').slice(0,500));
+  const review=Boolean(error.submissionUncertain);
+  db.prepare("UPDATE jobs SET status=?,error=?,updated_at=? WHERE id=?").run(review?'refund_review':'failed',String(error.message||'Uzalishaji umeshindwa.').slice(0,1000),Date.now(),jobId);
+  await notifyApp(job.external_job_id,review?'refund_review':'failed',String(error.message||'Uzalishaji umeshindwa.').slice(0,500));
   if(job.reference_image_path) fs.rmSync(job.reference_image_path,{force:true});
  } finally { active.delete(jobId); }
 }
