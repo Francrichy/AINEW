@@ -37,6 +37,9 @@ test('Director Mode supports 5/10/15-second clips, editable storyboard and 30-mi
   const billing = readFileSync('billing.js', 'utf8');
   assert.match(html, /Director Mode/);
   assert.match(html, /id="directorModeButton"/);
+  assert.match(html, /id="directorSelectionChips"/);
+  assert.match(html, /selectedDirectorOptions/);
+  assert.match(html, /Ondoa /);
   assert.match(html, /filmSceneSelect/);
   assert.match(html, /filmSceneDuration/);
   assert.match(html, /prepareFilmScenes/);
