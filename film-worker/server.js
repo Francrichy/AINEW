@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const app = express();
@@ -112,7 +112,7 @@ async function getClip(clip, jobDir) {
    throw error;
   }
   runpodJobId=created.id;
-  if(!runpodJobId) throw new Error('RunPod haikurudisha job ID ya LTX-2.5.');
+  if(!runpodJobId) { const error=new Error('RunPod haikurudisha job ID ya LTX-2.5; hali ya kazi haijathibitishwa.'); error.submissionUncertain=true; throw error; }
   db.prepare('UPDATE clips SET video_id=?,ltx_job_id=?,status=? WHERE job_id=? AND clip_index=?').run(runpodJobId,ltxJobId,'submitted',clip.job_id,clip.clip_index);
  }
  let result=null;
@@ -199,7 +199,7 @@ async function processJob(jobId) {
   outputKey='films/'+job.owner_id+'/'+jobId+'.mp4';
   await s3.send(new PutObjectCommand({Bucket:bucket,Key:outputKey,Body:fs.createReadStream(output),ContentType:'video/mp4'}));
   const temporaryKeys=db.prepare('SELECT output_key FROM clips WHERE job_id=? AND output_key IS NOT NULL').all(jobId);
-  for(const item of temporaryKeys) await s3.send(new (await import('@aws-sdk/client-s3')).DeleteObjectCommand({Bucket:bucket,Key:item.output_key}));
+  for(const item of temporaryKeys) await s3.send(new DeleteObjectCommand({Bucket:bucket,Key:item.output_key})).catch(error=>console.warn('Temporary LTX clip cleanup failed:',error.message));
   db.prepare("UPDATE jobs SET status='completed',progress=100,completed_scenes=total_scenes,output_path=?,output_key=?,updated_at=? WHERE id=?")
    .run(output,outputKey,Date.now(),jobId);
   await notifyApp(job.external_job_id,'completed');
