@@ -338,7 +338,7 @@ async function generateAiVideo(){
  if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
  const basePrompt=$('videoPrompt').value.trim()||$('videoKeyMessage').value.trim(),environment=$('ltxEnvironment').value,environmentName=$('ltxEnvironment').selectedOptions[0]?.textContent||'',prompt=environment?basePrompt+'\\n\\nSetting / environment: '+environmentName+'. '+environment:basePrompt,durationSeconds=Number($('aiDuration').value),resolution=$('aiResolution').value,aspectRatio=$('aspectRatio').value;
  if(environment.includes('Mazingira yangu')&&!ltxImageDataUrl){setStatus('aiVideoStatus','Umechagua Mazingira yangu. Tafadhali pakia picha ya mazingira kwenye sehemu ya picha ya kuanzia.');return}if(prompt.length<8){setStatus('aiVideoStatus','Andika maelezo ya video kwanza.');return}
- $('generateVideo').disabled=true;$('saveAiVideoCloud').classList.add('hidden');$('aiVideoPreview').classList.add('hidden');$('downloadAiVideo').classList.add('hidden');$('videoFeedbackPanel').classList.add('hidden');
+ $('generateVideo').disabled=true;$('aiVideoOutput').classList.add('hidden');$('saveAiVideoCloud').classList.add('hidden');$('aiVideoPreview').classList.add('hidden');$('downloadAiVideo').classList.add('hidden');$('videoFeedbackPanel').classList.add('hidden');
  try{
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
   const estimate=await getVideoEstimate();
@@ -348,7 +348,7 @@ async function generateAiVideo(){
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
   const r=await fetch('/api/studio/ltx25/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,avatar:$('ltxAvatar').value||undefined,imageDataUrl:ltxImageDataUrl||undefined})});
   const d=await readStudioApiJson(r,'Kuanzisha video');if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
-  const jobId=d.jobId;lastCompletedLtxJobId=jobId;localStorage.setItem('mlimani-ltx25-job',jobId);
+  const jobId=d.jobId;localStorage.setItem('mlimani-ltx25-job',jobId);
   let finalStatus='preparing',latest=d;
   for(let i=0;i<180;i++){
    await new Promise(ok=>setTimeout(ok,5000));
@@ -367,9 +367,10 @@ async function generateAiVideo(){
   const file=await fetch('/api/studio/ltx25/jobs/'+encodeURIComponent(jobId)+'/file',{headers:{Authorization:'Bearer '+token}});
   if(!file.ok)throw new Error('Video imekamilika lakini imeshindikana kuipakua.');
   generatedVideoBlob=await file.blob();
+  lastCompletedLtxJobId=jobId;
   if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);
   generatedVideoUrl=URL.createObjectURL(generatedVideoBlob);
-  $('aiVideoPreview').src=generatedVideoUrl;$('aiVideoPreview').classList.remove('hidden');
+  $('aiVideoOutput').classList.remove('hidden');$('aiVideoPreview').src=generatedVideoUrl;$('aiVideoPreview').classList.remove('hidden');
   $('downloadAiVideo').classList.remove('hidden');$('saveAiVideoCloud').classList.remove('hidden');
   $('downloadAiVideo').onclick=()=>{const a=document.createElement('a');a.href=generatedVideoUrl;a.download=(($('videoTitle').value.trim()||'mlimani-ai-video').replace(/[^a-z0-9-_]+/gi,'-'))+'.mp4';a.click()};
   localStorage.removeItem('mlimani-ltx25-job');
