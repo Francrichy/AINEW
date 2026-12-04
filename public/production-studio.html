@@ -114,6 +114,14 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
  <div id="videoPriceEstimate" class="status">Chagua ubora na muda kuona makadirio ya gharama.</div>
  <div class="actions"><button class="btn primary" id="generateVideo">Tengeneza Video</button></div>
  <div id="aiVideoStatus" class="status">Kagua bei kabla ya kuthibitisha. Hakuna malipo yatakayofanyika bila uthibitisho wako.</div>
+ <div id="aiVideoOutput" class="panel hidden" style="margin-top:14px">
+  <h3>Video yako imekamilika</h3>
+  <video id="aiVideoPreview" class="hidden" controls playsinline></video>
+  <div class="actions">
+   <button type="button" id="downloadAiVideo" class="btn primary hidden">Pakua Video</button>
+   <button type="button" id="saveAiVideoCloud" class="btn soft hidden">Hifadhi kwenye Miradi yangu</button>
+  </div>
+ </div>
 </div>
 <p class="help">Video ikikamilika, unaweza kuisikiliza, kuipakua au kuihifadhi kwenye Miradi yangu.</p>
 <div id="videoFeedbackPanel" class="status hidden">
@@ -340,7 +348,7 @@ async function generateAiVideo(){
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
   const r=await fetch('/api/studio/ltx25/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,avatar:$('ltxAvatar').value||undefined,imageDataUrl:ltxImageDataUrl||undefined})});
   const d=await readStudioApiJson(r,'Kuanzisha video');if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
-  const jobId=d.jobId;localStorage.setItem('mlimani-ltx25-job',jobId);
+  const jobId=d.jobId;lastCompletedLtxJobId=jobId;localStorage.setItem('mlimani-ltx25-job',jobId);
   let finalStatus='preparing',latest=d;
   for(let i=0;i<180;i++){
    await new Promise(ok=>setTimeout(ok,5000));
