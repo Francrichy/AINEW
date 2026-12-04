@@ -80,6 +80,10 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
     if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 360) {
       return json(res, 400, { error: 'Filamu inahitaji scenes 1 hadi 360.' });
     }
+    const referenceImage = req.body?.referenceImage == null ? '' : String(req.body.referenceImage);
+    if (referenceImage && (referenceImage.length > 7 * 1024 * 1024 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(referenceImage))) {
+      return json(res, 400, { error: 'Picha ya rejea si sahihi au imezidi MB 5.' });
+    }
     const normalized = [];
     let totalSeconds = 0;
     for (let i = 0; i < scenes.length; i++) {
@@ -115,7 +119,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       const created = await workerFetch(config, '/jobs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ownerId: String(req.user.id), externalJobId: id, title, language, scenes: normalized })
+        body: JSON.stringify({ ownerId: String(req.user.id), externalJobId: id, title, language, scenes: normalized, ...(referenceImage ? { referenceImage } : {}) })
       });
       if (!created.jobId) throw new Error('Cloudflare haikurudisha namba ya kazi.');
       db.prepare("UPDATE studio_film_jobs SET worker_job_id=?,status=CASE WHEN status IN ('completed','failed','refund_review') THEN status ELSE ? END,updated_at=? WHERE id=?")
