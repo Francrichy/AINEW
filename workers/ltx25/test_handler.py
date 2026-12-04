@@ -58,6 +58,34 @@ class LTX25ContractTests(unittest.TestCase):
         self.assertEqual(result["owner_id"], "123")
         self.assertEqual(result["job_id"], "123e4567-e89b-12d3-a456-426614174000")
 
+    def test_optional_image_conditioning_requires_owner_scoped_object(self):
+        with self.assertRaisesRegex(ValueError, "image_object_key"):
+            validate_job({
+                "prompt": "A person walking",
+                "image_url": "https://example.r2.cloudflarestorage.com/signed",
+                "image_object_key": "studio/ltx25-input/999/job/file.jpg",
+                "owner_id": "123",
+                "job_id": "123e4567-e89b-12d3-a456-426614174000",
+            }, require_identity=True)
+        valid = validate_job({
+            "prompt": "A person walking",
+            "image_url": "https://example.r2.cloudflarestorage.com/signed",
+            "image_object_key": "studio/ltx25-input/123/123e4567-e89b-12d3-a456-426614174000/file.jpg",
+            "owner_id": "123",
+            "job_id": "123e4567-e89b-12d3-a456-426614174000",
+        }, require_identity=True)
+        self.assertTrue(valid["image_url"].startswith("https://"))
+        self.assertIn("/123/", valid["image_object_key"])
+
+    def test_image_object_key_without_image_url_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "requires image_url"):
+            validate_job({
+                "prompt": "A person walking",
+                "image_object_key": "studio/ltx25-input/123/file.jpg",
+                "owner_id": "123",
+                "job_id": "123e4567-e89b-12d3-a456-426614174000",
+            }, require_identity=True)
+
     def test_frame_count_contract(self):
         self.assertEqual(6 * 24 + 1, 145)
         self.assertEqual(8 * 24 + 1, 193)
