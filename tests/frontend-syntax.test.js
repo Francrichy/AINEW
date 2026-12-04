@@ -35,11 +35,18 @@ test('Director Mode supports 5/10/15-second clips, editable storyboard and 30-mi
   const html = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   const jobs = readFileSync('film-jobs.js', 'utf8');
   const billing = readFileSync('billing.js', 'utf8');
+  const worker = readFileSync('film-worker/server.js', 'utf8');
   assert.match(html, /Director Mode/);
   assert.match(html, /id="directorModeButton"/);
   assert.match(html, /id="directorSelectionChips"/);
   assert.match(html, /selectedDirectorOptions/);
   assert.match(html, /Ondoa /);
+  assert.match(html, /referenceImage:directorReferenceImage/);
+  assert.match(html, /Itatumika kuongoza mwonekano wa mini-clip ya kwanza/);
+  assert.match(jobs, /referenceImage \? \{ referenceImage \}/);
+  assert.match(worker, /requestBody\.mode='img2video'/);
+  assert.match(worker, /requestBody\.first_frame/);
+  assert.match(worker, /reference_image_path/);
   assert.match(html, /filmSceneSelect/);
   assert.match(html, /filmSceneDuration/);
   assert.match(html, /prepareFilmScenes/);
