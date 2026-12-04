@@ -85,8 +85,13 @@ async function getClip(clip, jobDir) {
  if(clip.status==='completed' && fs.existsSync(file)) return file;
  let runpodJobId=clip.video_id;
  let ltxJobId=clip.ltx_job_id;
+ if(!runpodJobId && clip.status==='submitting' && ltxJobId) {
+  const error=new Error('RunPod submission ilikatika kabla job ID haijahifadhiwa. Kazi imewekwa kwenye ukaguzi ili kuepuka malipo mara mbili.');
+  error.submissionUncertain=true;
+  throw error;
+ }
  if(!runpodJobId) {
-  ltxJobId=randomUUID();
+  ltxJobId=ltxJobId||randomUUID();
   let imagePayload=null;
   if (clip.reference_image_path && fs.existsSync(clip.reference_image_path)) {
    if(!s3) throw new Error('Cloudflare R2 lazima iwe imeunganishwa ili kutumia picha ya rejea.');
@@ -108,6 +113,7 @@ async function getClip(clip, jobDir) {
    job_id:ltxJobId,
    ...(imagePayload||{})
   };
+  db.prepare("UPDATE clips SET ltx_job_id=?,status='submitting' WHERE job_id=? AND clip_index=?").run(ltxJobId,clip.job_id,clip.clip_index);
   let created;
   try {
    created=await runpod('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input})});
