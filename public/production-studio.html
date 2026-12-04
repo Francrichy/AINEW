@@ -403,7 +403,9 @@ async function payVideoDirectPawaPay(){
  const phone=$('videoPawapayPhone').value.trim();
  if(!phone){setStatus('aiVideoStatus','Weka namba ya simu itakayopokea ombi la USSD.');$('videoPawapayPhone').focus();return}
  const button=$('payVideoPawapay');
- button.disabled=true;$('generateVideo').disabled=true;
+ const lockedControls=Array.from(document.querySelectorAll('.quick-create input,.quick-create select,.quick-create textarea,.quick-create button'));
+ const previousDisabled=lockedControls.map(control=>control.disabled);
+ button.disabled=true;$('generateVideo').disabled=true;lockedControls.forEach(control=>control.disabled=true);
  try{
   setStatus('aiVideoStatus','Tunaangalia bei na maandalizi ya malipo...');
   const estimate=await getVideoEstimate();
@@ -431,7 +433,7 @@ async function payVideoDirectPawaPay(){
   setStatus('aiVideoStatus','Malipo yamethibitishwa. Tunaandaa video yako sasa...');
   await generateAiVideo({skipConfirm:true});
  }catch(error){setStatus('aiVideoStatus',error.message||'Malipo hayakukamilika.')}
- finally{button.disabled=false;$('generateVideo').disabled=false}
+ finally{lockedControls.forEach((control,index)=>control.disabled=previousDisabled[index]);button.disabled=false;$('generateVideo').disabled=false}
 }
 $('payVideoPawapay').onclick=payVideoDirectPawaPay;
 
