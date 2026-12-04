@@ -178,9 +178,9 @@ app.post('/jobs',auth,(req,res)=>{
  if(!AGNES_KEY) return res.status(503).json({error:'AGNES_API_KEY haijawekwa kwenye Film Worker.'});
  const ownerId=String(req.body?.ownerId||'').slice(0,80), externalJobId=String(req.body?.externalJobId||'').slice(0,80), title=String(req.body?.title||'Mlimani Film').slice(0,120);
  const scenes=req.body?.scenes;
- if(!ownerId||!externalJobId||!Array.isArray(scenes)||!scenes.length||scenes.length>120) return res.status(400).json({error:'Taarifa za filamu si sahihi.'});
+ if(!ownerId||!externalJobId||!Array.isArray(scenes)||!scenes.length||scenes.length>360) return res.status(400).json({error:'Taarifa za filamu si sahihi.'});
  const total=scenes.reduce((n,s)=>n+Number(s.duration||0),0);
- if(total<60||total>1800||scenes.some(s=>!String(s.prompt||'').trim()||![5,15].includes(Number(s.duration)))) return res.status(400).json({error:'Scenes lazima ziwe na muda wa sekunde 5 au 15 na jumla dakika 1 hadi 30.'});
+ if(total<60||total>1800||scenes.some(s=>!String(s.prompt||'').trim()||![5,10,15].includes(Number(s.duration)))) return res.status(400).json({error:'Scenes lazima ziwe na muda wa sekunde 5, 10 au 15 na jumla dakika 1 hadi 30.'});
  const id=randomUUID(),now=Date.now();
  db.prepare('INSERT INTO jobs(id,owner_id,title,language,scenes_json,external_job_id,status,total_scenes,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
   .run(id,ownerId,title,String(req.body.language||'sw'),JSON.stringify(scenes),externalJobId,'queued',scenes.length,now,now);
