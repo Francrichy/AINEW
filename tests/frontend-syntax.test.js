@@ -44,9 +44,12 @@ test('Director Mode supports 5/10/15-second clips, editable storyboard and 30-mi
   assert.match(html, /referenceImage:directorReferenceImage/);
   assert.match(html, /Itatumika kuongoza mwonekano wa mini-clip ya kwanza/);
   assert.match(jobs, /referenceImage \? \{ referenceImage \}/);
-  assert.match(worker, /requestBody\.mode='img2video'/);
-  assert.match(worker, /requestBody\.first_frame/);
+  assert.match(worker, /input\.image_url = await getSignedUrl/);
+  assert.match(worker, /input\.image_object_key = imageKey/);
   assert.match(worker, /reference_image_path/);
+  assert.match(worker, /RUNPOD_LTX25_ENDPOINT_ID/);
+  assert.match(worker, /LTX-2\.5/);
+  assert.doesNotMatch(worker, /AGNES_API_KEY|agnes-video/);
   assert.match(html, /filmSceneSelect/);
   assert.match(html, /filmSceneDuration/);
   assert.match(html, /prepareFilmScenes/);
