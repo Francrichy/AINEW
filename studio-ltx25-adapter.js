@@ -78,7 +78,7 @@ async function createConditioningImage({ input, userId, jobId, studioS3, bucket 
   }
   const key = 'studio/ltx25-input/' + String(userId) + '/' + jobId + '/' + randomUUID() + '.' + extension;
   await studioS3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }));
-  const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 900 });
+  const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 3600 });
   return { image_url: url, image_object_key: key };
 }
 
