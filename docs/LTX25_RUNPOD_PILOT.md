@@ -52,6 +52,9 @@ Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / 
 - A separate Network Volume has not been confirmed as created. Before creation, confirm same-data-center attachment compatibility and the displayed monthly cost.
 
 ## Mlimani customer adapter — code staged, still fail-closed
+
+- Video Creator accepts an optional Ngina or Ethan avatar reference, or one customer-uploaded JPEG/PNG/WebP image (maximum 5 MB). The server validates the file, uploads it to private R2 under a user/job-scoped key, and sends a one-hour signed read URL to RunPod. The worker downloads the image, checks its owner/job namespace and file signature, deletes the source object, and supplies the official image-conditioning CLI arguments for frame 0 at strength 1.0. Without an image, the job remains text-to-video.
+- This image-conditioning path is code-wired but not GPU-tested. It uses the image as the first-frame condition; it does not guarantee perfect character identity, lip sync, or exact preservation across the full clip.
 - Added `studio-ltx25-adapter.js` and registered its routes in the Mlimani app.
 - Customer endpoints are `/api/studio/ltx25/estimate`, `/api/studio/ltx25/jobs`, `/api/studio/ltx25/jobs/:id`, and the owner-checked download route.
 - The app requires `RUNPOD_API_KEY`, `RUNPOD_LTX25_ENDPOINT_ID`, `LTX25_CUSTOMER_ENABLED=true`, an approved non-zero `studio_ltx25_second_tzs` price, and its own configured R2 credentials before generation is allowed.
