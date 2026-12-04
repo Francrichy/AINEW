@@ -80,6 +80,23 @@ async function extractLastFrame(videoPath, imagePath) {
  await runFfmpeg(['-y','-sseof','-0.1','-i',videoPath,'-frames:v','1','-q:v','2','-update','1',imagePath]);
  if(!fs.existsSync(imagePath)||fs.statSync(imagePath).size<128) throw new Error('Imeshindikana kutoa fremu ya mwisho kwa ajili ya kuendeleza scene.');
 }
+function filmDimensions(aspectRatio) {
+ if(aspectRatio==='9:16') return [720,1280];
+ if(aspectRatio==='1:1') return [720,720];
+ return [1280,720];
+}
+async function normalizeClip(sourcePath,destinationPath,aspectRatio) {
+ const [width,height]=filmDimensions(aspectRatio);
+ await runFfmpeg([
+  '-y','-i',sourcePath,
+  '-map','0:v:0','-map','0:a:0?',
+  '-vf',`scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,fps=24,setsar=1`,
+  '-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p',
+  '-c:a','aac','-ar','48000','-ac','2','-movflags','+faststart',
+  destinationPath
+ ]);
+ if(!fs.existsSync(destinationPath)||fs.statSync(destinationPath).size<1024) throw new Error('Clip haikuweza kusawazishwa kwa muundo wa filamu.');
+}
 async function getClip(clip, jobDir) {
  const file=path.join(jobDir,'clip-'+clip.clip_index+'.mp4');
  if(clip.status==='completed' && fs.existsSync(file)) return file;
@@ -191,6 +208,7 @@ async function processJob(jobId) {
   chunks.forEach((c,i)=>insert.run(jobId,i,c.sceneIndex,c.partIndex,c.seconds,'queued'));
   const clipRows=db.prepare('SELECT * FROM clips WHERE job_id=? ORDER BY clip_index').all(jobId);
   const files=[];
+  const filmAspectRatio=chunks[0]?.aspect_ratio||'16:9';
   for(let i=0;i<clipRows.length;i++) {
    let conditioningImagePath=i===0?referenceImagePath:null;
    if(chunks[i].partIndex>0) {
@@ -200,8 +218,10 @@ async function processJob(jobId) {
     await extractLastFrame(previousFile,conditioningImagePath);
    }
    const clip={...clipRows[i],...chunks[i],job_id:jobId,owner_id:job.owner_id,reference_image_path:conditioningImagePath};
-   const file=await getClip(clip,jobDir);
-   files.push(file);
+   const rawFile=await getClip(clip,jobDir);
+   const normalizedFile=path.join(jobDir,'normalized-'+i+'.mp4');
+   await normalizeClip(rawFile,normalizedFile,filmAspectRatio);
+   files.push(normalizedFile);
    const done=db.prepare("SELECT COUNT(*) AS n FROM clips WHERE job_id=? AND status='completed'").get(jobId).n;
    const progress=Math.min(94,Math.round((done/clipRows.length)*90));
    const sceneStats=db.prepare('SELECT scene_index,COUNT(*) AS total,SUM(CASE WHEN status=\'completed\' THEN 1 ELSE 0 END) AS done FROM clips WHERE job_id=? GROUP BY scene_index').all(jobId);
@@ -211,7 +231,7 @@ async function processJob(jobId) {
   const list=path.join(jobDir,'concat.txt');
   fs.writeFileSync(list,files.map(file=>"file '"+file.replace(/'/g,"'\\''")+"'").join('\n'));
   const output=path.join(OUTPUT_DIR,jobId+'.mp4');
-  await runFfmpeg(['-y','-f','concat','-safe','0','-i',list,'-c:v','libx264','-preset','veryfast','-crf','23','-c:a','aac','-movflags','+faststart',output]);
+  await runFfmpeg(['-y','-f','concat','-safe','0','-i',list,'-c','copy','-movflags','+faststart',output]);
   let outputKey=null;
   outputKey='films/'+job.owner_id+'/'+jobId+'.mp4';
   await s3.send(new PutObjectCommand({Bucket:bucket,Key:outputKey,Body:fs.createReadStream(output),ContentType:'video/mp4'}));
