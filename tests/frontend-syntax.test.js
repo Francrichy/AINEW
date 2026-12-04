@@ -8,7 +8,11 @@ test('main customer pages include mobile viewport and responsive layout', () => 
   for (const page of ['index.html', 'guide.html', 'provider-admin.html', 'production-studio.html', 'fal-studio.html', 'sound-library.html']) {
     const html = readFileSync(path.join('public', page), 'utf8');
     assert.match(html, /<meta\s+name=["']viewport["']/i, page + ' must define a mobile viewport');
-    assert.match(html, /@media\s*\(/i, page + ' must include responsive styles');
+    if (/http-equiv=["']refresh["']|location\.replace\(/i.test(html)) {
+      assert.match(html, /production-studio\.html/, page + ' must redirect to the active Studio');
+    } else {
+      assert.match(html, /@media\s*\(/i, page + ' must include responsive styles');
+    }
   }
 });
 
@@ -47,7 +51,7 @@ test('legacy studio route opens the authenticated production workspace', () => {
   const studio = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   assert.ok(legacy.includes('content="0;url=/production-studio.html'));
   assert.ok(legacy.includes("location.replace('/production-studio.html')"));
-  assert.match(studio, /Mlimani Studio/);
+  assert.match(studio, /Mlimani Labs Studio/);
 });
 
 test('registration and login return users to their signed-in account', () => {
@@ -92,8 +96,8 @@ test('Video Creator uses LTX-2.5 with 720p/1080p options and Admin-controlled pr
   assert.match(adapter, /studio_ltx25_1080p_second_tzs/);
   assert.match(billing, /LTX-2\.5 Video 720p/);
   assert.match(billing, /LTX-2\.5 Video 1080p/);
-  assert.match(landing, /LTX-2\.5 AI Video/);
-  assert.match(landing, /Music Generator/);
+  assert.match(landing, /Mlimani AI Video/);
+  assert.doesNotMatch(landing, /Music Generator|Talking Avatar|Full Motion Avatar/);
   assert.doesNotMatch(landing, /Talking Avatar|Full Motion Avatar|fal-studio\.html/);
   assert.match(server, /app\.post\('\/api\/studio\/music'/);
   assert.match(server, /ELEVENLABS_API_KEY/);
