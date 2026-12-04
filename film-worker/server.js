@@ -135,7 +135,7 @@ async function getClip(clip, jobDir) {
   try {
    created=await runpod('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input})});
   } catch(error) {
-   if(!error.status || error.status>=500) error.submissionUncertain=true;
+   if(!error.status || error.status>=500 || error.status===408 || error.status===429) error.submissionUncertain=true;
    throw error;
   }
   runpodJobId=created.id;
@@ -157,7 +157,7 @@ async function getClip(clip, jobDir) {
  if(String(result?.status||'').toUpperCase()!=='COMPLETED') { const error=new Error('RunPod haijathibitisha kukamilika kwa clip ndani ya saa moja.'); error.submissionUncertain=true; throw error; }
  const output=result.output||{};
  const generated=output.output||{};
- if(output.status!=='completed'||!generated.storage_key||!generated.url) {
+ if(output.status!=='completed'||!generated.storage_key) {
   throw new Error(output.message||output.error||'LTX-2.5 haikurudisha MP4 iliyothibitishwa kwenye R2.');
  }
  const expectedKey='studio/ltx25/'+String(clip.owner_id)+'/'+String(ltxJobId||'')+'.mp4';
@@ -165,9 +165,10 @@ async function getClip(clip, jobDir) {
   throw new Error('R2 storage key ya clip haikupita ukaguzi wa akaunti.');
  }
  let response;
- try { response=await fetch(generated.url,{signal:AbortSignal.timeout(180000)}); }
+ const clipUrl=await getSignedUrl(s3,new GetObjectCommand({Bucket:bucket,Key:generated.storage_key}),{expiresIn:600});
+ try { response=await fetch(clipUrl,{signal:AbortSignal.timeout(180000)}); }
  catch(error) { error.submissionUncertain=true; throw error; }
- if(!response.ok) { const error=new Error('Imeshindikana kupakua clip ya LTX-2.5 kutoka Cloudflare R2 (HTTP '+response.status+').'); if(response.status>=500) error.submissionUncertain=true; throw error; }
+ if(!response.ok) { const error=new Error('Imeshindikana kupakua clip ya LTX-2.5 kutoka Cloudflare R2 (HTTP '+response.status+').'); if(response.status>=500 || response.status===408 || response.status===429) error.submissionUncertain=true; throw error; }
  const bytes=Buffer.from(await response.arrayBuffer());
  if(bytes.length<1024) throw new Error('Clip iliyorejeshwa na LTX-2.5 ni ndogo au si video halali.');
  fs.writeFileSync(file,bytes,{flag:'w'});
