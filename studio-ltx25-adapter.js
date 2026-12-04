@@ -1,11 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { readFile } from 'node:fs/promises';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const PRICE_KEYS = { '720p': 'studio_ltx25_720p_second_tzs', '1080p': 'studio_ltx25_1080p_second_tzs' };
 const RUNPOD_API = 'https://api.runpod.ai/v2';
 const ALLOWED_DURATIONS = new Set([6, 8, 10]);
 const ALLOWED_RATIOS = new Set(['16:9', '9:16', '1:1']);
+const AVATAR_FILES = { ngina: 'ngina-full.jpg', ethan: 'ethan-full.jpg' };
 
 export function validateLtx25Request(body = {}) {
   const prompt = String(body.prompt || '').trim();
@@ -19,7 +21,15 @@ export function validateLtx25Request(body = {}) {
   if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647) throw Object.assign(new Error('Seed si sahihi.'), { status: 400 });
   const resolution = body.resolution === undefined ? '720p' : String(body.resolution);
   if (!['720p', '1080p'].includes(resolution)) throw Object.assign(new Error('Chagua 720p au 1080p.'), { status: 400 });
-  return { prompt, durationSeconds, aspectRatio, resolution, seed, quality: 'standard' };
+  const avatar = body.avatar === undefined || body.avatar === '' ? null : String(body.avatar);
+  if (avatar && !Object.hasOwn(AVATAR_FILES, avatar)) throw Object.assign(new Error('Chagua Ngina au Ethan, au pakia picha yako.'), { status: 400 });
+  const imageDataUrl = body.imageDataUrl === undefined || body.imageDataUrl === '' ? null : body.imageDataUrl;
+  if (avatar && imageDataUrl) throw Object.assign(new Error('Chagua avatar au pakia picha yako; usichague vyote kwa pamoja.'), { status: 400 });
+  if (imageDataUrl !== null) {
+    if (typeof imageDataUrl !== 'string' || imageDataUrl.length > 7_000_000) throw Object.assign(new Error('Picha imezidi ukubwa unaoruhusiwa wa MB 5.'), { status: 413 });
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) throw Object.assign(new Error('Pakia picha ya JPEG, PNG au WebP.'), { status: 400 });
+  }
+  return { prompt, durationSeconds, aspectRatio, resolution, seed, quality: 'standard', avatar, imageDataUrl };
 }
 
 export function calculateLtx25Charge(durationSeconds, pricePerSecond) {
@@ -44,6 +54,32 @@ async function runpodFetch(config, route, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(data.error || data.message || 'RunPod haipatikani kwa sasa.'), { status: response.status >= 500 ? 502 : response.status });
   return data;
+}
+
+async function createConditioningImage({ input, userId, jobId, studioS3, bucket }) {
+  if (!input.avatar && !input.imageDataUrl) return null;
+  let body, contentType, extension;
+  if (input.avatar) {
+    const fileName = AVATAR_FILES[input.avatar];
+    body = await readFile(new URL('./public/pichaa/avatars/' + fileName, import.meta.url));
+    contentType = 'image/jpeg';
+    extension = 'jpg';
+  } else {
+    const match = input.imageDataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) throw Object.assign(new Error('Muundo wa picha si sahihi.'), { status: 400 });
+    contentType = match[1];
+    body = Buffer.from(match[2], 'base64');
+    if (!body.length || body.length > 5 * 1024 * 1024) throw Object.assign(new Error('Picha lazima iwe chini ya MB 5.'), { status: 413 });
+    const valid = (contentType === 'image/jpeg' && body.subarray(0,3).equals(Buffer.from([0xff,0xd8,0xff])))
+      || (contentType === 'image/png' && body.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])))
+      || (contentType === 'image/webp' && body.subarray(0,4).toString() === 'RIFF' && body.subarray(8,12).toString() === 'WEBP');
+    if (!valid) throw Object.assign(new Error('Faili si picha halali ya JPEG, PNG au WebP.'), { status: 400 });
+    extension = contentType.split('/')[1].replace('jpeg','jpg');
+  }
+  const key = 'studio/ltx25-input/' + String(userId) + '/' + jobId + '/' + randomUUID() + '.' + extension;
+  await studioS3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }));
+  const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 900 });
+  return { image_url: url, image_object_key: key };
 }
 
 export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET }) {
@@ -151,7 +187,8 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
           quality: input.quality,
           seed: input.seed,
           owner_id: String(req.user.id),
-          job_id: id
+          job_id: id,
+          ...(await createConditioningImage({ input, userId: req.user.id, jobId: id, studioS3, bucket: R2_BUCKET }) || {})
         } })
       });
       if (!submitted.id) throw new Error('RunPod haikurudisha job ID.');
