@@ -12,7 +12,7 @@ export function buildFilmClipPlan(scenes) {
     for (let partIndex = 0; partIndex < parts.length; partIndex++) {
       const seconds = parts[partIndex];
       if (seconds < 4 || seconds > 12) throw new Error('Scene ' + (sceneIndex + 1) + ' haiwezi kugawanywa katika vipande vinavyokubalika na Agnes.');
-      clips.push({ sceneIndex, partIndex, seconds, prompt, aspect_ratio: ['9:16', '16:9', '1:1'].includes(scene.aspectRatio) ? scene.aspectRatio : '16:9' });
+      clips.push({ sceneIndex, partIndex, seconds, prompt: partIndex === 0 ? prompt : prompt + ' Continue the exact same moment as a direct continuation of the previous clip. Preserve the same main subject, face, clothing, props, location, lighting, visual style and camera direction. Do not restart the action or introduce new characters; continue the movement naturally and end on a coherent frame.', aspect_ratio: ['9:16', '16:9', '1:1'].includes(scene.aspectRatio) ? scene.aspectRatio : '16:9' });
     }
   }
   if (totalSeconds < 60 || totalSeconds > 1800) throw new Error('Jumla ya muda wa scenes iwe kati ya dakika 1 na 30.');
