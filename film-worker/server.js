@@ -76,6 +76,10 @@ function runFfmpeg(args) {
   child.on('close',code=>code===0?resolve():reject(new Error('FFmpeg imeshindwa: '+stderr.slice(-1200))));
  });
 }
+async function extractLastFrame(videoPath, imagePath) {
+ await runFfmpeg(['-y','-sseof','-0.1','-i',videoPath,'-frames:v','1','-q:v','2','-update','1',imagePath]);
+ if(!fs.existsSync(imagePath)||fs.statSync(imagePath).size<128) throw new Error('Imeshindikana kutoa fremu ya mwisho kwa ajili ya kuendeleza scene.');
+}
 async function getClip(clip, jobDir) {
  const file=path.join(jobDir,'clip-'+clip.clip_index+'.mp4');
  if(clip.status==='completed' && fs.existsSync(file)) return file;
@@ -84,7 +88,7 @@ async function getClip(clip, jobDir) {
  if(!runpodJobId) {
   ltxJobId=randomUUID();
   let imagePayload=null;
-  if (clip.clip_index === 0 && clip.reference_image_path && fs.existsSync(clip.reference_image_path)) {
+  if (clip.reference_image_path && fs.existsSync(clip.reference_image_path)) {
    if(!s3) throw new Error('Cloudflare R2 lazima iwe imeunganishwa ili kutumia picha ya rejea.');
    const ext=path.extname(clip.reference_image_path).toLowerCase();
    const contentType=ext==='.jpg'||ext==='.jpeg'?'image/jpeg':ext==='.png'?'image/png':'image/webp';
@@ -182,7 +186,14 @@ async function processJob(jobId) {
   const clipRows=db.prepare('SELECT * FROM clips WHERE job_id=? ORDER BY clip_index').all(jobId);
   const files=[];
   for(let i=0;i<clipRows.length;i++) {
-   const clip={...clipRows[i],...chunks[i],job_id:jobId,owner_id:job.owner_id,reference_image_path:referenceImagePath};
+   let conditioningImagePath=i===0?referenceImagePath:null;
+   if(chunks[i].partIndex>0) {
+    const previousFile=files[i-1];
+    if(!previousFile) throw new Error('Clip iliyotangulia haipo kwa ajili ya kuendeleza scene.');
+    conditioningImagePath=path.join(jobDir,'continuation-'+i+'.jpg');
+    await extractLastFrame(previousFile,conditioningImagePath);
+   }
+   const clip={...clipRows[i],...chunks[i],job_id:jobId,owner_id:job.owner_id,reference_image_path:conditioningImagePath};
    const file=await getClip(clip,jobDir);
    files.push(file);
    const done=db.prepare("SELECT COUNT(*) AS n FROM clips WHERE job_id=? AND status='completed'").get(jobId).n;
