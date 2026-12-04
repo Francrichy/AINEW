@@ -3,6 +3,7 @@ name: LTX-2.5 Build and Publish (Pilot)
 on:
   push:
     branches:
+      - main
       - feature/ltx25-runpod-pilot
     paths:
       - "workers/ltx25/**"
