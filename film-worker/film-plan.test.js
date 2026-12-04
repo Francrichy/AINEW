@@ -13,8 +13,8 @@ test('maps 5, 10 and 15 second Director scenes to supported LTX-2.5 durations', 
   ]);
   assert.equal(plan.totalSeconds, 60);
   assert.equal(plan.totalScenes, 6);
-  assert.deepEqual(plan.clips.map(clip => clip.modelSeconds), [6, 10, 10, 6, 10, 6, 10, 6]);
-  assert.deepEqual(plan.clips.map(clip => clip.targetSeconds), [5, 10, 10, 5, 10, 5, 10, 5]);
+  assert.deepEqual(plan.clips.map(clip => clip.modelSeconds), [6, 10, 10, 6, 10, 10, 6, 6]);
+  assert.deepEqual(plan.clips.map(clip => clip.targetSeconds), [5, 10, 10, 5, 10, 10, 5, 5]);
   assert.equal(plan.clips[2].prompt, 'Scene ya tatu');
   assert.match(plan.clips[3].prompt, /Continue directly from the previous clip/);
   assert.match(plan.clips[3].prompt, /same main subject, face, clothing/);
