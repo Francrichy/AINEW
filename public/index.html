@@ -12,7 +12,7 @@
 a{color:inherit;text-decoration:none}button,input{font:inherit}.page{max-width:1440px;margin:auto;padding:0 34px}
 header{height:78px;display:flex;align-items:center;justify-content:space-between;gap:22px;border-bottom:1px solid #ffffff12}
 .brand{display:flex;align-items:center;gap:11px;font-weight:950;letter-spacing:.13em;font-size:1rem}.brand-mark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#9b6cff,#e28ef4);color:#160d22;font-size:1.25rem;box-shadow:0 7px 25px #9b6cff55}.brand small{display:block;color:#a79bbd;font-size:.61rem;letter-spacing:.28em;margin-top:3px}
-nav{display:flex;align-items:center;gap:27px;color:#d2cadd;font-size:.88rem}nav a:hover{color:#fff}
+nav{display:flex;align-items:center;gap:10px;color:#d2cadd;font-size:.88rem}nav a:hover{color:#fff}.nav-action{min-width:104px;padding:11px 17px;border-radius:12px;border:1px solid #4a3d5e;color:#eee8f8;font-weight:750;font-size:.84rem;text-align:center}.nav-action:hover{border-color:#a78bfa;background:#211a2c;color:#fff}
 .actions{display:flex;align-items:center;gap:10px}.action{display:inline-flex;align-items:center;justify-content:center;padding:11px 17px;border-radius:12px;border:1px solid #4a3d5e;color:#eee8f8;font-weight:750;font-size:.84rem}.action.primary{background:linear-gradient(105deg,#a78bfa,#e879f9);color:#170e21;border:0;box-shadow:0 8px 26px #a78bfa35}
 .hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:42px;padding:64px 0 34px}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;border:1px solid #60477f;background:#241934;color:#dfc8ff;font-size:.7rem;letter-spacing:.13em;font-weight:850}
@@ -35,10 +35,11 @@ h1{font-size:clamp(2.8rem,5.4vw,5.4rem);line-height:.99;letter-spacing:-.07em;ma
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.mode{display:flex;gap:15px;align-items:flex-start;padding:21px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#171422,#100f17);transition:.2s}.mode:hover{transform:translateY(-4px);border-color:#8869b4}.mode-icon{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;background:#302044;color:#e5caff;font-size:1.35rem}.mode strong{display:block;margin:2px 0 6px}.mode p{margin:0;color:#a69fb3;font-size:.78rem;line-height:1.55}
 .prompt-card{margin:18px 0 0;padding:9px;border:1px solid #5c4775;border-radius:18px;background:#15111f;display:flex;gap:10px;box-shadow:0 12px 40px #0005}.prompt-card input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:white;padding:12px 14px}.prompt-card button{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(100deg,#b99aff,#e9a0f4);color:#1a1025;font-weight:900;cursor:pointer}
 .benefits{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.benefit{padding:19px;border-radius:16px;border:1px solid var(--line);background:#11101a}.benefit b{display:block;margin-bottom:7px}.benefit p{margin:0;color:#a39caf;font-size:.8rem;line-height:1.55}
+.faq-list{display:grid;gap:10px}.faq-list details{border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#171422,#100f17);padding:16px 18px}.faq-list summary{cursor:pointer;font-weight:800;color:#f4edff;list-style:none;position:relative;padding-right:28px}.faq-list summary::-webkit-details-marker{display:none}.faq-list summary:after{content:"+";position:absolute;right:0;top:-3px;color:#c5a8ff;font-size:1.35rem}.faq-list details[open] summary:after{content:"−"}.faq-list p{color:#b6aec3;font-size:.86rem;line-height:1.7;margin:12px 0 2px}.faq-list strong{color:#fff}
 footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-size:.78rem;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
 @keyframes orbit{to{transform:rotate(360deg)}}
 @media(max-width:900px){.page{padding:0 22px}.hero{grid-template-columns:1fr;gap:28px;padding-top:42px}.hero-copy{max-width:760px}.showreel{min-height:390px}.modes,.benefits{grid-template-columns:1fr 1fr}nav{gap:15px}}
-@media(max-width:620px){.page{padding:0 15px}header{height:66px}.brand{font-size:.85rem}.brand-mark{width:34px;height:34px}.brand small{font-size:.55rem}nav{display:none}.actions{gap:6px}.action{font-size:.73rem;padding:9px 11px}.actions .help-link{display:none}.hero{padding:35px 0 20px;gap:22px}h1{font-size:clamp(2.55rem,12vw,3.7rem);margin:18px 0 13px}.lead{font-size:.94rem}.hero-actions{margin:20px 0 16px}.hero-actions .action{flex:1}.trust{gap:10px;font-size:.68rem}.showreel{min-height:270px;border-radius:19px}.reel-caption{left:16px;right:16px;bottom:17px}.reel-caption strong{font-size:1.15rem}.reel-play{width:55px;height:55px}.section{padding:34px 0}.section-head h2{font-size:1.3rem}.modes,.benefits{grid-template-columns:1fr}.mode{padding:16px}.prompt-card{display:grid;grid-template-columns:1fr}.prompt-card input{padding:12px 10px}.prompt-card button{width:100%}footer{font-size:.7rem}}
+@media(max-width:620px){.page{padding:0 15px}header{height:auto;min-height:66px;flex-wrap:wrap;padding:10px 0}.brand{font-size:.85rem}.brand-mark{width:34px;height:34px}.brand small{font-size:.55rem}nav{display:flex;order:3;width:100%;gap:7px;overflow-x:auto;padding:2px 0 5px}nav .nav-action{flex:1;min-width:0;white-space:nowrap;padding:9px 8px;font-size:.73rem}.actions{gap:6px}.action{font-size:.73rem;padding:9px 11px}.actions .help-link{display:none}.hero{padding:35px 0 20px;gap:22px}h1{font-size:clamp(2.55rem,12vw,3.7rem);margin:18px 0 13px}.lead{font-size:.94rem}.hero-actions{margin:20px 0 16px}.hero-actions .action{flex:1}.trust{gap:10px;font-size:.68rem}.showreel{min-height:270px;border-radius:19px}.reel-caption{left:16px;right:16px;bottom:17px}.reel-caption strong{font-size:1.15rem}.reel-play{width:55px;height:55px}.section{padding:34px 0}.section-head h2{font-size:1.3rem}.modes,.benefits{grid-template-columns:1fr}.mode{padding:16px}.prompt-card{display:grid;grid-template-columns:1fr}.prompt-card input{padding:12px 10px}.prompt-card button{width:100%}footer{font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
@@ -46,7 +47,7 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <div class="page">
 <header>
 <a class="brand" href="/"><span class="brand-mark">▶</span><span>MLIMANI <small>LABS STUDIO</small></span></a>
-<nav aria-label="Main navigation"><a href="/">Home</a><a href="/production-studio.html?mode=video">Create Video</a><a class="action" href="/pricing.html">Bei</a></nav>
+<nav aria-label="Main navigation"><a class="nav-action" href="/">Home</a><a class="nav-action" href="/production-studio.html?mode=video">Create Video</a><a class="nav-action" href="/pricing.html">Bei</a></nav>
 <div class="actions"><a class="action" href="/login">Log in</a></div>
 </header>
 <main>
@@ -77,11 +78,24 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <article class="benefit"><b>✨ Simple creative workflow</b><p>Describe your idea, review your video settings, then create your video.</p></article>
 </div>
 </section>
+<section class="section faq" id="faq">
+<div class="section-head"><div><h2>Maswali ya mara kwa mara</h2><p>Jinsi ya kutumia Mlimani Labs Studio, hatua kwa hatua.</p></div></div>
+<div class="faq-list">
+<details><summary>Naanzaje kutumia Mlimani Labs Studio?</summary><p>Bonyeza <strong>Log in</strong> kuingia au fungua akaunti mpya. Kisha chagua <strong>Create Video</strong> kuanza kutengeneza video yako.</p></details>
+<details><summary>Ninawezaje kutengeneza video?</summary><p>Andika maelezo ya video unayotaka kwenye sehemu ya prompt. Unaweza kuandika kwa Kiswahili au Kiingereza. Eleza mhusika, kitendo, mazingira na sauti unayotaka.</p></details>
+<details><summary>Ninawezaje kuchagua avatar au mazingira?</summary><p>Chagua Ethan au Ngina kama avatar, au pakia picha yako ya kuanzia. Kwenye sehemu ya mazingira, chagua eneo kama mjini, ufukweni, hotelini, shuleni, shambani, ofisini au kiwandani. Unaweza pia kupakia picha yako ya mazingira.</p></details>
+<details><summary>Ninachaguaje ubora na urefu wa video?</summary><p>Chagua 720p au 1080p, kisha chagua muda wa video kwa sekunde. Mfumo utaonyesha makadirio ya gharama kabla hujathibitisha kutengeneza video.</p></details>
+<details><summary>Ninalipia lini video?</summary><p>Unalipia baada ya kuchagua mipangilio na kuona jumla ya gharama, kabla video haijaanza kutengenezwa. Unaweza kutumia salio la Wallet au kulipa kwa PawaPay kupitia ombi la USSD kwenye simu yako.</p></details>
+<details><summary>Ninaongezaje salio kwenye Wallet?</summary><p>Ingia kwenye akaunti yako, fungua Wallet, chagua Add Funds, weka kiasi na namba ya simu, kisha thibitisha ombi la PawaPay kwenye simu yako. Salio litaongezeka baada ya malipo kuthibitishwa.</p></details>
+<details><summary>Nitapataje video yangu ikikamilika?</summary><p>Ukurasa wa Create Video utaonyesha video ikikamilika. Unaweza kuicheza na kuipakua kwenye kifaa chako.</p></details>
+<details><summary>Je, nikishindwa kutengeneza video nitapoteza fedha?</summary><p>Ikiwa uzalishaji utashindwa, mfumo una utaratibu wa kurejesha gharama kwenye Wallet au kufanya ukaguzi wa marejesho pale inapohitajika. Angalia hali ya Wallet na ujumbe wa kazi husika.</p></details>
+</div>
+</section>
 </main>
 <footer><span>© Mlimani Labs Studio</span><span>Dream it. Create it. Bring it to life.</span></footer>
 </div>
 <script>
-document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/production-studio.html?mode=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});});
+document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/production-studio.html?mode=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});
 </script>
 </body>
 </html>
