@@ -118,7 +118,13 @@ async function getClip(clip, jobDir, job) {
   db.prepare('UPDATE clips SET ltx_job_id=? WHERE job_id=? AND clip_index=?').run(ltxJobId, clip.job_id, clip.clip_index);
  }
  let providerJobId = clip.video_id;
+ if (!providerJobId && ['submitting','submission_unknown'].includes(String(clip.status || ''))) {
+  const error = new Error('RunPod submission inaweza kuwa ilikubaliwa kabla ya worker kusimama. Kazi imewekwa kwenye ukaguzi ili kuepuka kutuma GPU job ya pili.');
+  error.code = 'LTX_SUBMIT_UNKNOWN';
+  throw error;
+ }
  if (!providerJobId) {
+  db.prepare(\"UPDATE clips SET status='submitting' WHERE job_id=? AND clip_index=?\").run(clip.job_id, clip.clip_index);
   const input = {
    prompt: clip.prompt,
    duration_seconds: clip.modelSeconds,
@@ -273,7 +279,7 @@ app.post('/jobs',auth,(req,res)=>{
  if(!s3 || !bucket) return res.status(503).json({error:'Cloudflare R2 haijaunganishwa kwenye Film Worker. Hakuna job mpya iliyoanzishwa.'});
  const ownerId=String(req.body?.ownerId||'').slice(0,80), externalJobId=String(req.body?.externalJobId||'').slice(0,80), title=String(req.body?.title||'Mlimani Film').slice(0,120);
  const scenes=req.body?.scenes;
- if(!ownerId||!externalJobId||!Array.isArray(scenes)||!scenes.length||scenes.length>360) return res.status(400).json({error:'Taarifa za filamu si sahihi.'});
+ if(!/^\\d+$/.test(ownerId)||!externalJobId||!Array.isArray(scenes)||!scenes.length||scenes.length>360) return res.status(400).json({error:'Taarifa za filamu si sahihi.'});
  const total=scenes.reduce((n,s)=>n+Number(s.duration||0),0);
  if(total<60||total>1800||scenes.some(s=>!String(s.prompt||'').trim()||![5,10,15].includes(Number(s.duration)))) return res.status(400).json({error:'Scenes lazima ziwe na muda wa sekunde 5, 10 au 15 na jumla dakika 1 hadi 30.'});
  const referenceImage=String(req.body?.referenceImage || '');
