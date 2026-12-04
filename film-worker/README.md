@@ -1,39 +1,43 @@
-# Mlimani AI Film Worker
+# Mlimani AI Film Worker — LTX-2.5
 
-Private Render service for Agnes Video 2.5 Flash scene generation, clip polling, MP4 stitching, and optional Cloudflare R2 output storage.
+Private Render service that accepts Director Mode scenes, submits each mini-clip to the existing LTX-2.5 RunPod Serverless endpoint, downloads the completed clip from Cloudflare R2, and joins all clips into one MP4 with FFmpeg.
 
-## Important
-- This worker uses **only** `agnes-video-2.5-flash` at 720P. It never silently switches to the paid Agnes model or another provider.
-- Agnes currently documents Flash as a limited-time promotion; availability, queue limits, and pricing can change. Confirm in the Agnes console before production.
-- Director scenes accept 5, 10, or 15 seconds. Five- and ten-second scenes are rendered as one clip; each 15-second scene is rendered as two clips (7s + 8s) and stitched. A film may contain up to 360 scenes, with a total duration from 60 to 1,800 seconds (30 minutes). The final clips are concatenated into one MP4 with FFmpeg.
-- R2 is optional. Without R2, output is served from the worker's attached disk. The disk is required for durable output on Render; R2 can be configured later.
-- The private service is billable (Render Starter plus disk). Do not create it until the owner approves LIVE infrastructure costs.
+## Provider and clip plan
+- **Only provider:** LTX-2.5 through the existing RunPod Serverless endpoint. There is no Agnes integration or provider fallback.
+- Director scenes accept 5, 10, or 15 seconds. A 5-second scene is one LTX job; a 10-second scene is one LTX job; a 15-second scene is split into 7 + 8 seconds. The LTX handler accepts 5, 6, 7, 8, and 10-second jobs.
+- A film may contain up to 360 scenes and must total 60–1,800 seconds (1–30 minutes).
+- LTX output clips are written to the existing Cloudflare R2 bucket under `studio/ltx25/{ownerId}/{ltxJobId}.mp4`. The Film Worker verifies the owner/job key, downloads the clip, and deletes the temporary clip object after download.
+- If a reference image is supplied, the worker places it in a short-lived owner-scoped R2 object. LTX downloads and deletes that input object. The reference image is used only for the first generated clip.
+- The final MP4 is stored in R2 under `films/{ownerId}/{filmJobId}.mp4`. The Render persistent disk is used for SQLite job state and temporary assembly files, not as the primary customer video store.
+- Wallet billing is handled by AINEW before the worker is called. A failed job calls the AINEW callback, which handles the refund.
 
-## Deploy later
-1. In Render, create a Blueprint using `render-film-worker.yaml` in this repository.
-2. Use the same Render workspace and Oregon region as AINEW.
-3. Set `AGNES_API_KEY` to the existing Agnes key (do not paste it into GitHub or chat).
-4. Generate a strong random `MLIMANI_INTERNAL_TOKEN`.
-5. Once the private service is created, its internal host should be `mlimani-film-worker:10000`.
-6. In the AINEW web service environment, set:
-   - `MLIMANI_FILM_WORKER_URL=http://mlimani-film-worker:10000`
-   - `MLIMANI_INTERNAL_TOKEN` to the exact same secret.
-7. Redeploy AINEW and verify `/health` on the worker from the private network.
+## Render environment variables
+Set these on the private Film Worker service:
+- `RUNPOD_API_KEY` — RunPod API key (secret; never commit it).
+- `RUNPOD_LTX25_ENDPOINT_ID` — ID of the existing LTX-2.5 Serverless endpoint.
+- `MLIMANI_INTERNAL_TOKEN` — same secret as the AINEW web service.
+- `APP_CALLBACK_URL` — AINEW internal film-job callback URL.
+- `R2_ENDPOINT` — existing Cloudflare R2 S3 endpoint.
+- `R2_BUCKET` — existing bucket name (use the bucket already configured for AINEW).
+- `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` — bucket-scoped R2 credentials.
+- `FILM_DATA_DIR=/var/data` — mounted persistent disk path.
 
-## Optional R2 later
-Set all four values on the worker only:
-- `R2_ENDPOINT`
-- `R2_BUCKET`
-- `R2_ACCESS_KEY_ID`
-- `R2_SECRET_ACCESS_KEY`
+Set these on the AINEW web service:
+- `MLIMANI_FILM_WORKER_URL` — private Film Worker internal URL.
+- `MLIMANI_INTERNAL_TOKEN` — exactly the same secret as the Film Worker.
 
-R2 stores completed MP4 outputs and the worker returns short-lived signed download URLs. Never expose the R2 secret key to customers.
+Do not create a new R2 bucket or replace the existing AINEW R2 credentials. Copy the existing bucket-scoped credentials to the Film Worker environment securely in Render; do not paste secrets into GitHub or chat.
 
-## Local development
-From the repository root:
+## Deployment checklist
+1. Confirm the existing RunPod LTX-2.5 endpoint ID and that its model volume contains the complete model pack.
+2. Set `LTX25_PILOT_ENABLED=true` on the RunPod endpoint only after the model pack and R2 preflight are confirmed.
+3. Configure the Film Worker with the environment variables above and attach the already planned persistent disk.
+4. Configure AINEW's worker URL and shared internal token.
+5. Verify worker `/health`, a single 5-second LTX clip, a 15-second scene (7+8), R2 final MP4 upload, and a forced-failure refund test before customer launch.
+
+## Local tests
 ```sh
 cd film-worker
 npm install
-AGNES_API_KEY=... MLIMANI_INTERNAL_TOKEN=... npm start
+npm test
 ```
-Use a test key and do not submit real customer work from a local machine.
