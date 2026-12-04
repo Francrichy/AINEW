@@ -1,11 +1,11 @@
 # LTX-2.5 RunPod Serverless worker
 
-This directory contains an isolated LTX-2.5 text-to-video and image-to-video pilot worker. It does not change the existing Agnes/fal.ai worker, Mlimani customer routes, or wallet billing.
+This directory contains an isolated LTX-2.5 text-to-video and image-to-video pilot worker. It supplies the LTX-2.5 inference engine used by the Director Mode Film Worker; the existing fal.ai routes remain separate.
 
 ## Current implementation
 
 - RunPod Serverless entrypoint: `runpod_entrypoint.py`.
-- Input validation: prompt, optional private R2 conditioning image, 6/8/10-second duration, 720p/1080p resolution, aspect ratio, seed, and standard quality profile.
+- Input validation: prompt, optional private R2 conditioning image, 5/6/7/8/10-second duration, 720p/1080p resolution, aspect ratio, seed, and standard quality profile.
 - Image-to-video: accepts one JPEG, PNG, or WebP reference image uploaded to the private R2 bucket; the worker downloads it using a short-lived signed URL, checks the owner/job object namespace and image signature, deletes the private input object, then invokes the official CLI with the image as frame 0 at strength 1.0. No image is required for text-to-video.
 - Output dimensions: 720p uses 1280×720 landscape, 720×1280 portrait, or 720×720 square; 1080p uses 1920×1080 landscape, 1080×1920 portrait, or 1080×1080 square. The model canvas is rounded up to the nearest 64-pixel two-stage VAE grid and FFmpeg center-crops the padded edge to the exact requested dimensions.
 - Model-pack validation: checks the five required official distilled split components without loading them into GPU memory; the duration head is optional because this worker supplies an explicit frame count.
@@ -62,7 +62,7 @@ The official LTX-2.5 model card lists these split components for its distilled w
 - `vae/ltx-2.5-audio-vae-bf16.safetensors`
 - `latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors`
 
-The duration head (`model_patches/ltx-2.5-duration-head-bf16.safetensors`) is optional when `--num-frames` is supplied. This worker always supplies an explicit frame count for its 6/8/10-second presets, so the duration head is not part of the required download set. If it is present, the worker passes it to the CLI; if absent, generation still uses the explicit frame count.
+The duration head (`model_patches/ltx-2.5-duration-head-bf16.safetensors`) is optional when `--num-frames` is supplied. This worker always supplies an explicit frame count for its 5/6/7/8/10-second presets, so the duration head is not part of the required download set. If it is present, the worker passes it to the CLI; if absent, generation still uses the explicit frame count.
 
 Using the file sizes visible in the Hugging Face listing, the five required files total approximately **71.1 GB decimal (about 66 GiB)**. Plan additional volume space for cache metadata, temporary video output, and operational headroom. The optional duration head adds only about 3.84 MB.
 
@@ -108,7 +108,7 @@ The image does not contain the model weights.
 
 ## Request timing and frame grid
 
-The pilot accepts 6/8/10 seconds at 24 fps. The resulting frame counts are 145/193/241, each satisfying the model's 8k+1 temporal frame grid. The encoded playback duration may differ slightly from the nominal whole-second request; validate the actual MP4 duration after the first real inference.
+The LTX worker accepts 5/6/7/8/10 seconds at 24 fps. The resulting frame counts are 121/145/169/193/241, each satisfying the model's 8k+1 temporal frame grid. The encoded playback duration may differ slightly from the nominal whole-second request; validate the actual MP4 duration after the first real inference.
 
 ## Required worker environment
 
