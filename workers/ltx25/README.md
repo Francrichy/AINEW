@@ -1,11 +1,12 @@
 # LTX-2.5 RunPod Serverless worker
 
-This directory contains an isolated LTX-2.5 text-to-video pilot worker. It does not change the existing Agnes/fal.ai worker, Mlimani customer routes, or wallet billing.
+This directory contains an isolated LTX-2.5 text-to-video and image-to-video pilot worker. It does not change the existing Agnes/fal.ai worker, Mlimani customer routes, or wallet billing.
 
 ## Current implementation
 
 - RunPod Serverless entrypoint: `runpod_entrypoint.py`.
-- Input validation: prompt, 6/8/10-second duration, 720p/1080p resolution, aspect ratio, seed, and standard quality profile.
+- Input validation: prompt, optional private R2 conditioning image, 6/8/10-second duration, 720p/1080p resolution, aspect ratio, seed, and standard quality profile.
+- Image-to-video: accepts one JPEG, PNG, or WebP reference image uploaded to the private R2 bucket; the worker downloads it using a short-lived signed URL, checks the owner/job object namespace and image signature, deletes the private input object, then invokes the official CLI with the image as frame 0 at strength 1.0. No image is required for text-to-video.
 - Output dimensions: 720p uses 1280×720 landscape, 720×1280 portrait, or 720×720 square; 1080p uses 1920×1080 landscape, 1080×1920 portrait, or 1080×1080 square. The model canvas is rounded up to the nearest 64-pixel two-stage VAE grid and FFmpeg center-crops the padded edge to the exact requested dimensions.
 - Model-pack validation: checks the five required official distilled split components without loading them into GPU memory; the duration head is optional because this worker supplies an explicit frame count.
 - Inference adapter: invokes the official `ltx_pipelines.distilled` Python CLI.
