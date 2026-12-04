@@ -124,7 +124,7 @@ async function getClip(clip, jobDir, job) {
   throw error;
  }
  if (!providerJobId) {
-  db.prepare(\"UPDATE clips SET status='submitting' WHERE job_id=? AND clip_index=?\").run(clip.job_id, clip.clip_index);
+  db.prepare("UPDATE clips SET status='submitting' WHERE job_id=? AND clip_index=?").run(clip.job_id, clip.clip_index);
   const input = {
    prompt: clip.prompt,
    duration_seconds: clip.modelSeconds,
