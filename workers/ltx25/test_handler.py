@@ -91,9 +91,14 @@ class LTX25ContractTests(unittest.TestCase):
         self.assertEqual(8 * 24 + 1, 193)
         self.assertEqual(10 * 24 + 1, 241)
 
+    def test_accepts_director_clip_durations(self):
+        for duration in (5, 7, 8, 10):
+            with self.subTest(duration=duration):
+                self.assertEqual(validate_job({"prompt": "Test", "duration_seconds": duration})["duration_seconds"], duration)
+
     def test_rejects_unsupported_duration(self):
         with self.assertRaises(ValueError):
-            validate_job({"prompt": "Test", "duration_seconds": 5})
+            validate_job({"prompt": "Test", "duration_seconds": 4})
 
     def test_rejects_empty_prompt(self):
         with self.assertRaises(ValueError):

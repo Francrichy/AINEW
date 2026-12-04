@@ -17,14 +17,14 @@ services:
         value: "10000"
       - key: FILM_DATA_DIR
         value: /var/data
-      - key: AGNES_API_KEY
+      - key: RUNPOD_API_KEY
+        sync: false
+      - key: RUNPOD_LTX25_ENDPOINT_ID
         sync: false
       - key: MLIMANI_INTERNAL_TOKEN
         sync: false
       - key: APP_CALLBACK_URL
         value: https://ainew-jju3.onrender.com/api/internal/film-job-update
-      - key: AGNES_BASE_URL
-        value: https://apihub.agnes-ai.com
       - key: R2_ENDPOINT
         sync: false
       - key: R2_BUCKET

@@ -14,6 +14,8 @@ jobs:
       - run: npm install
       - run: node --check server.js
       - run: node --check billing.js
+      - run: node --check film-worker/server.js
+      - run: node --check film-worker/film-plan.js
       - name: Run tests when test folders exist
         run: |
           if [ -d test ] || [ -d tests ]; then npm test; else echo 'No test folder exists yet; skipping test command.'; fi
