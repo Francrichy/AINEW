@@ -85,7 +85,15 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
   <div><label for="aiDuration">Muda wa video</label><select id="aiDuration"><option value="6">Sekunde 6</option><option value="8">Sekunde 8</option><option value="10">Sekunde 10</option></select></div>
   <div><label for="aspectRatio">Muundo wa video</label><select id="aspectRatio"><option value="9:16">Wima – TikTok / Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div>
  </div>
- <div id="videoPriceEstimate" class="status">Bei itaonyeshwa kulingana na ubora na muda.</div>
+ <div class="panel" style="margin:14px 0;padding:15px;background:#100e17">
+  <h3 style="margin:0 0 8px">Bei za kutengeneza video</h3>
+  <div class="grid">
+   <div class="status"><strong>MLIMANI LABS 2.0 · 720p</strong><br> TZS 345 kwa sekunde</div>
+   <div class="status"><strong>MLIMANI LABS 2.1 · 1080p</strong><br> TZS 480 kwa sekunde</div>
+  </div>
+  <p class="help">Bei inaonyeshwa kabla ya kuthibitisha uzalishaji. Jumla inategemea muda wa video; bei hizi zinaweza kurekebishwa na Admin.</p>
+ </div>
+ <div id="videoPriceEstimate" class="status">Chagua ubora na muda kuona makadirio ya gharama.</div>
  <div class="actions"><button class="btn primary" id="generateVideo">Tengeneza Video</button></div>
  <div id="aiVideoStatus" class="status">Kagua bei kabla ya kuthibitisha. Hakuna malipo yatakayofanyika bila uthibitisho wako.</div>
 </div>
@@ -247,12 +255,23 @@ async function getVideoEstimate(){
  const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kupata makadirio');return d;
 }
 async function refreshVideoEstimate(){
+ const resolution=$('aiResolution').value;
+ const duration=Number($('aiDuration').value)||6;
+ const fallbackRate=resolution==='720p'?345:480;
+ const fallbackLabel=resolution==='720p'?'MLIMANI LABS 2.0 – 720P':'MLIMANI LABS 2.1 – 1080P';
  try{
   const d=await getVideoEstimate();
-  if(!d){setStatus('videoPriceEstimate','Ingia kwenye akaunti ili kuona bei ya video.');return}
-  setStatus('videoPriceEstimate','Mlimani AI Video · Ubora '+($('aiResolution').value==='720p'?'MLIMANI LABS 2.0 – 720P':'MLIMANI LABS 2.1 – 1080P')+' · sekunde '+d.durationSeconds+'\\nBei kwa sekunde: TZS '+Number(d.customerPricePerSecondTzs).toLocaleString('sw-TZ')+'\\nJumla: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+'\\n'+(d.note||''));
+  const rate=d?Number(d.customerPricePerSecondTzs):fallbackRate;
+  const seconds=d?Number(d.durationSeconds):duration;
+  const total=d?Number(d.estimatedChargeTzs):rate*seconds;
+  const lines='Mlimani AI Video · '+fallbackLabel+' · sekunde '+seconds+'\\nBei kwa sekunde: TZS '+rate.toLocaleString('sw-TZ')+'\\nJumla ya makadirio: TZS '+total.toLocaleString('sw-TZ')+(d?'\\nSalio la Wallet: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ'):'\\nIngia ili kuona salio la Wallet na kuthibitisha uzalishaji.');
+  setStatus('videoPriceEstimate',lines);
   $('generateVideo').disabled=false;
- }catch(e){setStatus('videoPriceEstimate',e.message);$('generateVideo').disabled=false}
+ }catch(e){
+  const total=fallbackRate*duration;
+  setStatus('videoPriceEstimate','Mlimani AI Video · '+fallbackLabel+' · sekunde '+duration+'\\nBei kwa sekunde: TZS '+fallbackRate.toLocaleString('sw-TZ')+'\\nJumla ya makadirio: TZS '+total.toLocaleString('sw-TZ')+'\\nMakadirio ya bei ya sasa; salio litaonekana baada ya kuingia.');
+  $('generateVideo').disabled=false;
+ }
 }
 $('aiResolution').addEventListener('change',refreshVideoEstimate);
 $('aiDuration').addEventListener('change',refreshVideoEstimate);
