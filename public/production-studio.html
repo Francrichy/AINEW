@@ -286,7 +286,7 @@ async function generateAiVideo(){
  const token=auth();
  if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
  const basePrompt=$('videoPrompt').value.trim()||$('videoKeyMessage').value.trim(),environment=$('ltxEnvironment').value,environmentName=$('ltxEnvironment').selectedOptions[0]?.textContent||'',prompt=environment?basePrompt+'\\n\\nSetting / environment: '+environmentName+'. '+environment:basePrompt,durationSeconds=Number($('aiDuration').value),resolution=$('aiResolution').value,aspectRatio=$('aspectRatio').value;
- if(prompt.length<8){setStatus('aiVideoStatus','Andika maelezo ya video kwanza.');return}
+ if(environment.includes('Mazingira yangu')&&!ltxImageDataUrl){setStatus('aiVideoStatus','Umechagua Mazingira yangu. Tafadhali pakia picha ya mazingira kwenye sehemu ya picha ya kuanzia.');return}\n if(prompt.length<8){setStatus('aiVideoStatus','Andika maelezo ya video kwanza.');return}
  $('generateVideo').disabled=true;$('saveAiVideoCloud').classList.add('hidden');$('aiVideoPreview').classList.add('hidden');$('downloadAiVideo').classList.add('hidden');$('videoFeedbackPanel').classList.add('hidden');
  try{
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
