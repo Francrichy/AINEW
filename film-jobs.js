@@ -66,7 +66,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       priceConfigured: secondRateTzs > 0,
       totalSeconds, requiredTokens: totalSeconds, tokenDefinition: 'Token 1 = sekunde 1 ya video iliyopangwa',
       customerPricePerSecondTzs: secondRateTzs,
-      estimatedChargeTzs, walletBalanceTzs, shortfallTzs, paymentRequiredBeforeGeneration: true, maxScenes: 120,
+      estimatedChargeTzs, walletBalanceTzs, shortfallTzs, paymentRequiredBeforeGeneration: true, maxScenes: 360,
       note: !config ? 'Uzalishaji bado haujaunganishwa na Film Worker. Hakuna tokeni zilizotumika wala malipo yaliyofanyika.' : secondRateTzs <= 0 ? 'Bei ya filamu kwa sekunde bado haijaidhinishwa na Admin. Hakuna tokeni zilizotumika wala malipo yaliyofanyika.' : shortfallTzs > 0 ? 'Salio halitoshi. Ongeza salio la Wallet na subiri Admin athibitishe malipo kabla ya kuanza kutengeneza video.' : ''
     });
   });
@@ -77,8 +77,8 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
     const title = String(req.body?.title || 'Mlimani Film').trim().slice(0, 120);
     const language = ['sw', 'en', 'sw-en'].includes(String(req.body?.language || 'sw')) ? String(req.body?.language || 'sw') : 'sw';
     const scenes = req.body?.scenes;
-    if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 120) {
-      return json(res, 400, { error: 'Filamu inahitaji scenes 1 hadi 120.' });
+    if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 360) {
+      return json(res, 400, { error: 'Filamu inahitaji scenes 1 hadi 360.' });
     }
     const normalized = [];
     let totalSeconds = 0;
@@ -86,7 +86,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       const prompt = String(scenes[i]?.prompt || '').trim();
       const duration = Number(scenes[i]?.duration || 15);
       const aspectRatio = ['9:16', '16:9', '1:1'].includes(scenes[i]?.aspectRatio) ? scenes[i].aspectRatio : '16:9';
-      if (prompt.length < 3 || prompt.length > 1600 || ![5, 15].includes(duration)) {
+      if (prompt.length < 3 || prompt.length > 1600 || ![5, 10, 15].includes(duration)) {
         return json(res, 400, { error: 'Scene ' + (i + 1) + ' ina maelezo au muda usioruhusiwa.' });
       }
       normalized.push({ prompt, duration, aspectRatio });
