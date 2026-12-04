@@ -57,6 +57,8 @@ jobs:
           node --check server.js
           node --check billing.js
           node --check studio-ltx25-adapter.js
+          node --check film-worker/server.js
+          node --check film-worker/film-plan.js
           python - <<'PY'
           import re
           from pathlib import Path
