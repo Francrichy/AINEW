@@ -114,7 +114,7 @@ export function initializeBilling(db) {
     const applyLtxPricing = db.transaction(() => {
       db.prepare("UPDATE admin_pricing SET customer_price=345,notes='Bei iliyoidhinishwa na Admin: TZS 345 kwa sekunde. Uzalishaji unabaki umezimwa mpaka LTX endpoint na R2 vithibitishwe.',updated_at=? WHERE config_key='studio_ltx25_720p_second_tzs'").run(now);
       db.prepare("UPDATE admin_pricing SET customer_price=480,notes='Bei ya kuanzia iliyoidhinishwa: TZS 480 kwa sekunde; Admin anaweza kuibadilisha. Uzalishaji unabaki umezimwa mpaka LTX endpoint na R2 vithibitishwe.',updated_at=? WHERE config_key='studio_ltx25_1080p_second_tzs'").run(now);
-      db.prepare("INSERT INTO billing_migrations(migration_key,applied_at) VALUES('ltx25_customer_rates_2026_12_03',?)").run(now);
+      db.prepare("INSERT INTO billing_migrations(migration_key,applied_at) VALUES('ltx25_customer_rates_2026_12_04',?)").run(now);
     });
     applyLtxPricing();
   }
