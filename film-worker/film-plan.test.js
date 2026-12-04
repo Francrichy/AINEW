@@ -11,7 +11,7 @@ test('maps 5, 10 and 15 second Director scenes to supported LTX-2.5 durations', 
     { prompt: 'Scene ya tano', duration: 15 },
     { prompt: 'Scene ya sita', duration: 5 },
   ]);
-  assert.equal(plan.totalSeconds, 70);
+  assert.equal(plan.totalSeconds, 60);
   assert.equal(plan.totalScenes, 6);
   assert.deepEqual(plan.clips.map(clip => clip.modelSeconds), [6, 10, 10, 6, 10, 6, 10, 6]);
   assert.deepEqual(plan.clips.map(clip => clip.targetSeconds), [5, 10, 10, 5, 10, 5, 10, 5]);
