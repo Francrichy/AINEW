@@ -66,8 +66,8 @@ def validate_job(job: dict[str, Any], *, require_identity: bool = False) -> dict
         raise ValueError("Prompt must be 4000 characters or fewer.")
 
     duration = job.get("duration_seconds", job.get("durationSeconds", 6))
-    if isinstance(duration, bool) or not isinstance(duration, int) or duration not in {6, 8, 10}:
-        raise ValueError("duration_seconds must be 6, 8, or 10 for this pilot.")
+    if isinstance(duration, bool) or not isinstance(duration, int) or duration not in {5, 6, 7, 8, 10}:
+        raise ValueError("duration_seconds must be 5, 6, 7, 8, or 10 for this pilot.")
 
     aspect_ratio = job.get("aspect_ratio", job.get("aspectRatio", "16:9"))
     if aspect_ratio not in {"16:9", "9:16", "1:1"}:
