@@ -140,8 +140,9 @@ async function getClip(clip, jobDir, job) {
    const mime = ext === '.jpg' || ext === '.jpeg' ? 'jpeg' : ext === '.png' ? 'png' : 'webp';
    const contentType = 'image/' + mime;
    const imageKey = 'studio/ltx25-input/' + String(job.owner_id) + '/' + ltxJobId + '/reference.' + (mime === 'jpeg' ? 'jpg' : mime);
+   const imageSize = fs.statSync(clip.reference_image_path).size;
    await s3.send(new PutObjectCommand({
-    Bucket: bucket, Key: imageKey, Body: fs.createReadStream(clip.reference_image_path), ContentType: contentType
+    Bucket: bucket, Key: imageKey, Body: fs.createReadStream(clip.reference_image_path), ContentType: contentType, ContentLength: imageSize
    }));
    input.image_url = await getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: imageKey }), { expiresIn: 3600 });
    input.image_object_key = imageKey;
@@ -257,7 +258,8 @@ async function processJob(jobId) {
   let outputKey=null;
   if(s3) {
    outputKey='films/'+job.owner_id+'/'+jobId+'.mp4';
-   await s3.send(new PutObjectCommand({Bucket:bucket,Key:outputKey,Body:fs.createReadStream(output),ContentType:'video/mp4'}));
+   const outputSize=fs.statSync(output).size;
+   await s3.send(new PutObjectCommand({Bucket:bucket,Key:outputKey,Body:fs.createReadStream(output),ContentType:'video/mp4',ContentLength:outputSize}));
   }
   db.prepare("UPDATE jobs SET status='completed',progress=100,completed_scenes=total_scenes,output_path=?,output_key=?,updated_at=? WHERE id=?")
    .run(output,outputKey,Date.now(),jobId);
