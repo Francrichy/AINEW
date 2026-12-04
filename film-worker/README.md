@@ -5,7 +5,7 @@ Private Render service that accepts Director Mode scenes, submits each mini-clip
 ## Provider and clip plan
 - **Only provider:** LTX-2.5 through the existing RunPod Serverless endpoint. There is no Agnes integration or provider fallback.
 - Director scenes accept 5, 10, or 15 seconds. A 5-second scene is one LTX job; a 10-second scene is one LTX job; a 15-second scene is split into 7 + 8 seconds. The LTX handler accepts 5, 6, 7, 8, and 10-second jobs.
-- A film may contain up to 360 scenes and must total 60–1,800 seconds (1–30 minutes).
+- A film may contain up to 360 scenes and must total 60–1,800 seconds (1–30 minutes). The first Director Film Worker integration generates and assembles at 720p; the first scene's aspect ratio defines the final film canvas, and every clip is normalized to that canvas before concatenation. The separate single-clip Studio LTX route retains its 720p/1080p options.
 - LTX output clips are written to the existing Cloudflare R2 bucket under `studio/ltx25/{ownerId}/{ltxJobId}.mp4`. The Film Worker verifies the owner/job key, downloads the clip, and keeps it in R2 until the final MP4 is safely uploaded; temporary clip objects are then cleaned up.
 - If a reference image is supplied, the worker places it in a short-lived owner-scoped R2 object for the first clip. For the second half of a 15-second scene, FFmpeg extracts the previous clip's final frame and passes it to LTX as the next clip's image-conditioning frame. LTX downloads and deletes each temporary input object.
 - The final MP4 is stored in R2 under `films/{ownerId}/{filmJobId}.mp4`. The Render persistent disk is used for SQLite job state and temporary assembly files, not as the primary customer video store.
