@@ -230,8 +230,8 @@ async function processJob(jobId) {
   const scenes=JSON.parse(job.scenes_json);
   const chunks=chunksFor(scenes);
   const referenceImagePath=job.reference_image_path || null;
-  const insert=db.prepare('INSERT OR IGNORE INTO clips(job_id,clip_index,scene_index,part_index,seconds,status) VALUES(?,?,?,?,?,\'queued\')');
-  chunks.forEach((c,i)=>insert.run(jobId,i,c.sceneIndex,c.partIndex,c.seconds,'queued'));
+  const insert=db.prepare('INSERT OR IGNORE INTO clips(job_id,clip_index,scene_index,part_index,seconds,target_seconds,status) VALUES(?,?,?,?,?,?,\'queued\')');
+  chunks.forEach((c,i)=>insert.run(jobId,i,c.sceneIndex,c.partIndex,c.modelSeconds,c.targetSeconds,'queued'));
   const clipRows=db.prepare('SELECT * FROM clips WHERE job_id=? ORDER BY clip_index').all(jobId);
   const files=[];
   for(let i=0;i<clipRows.length;i++) {
