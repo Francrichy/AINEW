@@ -13,6 +13,7 @@ import re
 import subprocess
 import tempfile
 import threading
+import urllib.request
 import uuid
 from pathlib import Path
 from urllib.parse import urlparse
@@ -99,8 +100,21 @@ def validate_job(job: dict[str, Any], *, require_identity: bool = False) -> dict
         owner_id = "pilot"
         job_id = str(uuid.UUID(int=0))
 
+    image_url = job.get("image_url")
+    image_object_key = job.get("image_object_key")
+    if image_url is not None:
+        if not isinstance(image_url, str) or len(image_url) > 4096 or not image_url.startswith("https://"):
+            raise ValueError("image_url must be a valid HTTPS signed URL.")
+        expected_owner = str(int(owner_id)) if require_identity else "pilot"
+        if not isinstance(image_object_key, str) or not image_object_key.startswith("studio/ltx25-input/" + expected_owner + "/"):
+            raise ValueError("image_object_key is missing or outside the assigned owner namespace.")
+    elif image_object_key is not None:
+        raise ValueError("image_object_key requires image_url.")
+
     return {
         "prompt": prompt.strip(),
+        "image_url": image_url,
+        "image_object_key": image_object_key,
         "duration_seconds": duration,
         "aspect_ratio": aspect_ratio,
         "resolution": resolution,
@@ -221,6 +235,42 @@ def _probe_video(output_path: Path) -> tuple[float, bool]:
     return duration, True
 
 
+def _download_conditioning_image(image_url: str, image_object_key: str, owner_id: str, job_id: str, target_dir: Path) -> Path:
+    """Download one short-lived R2 image URL and remove its private source object."""
+    endpoint_host = urlparse(os.getenv("R2_ENDPOINT", "")).hostname
+    parsed = urlparse(image_url)
+    if not endpoint_host or parsed.scheme != "https" or parsed.hostname != endpoint_host or parsed.username or parsed.password:
+        raise ValueError("Conditioning image URL must use the configured private R2 endpoint.")
+    expected_prefix = "studio/ltx25-input/" + owner_id + "/" + job_id + "/"
+    if not image_object_key.startswith(expected_prefix):
+        raise ValueError("Conditioning image object does not belong to this job.")
+    target = target_dir / "conditioning-image"
+    request = urllib.request.Request(image_url, headers={"User-Agent": "Mlimani-LTX25-Worker/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            data = response.read(10 * 1024 * 1024 + 1)
+    except Exception as exc:
+        raise RuntimeError("Conditioning image download failed (" + type(exc).__name__ + ").") from None
+    if len(data) > 10 * 1024 * 1024:
+        raise ValueError("Conditioning image exceeds the 10 MB worker limit.")
+    if data.startswith(b"\xff\xd8\xff"):
+        suffix = ".jpg"
+    elif data.startswith(b"\x89PNG\r\n\x1a\n"):
+        suffix = ".png"
+    elif len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        suffix = ".webp"
+    else:
+        raise ValueError("Conditioning image must be a valid JPEG, PNG, or WebP file.")
+    target = target.with_suffix(suffix)
+    target.write_bytes(data)
+    try:
+        _r2_client().delete_object(Bucket=os.getenv("R2_BUCKET", ""), Key=image_object_key)
+    except Exception as exc:
+        target.unlink(missing_ok=True)
+        raise RuntimeError("Conditioning image cleanup failed (" + type(exc).__name__ + ").") from None
+    return target
+
+
 def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
     try:
         if not isinstance(event, dict):
@@ -259,6 +309,12 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(prefix="ltx25-") as temp_dir:
             raw_output_path = Path(temp_dir) / "result-raw.mp4"
             output_path = Path(temp_dir) / "result.mp4"
+            conditioning_image = None
+            if request.get("image_url"):
+                conditioning_image = _download_conditioning_image(
+                    request["image_url"], request["image_object_key"],
+                    request["owner_id"], job_id, Path(temp_dir)
+                )
             command = [
                 "python", "-m", "ltx_pipelines.distilled",
                 "--transformer-path", model_paths["transformer"],
@@ -277,6 +333,8 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
             ]
             if "duration_head" in model_paths:
                 command.extend(["--duration-head-path", model_paths["duration_head"]])
+            if conditioning_image is not None:
+                command.extend(["--image", str(conditioning_image), "0", "1.0"])
             inference_env = os.environ.copy()
             inference_env.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
             result = subprocess.run(
