@@ -7,6 +7,9 @@ on:
       - feature/ltx25-runpod-pilot
     paths:
       - "workers/ltx25/**"
+      - "film-worker/**"
+      - "render-film-worker.yaml"
+      - "tests/film-jobs.test.js"
       - "studio-ltx25-adapter.js"
       - "billing.js"
       - "server.js"
@@ -25,6 +28,9 @@ on:
   pull_request:
     paths:
       - "workers/ltx25/**"
+      - "film-worker/**"
+      - "render-film-worker.yaml"
+      - "tests/film-jobs.test.js"
       - "studio-ltx25-adapter.js"
       - "billing.js"
       - "server.js"
