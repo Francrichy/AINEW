@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { readFile } from 'node:fs/promises';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -78,8 +78,13 @@ async function createConditioningImage({ input, userId, jobId, studioS3, bucket 
   }
   const key = 'studio/ltx25-input/' + String(userId) + '/' + jobId + '/' + randomUUID() + '.' + extension;
   await studioS3.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType }));
-  const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 3600 });
-  return { image_url: url, image_object_key: key };
+  try {
+    const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 3600 });
+    return { image_url: url, image_object_key: key };
+  } catch (error) {
+    await studioS3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key })).catch(() => {});
+    throw error;
+  }
 }
 
 export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET }) {
@@ -171,6 +176,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
       .run(id, req.user.id, input.prompt, input.durationSeconds, input.aspectRatio, input.seed, charge, now, now);
 
     try {
+      const conditioningImage = await createConditioningImage({ input, userId: req.user.id, jobId: id, studioS3, bucket: R2_BUCKET });
       const reserveAndCharge = db.transaction(() => {
         consumeWalletCredits(db, req.user.id, 'cash', charge, 'Mlimani Studio LTX-2.5 reservation ' + id);
         db.prepare("UPDATE studio_ltx25_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
@@ -188,7 +194,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
           seed: input.seed,
           owner_id: String(req.user.id),
           job_id: id,
-          ...(await createConditioningImage({ input, userId: req.user.id, jobId: id, studioS3, bucket: R2_BUCKET }) || {})
+          ...(conditioningImage || {})
         } })
       });
       if (!submitted.id) throw new Error('RunPod haikurudisha job ID.');
