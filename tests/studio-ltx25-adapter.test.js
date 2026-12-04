@@ -14,7 +14,9 @@ test('LTX request validation accepts the pilot duration and aspect-ratio contrac
     aspectRatio: '9:16',
     seed: 12,
     resolution: '720p',
-    quality: 'standard'
+    quality: 'standard',
+    avatar: null,
+    imageDataUrl: null
   });
 });
 
@@ -41,4 +43,17 @@ test('LTX price estimate multiplies the approved per-second rate by exact clip d
   assert.equal(calculateLtx25Charge(6, 495), 2970);
   assert.throws(() => calculateLtx25Charge(0, 350));
   assert.throws(() => calculateLtx25Charge(10, -1));
+});
+
+test('LTX request validation accepts only the two curated Mlimani avatars', () => {
+  assert.equal(validateLtx25Request({ prompt: 'Ngina walks into a room', avatar: 'ngina' }).avatar, 'ngina');
+  assert.equal(validateLtx25Request({ prompt: 'Ethan speaks to camera', avatar: 'ethan' }).avatar, 'ethan');
+  assert.throws(() => validateLtx25Request({ prompt: 'A presenter', avatar: 'unknown' }), /Chagua Ngina au Ethan/);
+});
+
+test('LTX request validation accepts a bounded JPEG data URL and rejects conflicting references', () => {
+  const imageDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/';
+  assert.equal(validateLtx25Request({ prompt: 'A beach at sunrise', imageDataUrl }).imageDataUrl, imageDataUrl);
+  assert.throws(() => validateLtx25Request({ prompt: 'A presenter', avatar: 'ngina', imageDataUrl }), /usichague vyote/);
+  assert.throws(() => validateLtx25Request({ prompt: 'A beach', imageDataUrl: 'data:image/svg+xml;base64,PHN2Zz4=' }), /JPEG, PNG au WebP/);
 });
