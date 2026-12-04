@@ -14,6 +14,9 @@ test('accepts 5, 10 and 15 second scenes', () => {
   assert.equal(plan.totalSeconds, 60);
   assert.equal(plan.totalScenes, 6);
   assert.deepEqual(plan.clips.map(clip => clip.seconds), [5, 10, 7, 8, 10, 7, 8, 5]);
+  assert.equal(plan.clips[2].prompt, 'Scene ya tatu');
+  assert.match(plan.clips[3].prompt, /direct continuation of the previous clip/);
+  assert.match(plan.clips[3].prompt, /same main subject, face, clothing/);
 });
 
 test('allows a 30-minute film made from 360 five-second scenes', () => {
