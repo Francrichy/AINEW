@@ -10,7 +10,7 @@ import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const app = express();
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '10mb' }));
 const PORT = Number(process.env.PORT || 10000);
 const TOKEN = String(process.env.MLIMANI_INTERNAL_TOKEN || '');
 const AGNES_KEY = String(process.env.AGNES_API_KEY || '');
@@ -34,6 +34,7 @@ db.exec(`
   file_path TEXT, PRIMARY KEY(job_id,clip_index)
  );
 `);
+try { db.exec('ALTER TABLE jobs ADD COLUMN reference_image_path TEXT'); } catch {}
 const s3 = process.env.R2_ENDPOINT && process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
  ? new S3Client({ region: 'auto', endpoint: process.env.R2_ENDPOINT, credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY } })
  : null;
@@ -85,10 +86,17 @@ async function getClip(clip, jobDir) {
  if(clip.status==='completed' && fs.existsSync(file)) return file;
  let videoId=clip.video_id;
  if(!videoId) {
-  const created=await agnes('/v1/videos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  const requestBody = {
    model:MODEL, prompt:clip.prompt, mode:'text', seconds:String(clip.seconds), size:'720P',
    aspect_ratio:clip.aspect_ratio || '16:9', n:1
-  })});
+  };
+  if (clip.clip_index === 0 && clip.reference_image_path && fs.existsSync(clip.reference_image_path)) {
+   const ext=path.extname(clip.reference_image_path).toLowerCase();
+   const mime=ext==='.jpg'||ext==='.jpeg'?'jpeg':ext==='.png'?'png':'webp';
+   requestBody.mode='img2video';
+   requestBody.first_frame='data:image/'+mime+';base64,'+fs.readFileSync(clip.reference_image_path).toString('base64');
+  }
+  const created=await agnes('/v1/videos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestBody)});
   videoId=created.video_id || created.id;
   if(!videoId) throw new Error('Agnes haikurudisha video_id. Hakuna modeli ya kulipia itakayotumika kama mbadala.');
   db.prepare('UPDATE clips SET video_id=?,status=? WHERE job_id=? AND clip_index=?').run(videoId,'submitted',clip.job_id,clip.clip_index);
@@ -139,12 +147,13 @@ async function processJob(jobId) {
   db.prepare("UPDATE jobs SET status='processing',error=NULL,updated_at=? WHERE id=?").run(Date.now(),jobId);
   const scenes=JSON.parse(job.scenes_json);
   const chunks=chunksFor(scenes);
+  const referenceImagePath=job.reference_image_path || null;
   const insert=db.prepare('INSERT OR IGNORE INTO clips(job_id,clip_index,scene_index,part_index,seconds,status) VALUES(?,?,?,?,?,\'queued\')');
   chunks.forEach((c,i)=>insert.run(jobId,i,c.sceneIndex,c.partIndex,c.seconds,'queued'));
   const clipRows=db.prepare('SELECT * FROM clips WHERE job_id=? ORDER BY clip_index').all(jobId);
   const files=[];
   for(let i=0;i<clipRows.length;i++) {
-   const clip={...clipRows[i],...chunks[i],job_id:jobId};
+   const clip={...clipRows[i],...chunks[i],job_id:jobId,reference_image_path:referenceImagePath};
    const file=await getClip(clip,jobDir);
    files.push(file);
    const done=db.prepare("SELECT COUNT(*) AS n FROM clips WHERE job_id=? AND status='completed'").get(jobId).n;
@@ -167,10 +176,12 @@ async function processJob(jobId) {
   await notifyApp(job.external_job_id,'completed');
   // Once the final MP4 is safely stored, remove intermediate clips to keep the persistent disk available.
   fs.rmSync(jobDir,{recursive:true,force:true});
+  if(job.reference_image_path) fs.rmSync(job.reference_image_path,{force:true});
  } catch(error) {
   console.error('Film job failed',jobId,error);
   db.prepare("UPDATE jobs SET status='failed',error=?,updated_at=? WHERE id=?").run(String(error.message||'Uzalishaji umeshindwa.').slice(0,1000),Date.now(),jobId);
   await notifyApp(job.external_job_id,'failed',String(error.message||'Uzalishaji umeshindwa.').slice(0,500));
+  if(job.reference_image_path) fs.rmSync(job.reference_image_path,{force:true});
  } finally { active.delete(jobId); }
 }
 app.get('/health',(_req,res)=>res.json({ok:true,provider:AGNES_KEY?'agnes-configured':'agnes-key-missing',model:MODEL,storage:s3?'r2':'temporary'}));
@@ -181,9 +192,27 @@ app.post('/jobs',auth,(req,res)=>{
  if(!ownerId||!externalJobId||!Array.isArray(scenes)||!scenes.length||scenes.length>360) return res.status(400).json({error:'Taarifa za filamu si sahihi.'});
  const total=scenes.reduce((n,s)=>n+Number(s.duration||0),0);
  if(total<60||total>1800||scenes.some(s=>!String(s.prompt||'').trim()||![5,10,15].includes(Number(s.duration)))) return res.status(400).json({error:'Scenes lazima ziwe na muda wa sekunde 5, 10 au 15 na jumla dakika 1 hadi 30.'});
+ const referenceImage=String(req.body?.referenceImage || '');
+ let referenceImagePath=null;
+ if(referenceImage) {
+  if(referenceImage.length>7*1024*1024) return res.status(400).json({error:'Picha ya rejea imezidi MB 5.'});
+  const match=referenceImage.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+=*)$/);
+  if(!match) return res.status(400).json({error:'Muundo wa picha ya rejea si sahihi.'});
+  const bytes=Buffer.from(match[2],'base64');
+  const type=match[1];
+  const valid=type==='jpeg'?bytes.length>3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff:
+   type==='png'?bytes.length>8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):
+   bytes.length>12&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
+  if(!valid||bytes.length>5*1024*1024) return res.status(400).json({error:'Picha ya rejea si halali au imezidi MB 5.'});
+  const refsDir=path.join(DATA_DIR,'references');
+  fs.mkdirSync(refsDir,{recursive:true});
+  const ext=type==='jpeg'?'.jpg':'.'+type;
+  referenceImagePath=path.join(refsDir,randomUUID()+ext);
+  fs.writeFileSync(referenceImagePath,bytes,{flag:'wx',mode:0o600});
+ }
  const id=randomUUID(),now=Date.now();
- db.prepare('INSERT INTO jobs(id,owner_id,title,language,scenes_json,external_job_id,status,total_scenes,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-  .run(id,ownerId,title,String(req.body.language||'sw'),JSON.stringify(scenes),externalJobId,'queued',scenes.length,now,now);
+ db.prepare('INSERT INTO jobs(id,owner_id,title,language,scenes_json,external_job_id,status,total_scenes,reference_image_path,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+  .run(id,ownerId,title,String(req.body.language||'sw'),JSON.stringify(scenes),externalJobId,'queued',scenes.length,referenceImagePath,now,now);
  setImmediate(pumpQueue);
  res.status(202).json({jobId:id,status:'queued',totalScenes:scenes.length});
 });
