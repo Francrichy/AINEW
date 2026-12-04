@@ -5,7 +5,7 @@ Private Render service for Agnes Video 2.5 Flash scene generation, clip polling,
 ## Important
 - This worker uses **only** `agnes-video-2.5-flash` at 720P. It never silently switches to the paid Agnes model or another provider.
 - Agnes currently documents Flash as a limited-time promotion; availability, queue limits, and pricing can change. Confirm in the Agnes console before production.
-- Each 15-second Studio scene is rendered as two valid Agnes clips (7s + 8s); 5-second scenes are sent as 5 seconds. The final clips are concatenated into one MP4 with FFmpeg.
+- Director scenes accept 5, 10, or 15 seconds. Five- and ten-second scenes are rendered as one clip; each 15-second scene is rendered as two clips (7s + 8s) and stitched. A film may contain up to 360 scenes, with a total duration from 60 to 1,800 seconds (30 minutes). The final clips are concatenated into one MP4 with FFmpeg.
 - R2 is optional. Without R2, output is served from the worker's attached disk. The disk is required for durable output on Render; R2 can be configured later.
 - The private service is billable (Render Starter plus disk). Do not create it until the owner approves LIVE infrastructure costs.
 
