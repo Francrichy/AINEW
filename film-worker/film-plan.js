@@ -1,12 +1,12 @@
 export function buildFilmClipPlan(scenes) {
-  if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 120) throw new Error('Filamu inahitaji scenes 1 hadi 120.');
+  if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 360) throw new Error('Filamu inahitaji scenes 1 hadi 360.');
   const clips = [];
   let totalSeconds = 0;
   for (let sceneIndex = 0; sceneIndex < scenes.length; sceneIndex++) {
     const scene = scenes[sceneIndex] || {};
     const duration = Number(scene.duration);
     const prompt = String(scene.prompt || '').trim();
-    if (!prompt || ![5, 15].includes(duration)) throw new Error('Scene ' + (sceneIndex + 1) + ' ina maelezo au muda usioruhusiwa.');
+    if (!prompt || ![5, 10, 15].includes(duration)) throw new Error('Scene ' + (sceneIndex + 1) + ' ina maelezo au muda usioruhusiwa.');
     totalSeconds += duration;
     const parts = duration <= 12 ? [duration] : [Math.floor(duration / 2), duration - Math.floor(duration / 2)];
     for (let partIndex = 0; partIndex < parts.length; partIndex++) {
