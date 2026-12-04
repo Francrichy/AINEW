@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08070f">
+<meta name="description" content="Bei za kutengeneza video kwenye Mlimani Labs Studio.">
+<title>Bei za Video — Mlimani Labs Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#08070f;--line:#30283f;--muted:#aaa4b8;--text:#fbf9ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 76% 0%,#342052 0,transparent 38%),radial-gradient(ellipse at 10% 45%,#17102a 0,transparent 36%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.page{max-width:1120px;margin:auto;padding:0 28px}
+header{height:78px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid #ffffff12}
+.brand{display:flex;align-items:center;gap:11px;font-weight:950;letter-spacing:.13em;font-size:1rem;text-decoration:none;color:var(--text)}
+.brand-mark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#9b6cff,#e28ef4);color:#160d22;font-size:1.25rem}
+.brand small{display:block;color:#a79bbd;font-size:.61rem;letter-spacing:.28em;margin-top:3px}
+nav{display:flex;align-items:center;gap:12px}
+.action{display:inline-flex;align-items:center;justify-content:center;padding:11px 17px;border-radius:12px;border:1px solid #4a3d5e;color:#eee8f8;font-weight:750;font-size:.84rem;text-decoration:none}
+.action.primary{background:linear-gradient(105deg,#a78bfa,#e879f9);color:#170e21;border:0}
+main{padding:64px 0}
+.eyebrow{color:#dfc8ff;font-size:.76rem;font-weight:850;letter-spacing:.14em}
+h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
+.lead{color:var(--muted);line-height:1.65;margin:0 0 32px}
+.prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.price-card{padding:30px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#171422,#100f17);box-shadow:0 18px 50px #0005}
+.price-card h2{font-size:1.05rem;margin:0 0 22px;color:#e6dafa}
+.amount{font-size:clamp(2rem,5vw,3.4rem);font-weight:900;letter-spacing:-.055em;margin:0}
+.amount small{font-size:.95rem;font-weight:650;letter-spacing:0;color:#b9b2c6}
+.version{color:#aaa2b7;font-size:.8rem;margin-top:12px}
+.bottom{margin-top:28px}
+@media(max-width:620px){.page{padding:0 16px}header{height:68px}.brand{font-size:.83rem}.brand-mark{width:34px;height:34px}nav{gap:6px}.action{font-size:.73rem;padding:9px 11px}main{padding:44px 0}.prices{grid-template-columns:1fr}.price-card{padding:23px}}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+<a class="brand" href="/"><span class="brand-mark">▶</span><span>MLIMANI <small>LABS STUDIO</small></span></a>
+<nav><a class="action" href="/">Home</a><a class="action" href="/production-studio.html?mode=video">Create Video</a><a class="action" href="/login">Log in</a></nav>
+</header>
+<main>
+<div class="eyebrow">MLIMANI LABS STUDIO</div>
+<h1>Bei za Video</h1>
+<p class="lead">Chagua ubora wa video unaotaka kutengeneza.</p>
+<div class="prices">
+<article class="price-card"><h2>MLIMANI LABS 2.0 · 720p</h2><p class="amount">TZS 345 <small>/ sekunde</small></p><div class="version">720p</div></article>
+<article class="price-card"><h2>MLIMANI LABS 2.1 · 1080p</h2><p class="amount">TZS 480 <small>/ sekunde</small></p><div class="version">1080p</div></article>
+</div>
+<div class="bottom"><a class="action primary" href="/production-studio.html?mode=video">Anza Kutengeneza Video ↗</a></div>
+</main>
+</div>
+</body>
+</html>
