@@ -46,7 +46,7 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <div class="page">
 <header>
 <a class="brand" href="/"><span class="brand-mark">▶</span><span>MLIMANI <small>LABS STUDIO</small></span></a>
-<nav aria-label="Main navigation"><a href="/">Home</a><a href="/production-studio.html?mode=video">Create Video</a><button class="action" type="button" id="priceToggle" aria-expanded="false" aria-controls="video-pricing">Bei</button></nav>
+<nav aria-label="Main navigation"><a href="/">Home</a><a href="/production-studio.html?mode=video">Create Video</a><a class="action" href="/pricing.html">Bei</a></nav>
 <div class="actions"><a class="action" href="/login">Log in</a></div>
 </header>
 <main>
@@ -69,27 +69,19 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <div class="section-head"><div><h2>Start with your video idea</h2><p>Describe the video you want, then continue directly to the video creator.</p></div></div>
 <form class="prompt-card" id="promptForm"><input id="idea" type="search" autocomplete="off" placeholder="Describe the video you want to create…" aria-label="Describe your video idea"><button type="submit">Create Video ↗</button></form>
 </section>
-<section class="section" id="video-pricing" hidden>
-<div class="section-head"><div><h2>Bei kwa sekunde</h2></div></div>
-<div class="benefits">
-<article class="benefit"><b>MLIMANI LABS 2.0 · 720p</b><h3>TZS 345 <small>/ sekunde</small></h3></article>
-<article class="benefit"><b>MLIMANI LABS 2.1 · 1080p</b><h3>TZS 480 <small>/ sekunde</small></h3></article>
-</div>
-</section>
 <section class="section">
 <div class="section-head"><div><h2>Made for creators and businesses</h2><p>From first idea to finished video.</p></div></div>
 <div class="benefits">
 <article class="benefit"><b>🎥 Cinematic storytelling</b><p>Build scenes, set the mood and guide the camera with natural-language prompts.</p></article>
 <article class="benefit"><b>🔊 Video with sound and motion</b><p>Create moving scenes with generated audio in one simple AI video workflow.</p></article>
-<article class="benefit"><b>✨ Simple creative workflow</b><p>Describe your idea, review the prompt and price, then create your video.</p></article>
+<article class="benefit"><b>✨ Simple creative workflow</b><p>Describe your idea, review your video settings, then create your video.</p></article>
 </div>
 </section>
 </main>
 <footer><span>© Mlimani Labs Studio</span><span>Dream it. Create it. Bring it to life.</span></footer>
 </div>
 <script>
-document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/production-studio.html?mode=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});
-document.getElementById('priceToggle').addEventListener('click',()=>{const section=document.getElementById('video-pricing'),button=document.getElementById('priceToggle');const opening=section.hidden;section.hidden=!opening;button.setAttribute('aria-expanded',String(opening));if(opening)section.scrollIntoView({behavior:'smooth',block:'start'});});
+document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/production-studio.html?mode=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});});
 </script>
 </body>
 </html>
