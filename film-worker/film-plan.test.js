@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFilmClipPlan } from './film-plan.js';
 
-test('accepts 5, 10 and 15 second scenes', () => {
+test('maps 5, 10 and 15 second Director scenes to supported LTX-2.5 durations', () => {
   const plan = buildFilmClipPlan([
     { prompt: 'Scene ya kwanza', duration: 5 },
     { prompt: 'Scene ya pili', duration: 10 },
@@ -13,17 +13,15 @@ test('accepts 5, 10 and 15 second scenes', () => {
   ]);
   assert.equal(plan.totalSeconds, 60);
   assert.equal(plan.totalScenes, 6);
-  assert.deepEqual(plan.clips.map(clip => clip.seconds), [5, 10, 7, 8, 10, 7, 8, 5]);
+  assert.deepEqual(plan.clips.map(clip => clip.modelSeconds), [6, 10, 10, 6, 10, 6, 10, 6]);
+  assert.deepEqual(plan.clips.map(clip => clip.targetSeconds), [5, 10, 10, 5, 10, 5, 10, 5]);
   assert.equal(plan.clips[2].prompt, 'Scene ya tatu');
-  assert.match(plan.clips[3].prompt, /direct continuation of the previous clip/);
+  assert.match(plan.clips[3].prompt, /Continue directly from the previous clip/);
   assert.match(plan.clips[3].prompt, /same main subject, face, clothing/);
 });
 
 test('allows a 30-minute film made from 360 five-second scenes', () => {
-  const scenes = Array.from({ length: 360 }, (_, index) => ({
-    prompt: 'Scene ' + (index + 1),
-    duration: 5,
-  }));
+  const scenes = Array.from({ length: 360 }, (_, index) => ({ prompt: 'Scene ' + (index + 1), duration: 5 }));
   const plan = buildFilmClipPlan(scenes);
   assert.equal(plan.totalSeconds, 1800);
   assert.equal(plan.totalScenes, 360);
@@ -31,10 +29,7 @@ test('allows a 30-minute film made from 360 five-second scenes', () => {
 });
 
 test('allows a 30-minute film made from 120 fifteen-second scenes', () => {
-  const scenes = Array.from({ length: 120 }, (_, index) => ({
-    prompt: 'Scene ' + (index + 1),
-    duration: 15,
-  }));
+  const scenes = Array.from({ length: 120 }, (_, index) => ({ prompt: 'Scene ' + (index + 1), duration: 15 }));
   const plan = buildFilmClipPlan(scenes);
   assert.equal(plan.totalSeconds, 1800);
   assert.equal(plan.clips.length, 240);
