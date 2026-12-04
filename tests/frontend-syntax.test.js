@@ -31,16 +31,20 @@ test('inline JavaScript in public HTML pages parses', () => {
   }
 });
 
-test('Long Video Creator supports 10/20-minute projects and independent scene editing', () => {
+test('Director Mode supports 5/10/15-second clips, editable storyboard and 30-minute films', () => {
   const html = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   const jobs = readFileSync('film-jobs.js', 'utf8');
   const billing = readFileSync('billing.js', 'utf8');
-  assert.match(html, /Long Video Creator/);
-  assert.match(html, /value="10">Dakika 10/);
-  assert.match(html, /value="20">Dakika 20/);
+  assert.match(html, /Director Mode/);
+  assert.match(html, /id="directorModeButton"/);
   assert.match(html, /filmSceneSelect/);
-  assert.match(html, /regenerateFilmScene/);
+  assert.match(html, /filmSceneDuration/);
+  assert.match(html, /prepareFilmScenes/);
   assert.match(html, /batchSize=20/);
+  assert.match(html, /sekunde 5, 10 au 15/);
+  assert.match(html, /hadi dakika 30/);
+  assert.match(jobs, /scenes\.length > 360/);
+  assert.match(jobs, /\[5, 10, 15\]/);
   assert.match(jobs, /studio_film_second_tzs/);
   assert.match(jobs, /calculateFilmCharge/);
   assert.match(billing, /Long Video Creator kwa sekunde/);
