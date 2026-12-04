@@ -112,7 +112,15 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
   <div><label for="aspectRatio">Muundo wa video</label><select id="aspectRatio"><option value="9:16">Wima – TikTok / Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div>
  </div>
  <div id="videoPriceEstimate" class="status">Chagua ubora na muda kuona makadirio ya gharama.</div>
- <div class="actions"><button class="btn primary" id="generateVideo">Tengeneza Video</button></div>
+ <div class="actions"><button class="btn primary" id="generateVideo">Tengeneza Video kwa Wallet</button></div>
+ <div class="panel" style="margin-top:12px">
+  <h3>Lipa video moja kwa moja</h3>
+  <p class="help">Lipa gharama yote ya video kupitia PawaPay. Utapokea ombi la USSD kwenye simu; baada ya kuthibitishwa, video itaanza kutengenezwa moja kwa moja.</p>
+  <label for="videoPawapayPhone">Namba ya simu ya malipo</label>
+  <input id="videoPawapayPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mfano: 0712345678">
+  <div class="actions"><button type="button" class="btn gold" id="payVideoPawapay">Lipa kwa PawaPay (USSD)</button></div>
+  <p class="help">Ikiwa utaondoka baada ya malipo kuthibitishwa kabla video haijaanza, fedha zitaonekana kwenye Wallet yako.</p>
+ </div>
  <div id="aiVideoStatus" class="status">Kagua bei kabla ya kuthibitisha. Hakuna malipo yatakayofanyika bila uthibitisho wako.</div>
  <div id="aiVideoOutput" class="panel hidden" style="margin-top:14px">
   <h3>Video yako imekamilika</h3>
@@ -333,7 +341,7 @@ $('clearLtxImage').onclick=()=>{
  $('ltxImagePreviewWrap').classList.add('hidden');
 };
 
-async function generateAiVideo(){
+async function generateAiVideo({skipConfirm=false}={}){
  const token=auth();
  if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
  const basePrompt=$('videoPrompt').value.trim()||$('videoKeyMessage').value.trim(),environment=$('ltxEnvironment').value,environmentName=$('ltxEnvironment').selectedOptions[0]?.textContent||'',prompt=environment?basePrompt+'\\n\\nSetting / environment: '+environmentName+'. '+environment:basePrompt,durationSeconds=Number($('aiDuration').value),resolution=$('aiResolution').value,aspectRatio=$('aspectRatio').value;
@@ -343,7 +351,7 @@ async function generateAiVideo(){
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
   const estimate=await getVideoEstimate();
   if(!estimate||!estimate.enabled)throw new Error(estimate?.note||'Huduma ya AI Video bado haijawezeshwa.');
-  const confirmed=window.confirm('MLIMANI LABS STUDIO\\nUbora: '+(resolution==='720p'?'MLIMANI LABS 2.0 – 720P':'MLIMANI LABS 2.1 – 1080P')+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
+  const confirmed=skipConfirm||window.confirm('MLIMANI LABS STUDIO\\nUbora: '+(resolution==='720p'?'MLIMANI LABS 2.0 – 720P':'MLIMANI LABS 2.1 – 1080P')+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
   const r=await fetch('/api/studio/ltx25/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,avatar:$('ltxAvatar').value||undefined,imageDataUrl:ltxImageDataUrl||undefined})});
@@ -388,6 +396,45 @@ $('sendVideoFeedback').onclick=async()=>{
  }catch(e){setStatus('videoFeedbackStatus',e.message);button.disabled=false}
 };
 $('generateVideo').onclick=generateAiVideo;
+
+async function payVideoDirectPawaPay(){
+ const token=auth();
+ if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
+ const phone=$('videoPawapayPhone').value.trim();
+ if(!phone){setStatus('aiVideoStatus','Weka namba ya simu itakayopokea ombi la USSD.');$('videoPawapayPhone').focus();return}
+ const button=$('payVideoPawapay');
+ button.disabled=true;$('generateVideo').disabled=true;
+ try{
+  setStatus('aiVideoStatus','Tunaangalia bei na maandalizi ya malipo...');
+  const estimate=await getVideoEstimate();
+  if(!estimate||!estimate.endpointConfigured||!estimate.priceConfigured||Number(estimate.estimatedChargeTzs)<=0)throw new Error(estimate?.note||'Malipo ya video hayajawezeshwa kwa sasa.');
+  const amount=Math.round(Number(estimate.estimatedChargeTzs));
+  if(amount<1000||amount>2000000)throw new Error('Kiasi cha video lazima kiwe kati ya TZS 1,000 na TZS 2,000,000 kwa PawaPay.');
+  const resolution=$('aiResolution').value,duration=Number($('aiDuration').value);
+  const confirmed=window.confirm('MLIMANI LABS STUDIO\\nLipa video: '+resolution+'\\nMuda: sekunde '+duration+'\\nJumla: TZS '+amount.toLocaleString('sw-TZ')+'\\nNamba: '+phone+'\\nPawaPay itatuma ombi la USSD. Video itaanza baada ya malipo kuthibitishwa. Endelea?');
+  if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna ombi la malipo lililotumwa.');return}
+  setStatus('aiVideoStatus','Tunatuma ombi la malipo kwa PawaPay. Angalia simu yako na uthibitishe USSD...');
+  const start=await fetch('/api/pawapay/deposits',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amountTzs:amount,phone})});
+  const deposit=await readStudioApiJson(start,'Kuanzisha malipo ya PawaPay');
+  if(!start.ok||!deposit.depositId)throw new Error(deposit.error||'PawaPay haijakubali ombi la malipo.');
+  let paid=false;
+  for(let i=0;i<90;i++){
+   await new Promise(ok=>setTimeout(ok,4000));
+   const check=await fetch('/api/pawapay/deposits/'+encodeURIComponent(deposit.depositId),{headers:{Authorization:'Bearer '+token}});
+   const state=await readStudioApiJson(check,'Kuthibitisha malipo');
+   if(!check.ok)throw new Error(state.error||'Imeshindikana kuthibitisha malipo ya PawaPay.');
+   if(String(state.status||'').toUpperCase()==='COMPLETED'&&state.credited){paid=true;break}
+   if(['REJECTED','FAILED','CANCELLED','EXPIRED'].includes(String(state.status||'').toUpperCase()))throw new Error('Malipo hayajakamilika: '+state.status+'. Hakuna video iliyoanzishwa.');
+   setStatus('aiVideoStatus','Subiri kidogo: thibitisha ombi la USSD kwenye simu yako. Tunakagua hali ya malipo...');
+  }
+  if(!paid){setStatus('aiVideoStatus','Malipo bado hayajathibitishwa. Usirudie kulipa. Fungua Wallet kukagua hali ya salio; deposit ID: '+deposit.depositId);return}
+  setStatus('aiVideoStatus','Malipo yamethibitishwa. Tunaandaa video yako sasa...');
+  await generateAiVideo({skipConfirm:true});
+ }catch(error){setStatus('aiVideoStatus',error.message||'Malipo hayakukamilika.')}
+ finally{button.disabled=false;$('generateVideo').disabled=false}
+}
+$('payVideoPawapay').onclick=payVideoDirectPawaPay;
+
 $('saveAiVideoCloud').onclick=()=>{if(!generatedVideoBlob)return;const title=$('videoTitle').value.trim()||'AI Video';const file=new File([generatedVideoBlob],'mlimani-ai-video.mp4',{type:generatedVideoBlob.type||'video/mp4'});$('saveAiVideoCloud').disabled=true;saveStudioLocal(file,'video',title,Number($('aiDuration').value),'aiVideoStatus').finally(()=>$('saveAiVideoCloud').disabled=false)};
 $('useFilmScene').onclick=()=>{const scene=$('filmScenePrompt').value.trim();if(!scene){setStatus('filmStatus','Weka scene moja kutoka kwenye script kwanza.');return}$('videoTitle').value=$('filmTitle').value.trim()||'Scene ya filamu';$('videoKeyMessage').value=scene;showTab('ai');setStatus('aiVideoStatus','Scene imehamishiwa kwenye Video Creator. Bonyeza AI iandae prompt, kagua, kisha tengeneza clip.');};
 $('downloadMusic').onclick=()=>downloadText('musicResult','mlimani-music-draft.txt');$('downloadFilm').onclick=()=>downloadText('filmResult','mlimani-film-draft.txt');function downloadText(id,name){const value=$(id).value;if(!value.trim())return;const a=document.createElement('a'),u=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
