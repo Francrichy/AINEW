@@ -182,6 +182,10 @@ async function notifyApp(appJobId,status,error) {
  } catch(e) { console.error('App callback failed:',e.message); }
 }
 async function pumpQueue() {
+ if(!RUNPOD_KEY||!RUNPOD_ENDPOINT_ID||!s3||!bucket) {
+  console.error('Film queue paused: LTX-2.5 RunPod and Cloudflare R2 must both be configured.');
+  return;
+ }
  if(queueRunning) return;
  queueRunning=true;
  try {
