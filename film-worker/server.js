@@ -211,8 +211,13 @@ app.post('/jobs',auth,(req,res)=>{
   fs.writeFileSync(referenceImagePath,bytes,{flag:'wx',mode:0o600});
  }
  const id=randomUUID(),now=Date.now();
- db.prepare('INSERT INTO jobs(id,owner_id,title,language,scenes_json,external_job_id,status,total_scenes,reference_image_path,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
-  .run(id,ownerId,title,String(req.body.language||'sw'),JSON.stringify(scenes),externalJobId,'queued',scenes.length,referenceImagePath,now,now);
+ try {
+  db.prepare('INSERT INTO jobs(id,owner_id,title,language,scenes_json,external_job_id,status,total_scenes,reference_image_path,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+   .run(id,ownerId,title,String(req.body.language||'sw'),JSON.stringify(scenes),externalJobId,'queued',scenes.length,referenceImagePath,now,now);
+ } catch (error) {
+  if (referenceImagePath) fs.rmSync(referenceImagePath,{force:true});
+  throw error;
+ }
  setImmediate(pumpQueue);
  res.status(202).json({jobId:id,status:'queued',totalScenes:scenes.length});
 });
