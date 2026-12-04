@@ -3,6 +3,7 @@ name: LTX-2.5 CPU tests
 on:
   push:
     branches:
+      - main
       - feature/ltx25-runpod-pilot
     paths:
       - "workers/ltx25/**"
