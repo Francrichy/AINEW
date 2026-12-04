@@ -78,9 +78,9 @@ test('15-minute film maps to 60 scenes and 120 provider clips without losing sec
   assert.equal(plan.totalSeconds, 900);
   assert.equal(plan.totalScenes, 60);
   assert.equal(plan.clips.length, 120);
-  assert.equal(plan.clips.reduce((sum, clip) => sum + clip.seconds, 0), 900);
-  assert.deepEqual(plan.clips.slice(0, 2).map(clip => clip.seconds), [7, 8]);
-  assert.ok(plan.clips.every(clip => clip.seconds >= 4 && clip.seconds <= 12));
+  assert.equal(plan.clips.reduce((sum, clip) => sum + clip.targetSeconds, 0), 900);
+  assert.deepEqual(plan.clips.slice(0, 2).map(clip => clip.modelSeconds), [10, 6]);
+  assert.ok(plan.clips.every(clip => [6, 10].includes(clip.modelSeconds) && [5, 10].includes(clip.targetSeconds)));
 });
 
 test('30-minute ceiling remains 120 scenes and 240 provider clips', () => {
