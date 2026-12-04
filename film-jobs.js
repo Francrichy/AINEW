@@ -165,7 +165,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
         jobId: job.id, status: manifest.status, progressPercent: manifest.progressPercent || 0,
         totalScenes: manifest.totalScenes || job.scene_count,
         completedScenes: manifest.completedScenes || 0,
-        title: manifest.title || job.title, error: manifest.error || null,
+        title: manifest.title || job.title, error: status === 'failed' ? 'Uzalishaji haujakamilika. Hali ya salio lako inakaguliwa; angalia Wallet kwa taarifa ya kurejeshwa.' : null,
         output: manifest.status === 'completed' ? manifest.output : null,
         billingStatus: ['failed', 'failed_to_start', 'cancelled'].includes(status) ? 'refunded' : job.billing_status
       });
