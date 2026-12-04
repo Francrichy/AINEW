@@ -44,8 +44,8 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
  <p class="help">Eleza unachotaka kionekane, kinachotokea, eneo na maneno ya kusemwa. Andika kwa Kiswahili au Kiingereza. Unaweza kutengeneza video moja kwa moja au kutumia AI kuboresha prompt kwanza.</p>
  <div class="panel" style="margin:14px 0;padding:14px;background:#100e17">
   <strong>Mazingira ya video</strong><p class="help">Chagua eneo ambalo tukio litafanyika. Mazingira yataongezwa kwenye prompt ya LTX-2.5.</p>
-  <label for="ltxEnvironment">Chagua mazingira</label>
-  <select id="ltxEnvironment">
+  <label class="scene-select-fallback" for="ltxEnvironment">Chagua mazingira</label>
+  <select id="ltxEnvironment" class="scene-select-fallback" aria-label="Chagua mazingira">
    <option value="">Acha AI ichague kulingana na maelezo yangu</option>
    <option value="Mazingira ya mjini: barabara na majengo ya kisasa, shughuli za watu na magari">Mjini</option>
    <option value="Mazingira ya ufukweni: bahari, mchanga, mawimbi na mwanga wa pwani">Ufukweni</option>
@@ -93,7 +93,7 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
    <button type="button" class="avatar-card" data-avatar="ethan" aria-pressed="false"><img src="/pichaa/avatars/ethan-full.jpg" alt="Ethan"><strong>Ethan</strong></button>
    <button type="button" class="avatar-card" data-avatar="" aria-pressed="true"><span class="avatar-none">＋</span><strong>Bila avatar</strong></button>
   </div>
-  <div><label for="ltxAvatar">Mhusika wa Mlimani</label><select id="ltxAvatar"><option value="">Usitumie avatar</option><option value="ngina">Ngina</option><option value="ethan">Ethan</option></select></div>
+  <div><label class="scene-select-fallback" for="ltxAvatar">Mhusika wa Mlimani</label><select id="ltxAvatar" class="scene-select-fallback" aria-label="Mhusika wa Mlimani"><option value="">Usitumie avatar</option><option value="ngina">Ngina</option><option value="ethan">Ethan</option></select></div>
    <div><label for="ltxImageUpload">Au pakia picha ya mazingira / bidhaa / mhusika</label><input id="ltxImageUpload" type="file" accept="image/jpeg,image/png,image/webp"></div>
   </div>
   <p class="help">Chagua avatar au picha moja ya kuanzia. JPEG, PNG au WebP; ukubwa usizidi MB 5. Unaweza kuchagua mazingira kwa maandishi na avatar kwa pamoja. Picha mbili tofauti (avatar na mazingira) haziwezi kutumika kama fremu mbili tofauti kwa sasa.</p>
