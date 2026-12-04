@@ -85,7 +85,7 @@ Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / 
 - Director Mode's Film Worker is being switched to the LTX-2.5 RunPod endpoint. Existing fal.ai routes remain separate; no silent provider fallback is allowed.
 - No silent fallback to Agnes, fal.ai, or another paid model.
 - No customer traffic or wallet charging during the pilot.
-- LTX is for short AI Video clips first; do not route Long Film jobs to LTX yet.
+- Director Mode's Film Worker can orchestrate LTX-2.5 mini-clips into films up to 30 minutes. This is code-only until the RunPod endpoint, R2 delivery, final MP4 assembly, and refund path pass live tests.
 - Do not merge this branch or deploy to production as part of this preparation.
 
 ## Tests and build status
