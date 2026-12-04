@@ -6,16 +6,20 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const app = express();
 app.use(express.json({ limit: '10mb' }));
 const PORT = Number(process.env.PORT || 10000);
 const TOKEN = String(process.env.MLIMANI_INTERNAL_TOKEN || '');
-const AGNES_KEY = String(process.env.AGNES_API_KEY || '');
-const AGNES_BASE = String(process.env.AGNES_BASE_URL || 'https://apihub.agnes-ai.com').replace(/\/+$/, '');
-const MODEL = 'agnes-video-2.5-flash'; // Never silently fall back to a paid model.
+const RUNPOD_API_KEY = String(process.env.RUNPOD_API_KEY || '').trim();
+const RUNPOD_ENDPOINT_ID = String(process.env.RUNPOD_LTX25_ENDPOINT_ID || '').trim();
+const LTX25_ENABLED = String(process.env.LTX25_PILOT_ENABLED || 'false').toLowerCase() === 'true';
+const RUNPOD_BASE = 'https://api.runpod.ai/v2';
+const MODEL = 'LTX-2.5';
+const LTX_POLL_INTERVAL_MS = Math.max(5000, Number(process.env.LTX25_POLL_INTERVAL_MS || 10000));
+const LTX_MAX_POLLS = Math.max(60, Number(process.env.LTX25_MAX_POLL_ATTEMPTS || 8640));
 const DATA_DIR = path.resolve(process.env.FILM_DATA_DIR || './film-data');
 const OUTPUT_DIR = path.join(DATA_DIR, 'outputs');
 fs.mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -36,39 +40,61 @@ db.exec(`
 `);
 try { db.exec('ALTER TABLE jobs ADD COLUMN reference_image_path TEXT'); } catch {}
 const s3 = process.env.R2_ENDPOINT && process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
- ? new S3Client({ region: 'auto', endpoint: process.env.R2_ENDPOINT, credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY } })
+ ? new S3Client({ region: process.env.R2_REGION || 'auto', endpoint: process.env.R2_ENDPOINT, forcePathStyle: true, credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY } })
  : null;
 const bucket = process.env.R2_BUCKET || '';
 const active = new Set();
 let queueRunning = false;
 try { db.exec('ALTER TABLE jobs ADD COLUMN external_job_id TEXT'); } catch {}
+try { db.exec('ALTER TABLE clips ADD COLUMN ltx_job_id TEXT'); } catch {}
+try { db.exec('ALTER TABLE clips ADD COLUMN target_seconds INTEGER NOT NULL DEFAULT 0'); } catch {}
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const auth = (req,res,next) => {
  if (!TOKEN || req.headers.authorization !== 'Bearer ' + TOKEN) return res.status(403).json({ error:'Hapana.' });
  next();
 };
 const transient = new Set([408,429,500,502,503,504,520,522,524]);
-async function agnes(pathname, options={}) {
+async function runpodFetch(pathname, options = {}) {
+ if (!RUNPOD_API_KEY || !RUNPOD_ENDPOINT_ID) throw new Error('RUNPOD_API_KEY au RUNPOD_LTX25_ENDPOINT_ID haijawekwa.');
  let last;
- for (let attempt=0; attempt<5; attempt++) {
+ const method = String(options.method || 'GET').toUpperCase();
+ const maxAttempts = method === 'GET' ? 5 : 1;
+ for (let attempt = 0; attempt < maxAttempts; attempt++) {
   try {
-   const response = await fetch(AGNES_BASE + pathname, { ...options, signal: AbortSignal.timeout(90000),
-    headers: { Authorization:'Bearer '+AGNES_KEY, ...(options.headers||{}) } });
-   const body = await response.json().catch(()=>({}));
+   const response = await fetch(RUNPOD_BASE + '/' + encodeURIComponent(RUNPOD_ENDPOINT_ID) + pathname, {
+    ...options,
+    headers: { Authorization: 'Bearer ' + RUNPOD_API_KEY, ...(options.headers || {}) },
+    signal: options.signal || AbortSignal.timeout(30000)
+   });
+   const body = await response.json().catch(() => ({}));
    if (!response.ok) {
-    const error = new Error(body.error?.message || body.message || body.error || 'Agnes API request failed.');
+    const error = new Error(body.error || body.message || 'RunPod LTX-2.5 haijibu.');
     error.status = response.status;
-    if (!transient.has(response.status) || attempt===4) throw error;
-    last = error;
+    if (method === 'GET' && transient.has(response.status) && attempt < maxAttempts - 1) {
+     last = error;
+    } else {
+     if (method === 'POST' && (response.status >= 500 || transient.has(response.status))) error.code = 'LTX_SUBMIT_UNKNOWN';
+     throw error;
+    }
    } else return body;
-  } catch(error) {
-   last=error;
-   if (error.status && !transient.has(error.status)) throw error;
-   if (attempt===4) throw error;
+  } catch (error) {
+   last = error;
+   if (error.code === 'LTX_SUBMIT_UNKNOWN' || (error.status && !transient.has(error.status))) throw error;
+   if (method !== 'GET' || attempt === maxAttempts - 1) {
+    if (method === 'POST' && (!error.status || error.status >= 500 || error.name === 'AbortError' || error.name === 'TimeoutError')) error.code = 'LTX_SUBMIT_UNKNOWN';
+    throw error;
+   }
   }
-  await sleep(Math.min(30000, 1500 * (2 ** attempt)));
+  await sleep(Math.min(15000, 1000 * (2 ** attempt)));
  }
- throw last || new Error('Agnes API haijibu.');
+ throw last || new Error('RunPod status haipatikani.');
+}
+async function submitLtxJob(input) {
+ return runpodFetch('/run', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ input })
+ });
 }
 const chunksFor = scenes => buildFilmClipPlan(scenes).clips;
 function runFfmpeg(args) {
@@ -81,41 +107,97 @@ function runFfmpeg(args) {
   child.on('close',code=>code===0?resolve():reject(new Error('FFmpeg imeshindwa: '+stderr.slice(-1200))));
  });
 }
-async function getClip(clip, jobDir) {
- const file=path.join(jobDir,'clip-'+clip.clip_index+'.mp4');
- if(clip.status==='completed' && fs.existsSync(file)) return file;
- let videoId=clip.video_id;
- if(!videoId) {
-  const requestBody = {
-   model:MODEL, prompt:clip.prompt, mode:'text', seconds:String(clip.seconds), size:'720P',
-   aspect_ratio:clip.aspect_ratio || '16:9', n:1
+async function getClip(clip, jobDir, job) {
+ if (!s3 || !bucket) throw new Error('Cloudflare R2 haijaunganishwa kwenye Film Worker.');
+ if (!/^\\d+$/.test(String(job.owner_id))) throw new Error('ownerId ya Mlimani lazima iwe namba halali kwa LTX-2.5.');
+ const file = path.join(jobDir, 'clip-' + clip.clip_index + '.mp4');
+ if (clip.status === 'completed' && fs.existsSync(file)) return file;
+ let ltxJobId = clip.ltx_job_id;
+ if (!ltxJobId) {
+  ltxJobId = randomUUID();
+  db.prepare('UPDATE clips SET ltx_job_id=? WHERE job_id=? AND clip_index=?').run(ltxJobId, clip.job_id, clip.clip_index);
+ }
+ let providerJobId = clip.video_id;
+ if (!providerJobId) {
+  const input = {
+   prompt: clip.prompt,
+   duration_seconds: clip.modelSeconds,
+   aspect_ratio: clip.aspect_ratio || '16:9',
+   resolution: String(process.env.LTX25_FILM_RESOLUTION || '720p'),
+   quality: 'standard',
+   seed: Math.floor(Math.random() * 2147483647),
+   owner_id: String(job.owner_id),
+   job_id: ltxJobId
   };
   if (clip.clip_index === 0 && clip.reference_image_path && fs.existsSync(clip.reference_image_path)) {
-   const ext=path.extname(clip.reference_image_path).toLowerCase();
-   const mime=ext==='.jpg'||ext==='.jpeg'?'jpeg':ext==='.png'?'png':'webp';
-   requestBody.mode='img2video';
-   requestBody.first_frame='data:image/'+mime+';base64,'+fs.readFileSync(clip.reference_image_path).toString('base64');
+   const ext = path.extname(clip.reference_image_path).toLowerCase();
+   const mime = ext === '.jpg' || ext === '.jpeg' ? 'jpeg' : ext === '.png' ? 'png' : 'webp';
+   const contentType = 'image/' + mime;
+   const imageKey = 'studio/ltx25-input/' + String(job.owner_id) + '/' + ltxJobId + '/reference.' + (mime === 'jpeg' ? 'jpg' : mime);
+   await s3.send(new PutObjectCommand({
+    Bucket: bucket, Key: imageKey, Body: fs.createReadStream(clip.reference_image_path), ContentType: contentType
+   }));
+   input.image_url = await getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: imageKey }), { expiresIn: 3600 });
+   input.image_object_key = imageKey;
   }
-  const created=await agnes('/v1/videos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requestBody)});
-  videoId=created.video_id || created.id;
-  if(!videoId) throw new Error('Agnes haikurudisha video_id. Hakuna modeli ya kulipia itakayotumika kama mbadala.');
-  db.prepare('UPDATE clips SET video_id=?,status=? WHERE job_id=? AND clip_index=?').run(videoId,'submitted',clip.job_id,clip.clip_index);
+  try {
+   const submitted = await submitLtxJob(input);
+   if (!submitted.id) {
+    const error = new Error('RunPod haikurudisha job ID; hali ya kuwasilisha haijathibitishwa.');
+    error.code = 'LTX_SUBMIT_UNKNOWN';
+    throw error;
+   }
+   providerJobId = String(submitted.id);
+   db.prepare("UPDATE clips SET video_id=?,status='submitted' WHERE job_id=? AND clip_index=?").run(providerJobId, clip.job_id, clip.clip_index);
+  } catch (error) {
+   if (error.code === 'LTX_SUBMIT_UNKNOWN') {
+    db.prepare("UPDATE clips SET status='submission_unknown' WHERE job_id=? AND clip_index=?").run(clip.job_id, clip.clip_index);
+   }
+   throw error;
+  }
  }
- let result=null;
- for(let attempt=0;attempt<240;attempt++) {
-  result=await agnes('/agnesapi?video_id='+encodeURIComponent(videoId)+'&model_name='+encodeURIComponent(MODEL));
-  const status=String(result.status||'').toLowerCase();
-  if(status==='completed') break;
-  if(status==='failed'||status==='cancelled') throw new Error(result.error || 'Agnes imeshindwa kutengeneza clip.');
-  await sleep(10000);
+ let remote = null;
+ for (let attempt = 0; attempt < LTX_MAX_POLLS; attempt++) {
+  try {
+   remote = await runpodFetch('/status/' + encodeURIComponent(providerJobId));
+  } catch (error) {
+   if (error.status && error.status >= 400 && error.status < 500 && !transient.has(error.status)) throw error;
+   await sleep(LTX_POLL_INTERVAL_MS);
+   continue;
+  }
+  const state = String(remote.status || '').toUpperCase();
+  if (state === 'COMPLETED') break;
+  if (['FAILED', 'CANCELLED', 'TIMED_OUT'].includes(state)) {
+   throw new Error(remote.error || remote.output?.message || 'LTX-2.5 imeshindwa kutengeneza clip (' + state + ').');
+  }
+  await sleep(LTX_POLL_INTERVAL_MS);
  }
- if(String(result?.status||'').toLowerCase()!=='completed'||!result.url) throw new Error('Agnes haikukamilisha clip ndani ya muda ulioruhusiwa.');
- const response=await fetch(result.url,{signal:AbortSignal.timeout(120000)});
- if(!response.ok) throw new Error('Imeshindikana kupakua clip kutoka Agnes.');
- const bytes=Buffer.from(await response.arrayBuffer());
- if(bytes.length<1024) throw new Error('Clip iliyorejeshwa ni ndogo au si video halali.');
- fs.writeFileSync(file,bytes);
- db.prepare("UPDATE clips SET status='completed',file_path=? WHERE job_id=? AND clip_index=?").run(file,clip.job_id,clip.clip_index);
+ if (String(remote?.status || '').toUpperCase() !== 'COMPLETED') {
+  const error = new Error('Hali ya kazi ya LTX-2.5 haijathibitishwa. Malipo yamewekwa kwenye ukaguzi badala ya refund ya moja kwa moja.');
+  error.code = 'LTX_STATUS_UNCONFIRMED';
+  throw error;
+ }
+ const output = remote.output || {};
+ const expectedKey = 'studio/ltx25/' + String(job.owner_id) + '/' + ltxJobId + '.mp4';
+ if (output.status !== 'completed' || output.job_id !== ltxJobId || output.output?.storage_key !== expectedKey) {
+  throw new Error(output.message || output.error || 'Matokeo ya LTX hayajapita ukaguzi wa mmiliki au storage key.');
+ }
+ const object = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: expectedKey }));
+ if (!object.Body) throw new Error('Video ya LTX haipatikani kwenye Cloudflare R2.');
+ const rawFile = path.join(jobDir, 'raw-' + clip.clip_index + '.mp4');
+ const bytes = Buffer.from(await object.Body.transformToByteArray());
+ if (bytes.length < 1024) throw new Error('Clip iliyohifadhiwa R2 ni ndogo au si MP4 halali.');
+ fs.writeFileSync(rawFile, bytes);
+ await runFfmpeg([
+  '-y', '-i', rawFile, '-t', String(clip.targetSeconds),
+  '-map', '0:v:0', '-map', '0:a?',
+  '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+  '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', file
+ ]);
+ if (!fs.existsSync(file) || fs.statSync(file).size < 1024) throw new Error('FFmpeg haikuunda clip halali baada ya kukata muda.');
+ db.prepare("UPDATE clips SET status='completed',file_path=? WHERE job_id=? AND clip_index=?").run(file, clip.job_id, clip.clip_index);
+ await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: expectedKey })).catch(() => {});
+ fs.rmSync(rawFile, { force: true });
  return file;
 }
 async function notifyApp(appJobId,status,error) {
@@ -154,7 +236,7 @@ async function processJob(jobId) {
   const files=[];
   for(let i=0;i<clipRows.length;i++) {
    const clip={...clipRows[i],...chunks[i],job_id:jobId,reference_image_path:referenceImagePath};
-   const file=await getClip(clip,jobDir);
+   const file=await getClip(clip,jobDir,job);
    files.push(file);
    const done=db.prepare("SELECT COUNT(*) AS n FROM clips WHERE job_id=? AND status='completed'").get(jobId).n;
    const progress=Math.min(94,Math.round((done/clipRows.length)*90));
@@ -179,14 +261,16 @@ async function processJob(jobId) {
   if(job.reference_image_path) fs.rmSync(job.reference_image_path,{force:true});
  } catch(error) {
   console.error('Film job failed',jobId,error);
-  db.prepare("UPDATE jobs SET status='failed',error=?,updated_at=? WHERE id=?").run(String(error.message||'Uzalishaji umeshindwa.').slice(0,1000),Date.now(),jobId);
-  await notifyApp(job.external_job_id,'failed',String(error.message||'Uzalishaji umeshindwa.').slice(0,500));
+  const needsReview = ['LTX_SUBMIT_UNKNOWN','LTX_STATUS_UNCONFIRMED'].includes(error.code);
+  db.prepare("UPDATE jobs SET status=?,error=?,updated_at=? WHERE id=?").run(needsReview?'refund_review':'failed',String(error.message||'Uzalishaji umeshindwa.').slice(0,1000),Date.now(),jobId);
+  if(!needsReview) await notifyApp(job.external_job_id,'failed',String(error.message||'Uzalishaji umeshindwa.').slice(0,500));
   if(job.reference_image_path) fs.rmSync(job.reference_image_path,{force:true});
  } finally { active.delete(jobId); }
 }
-app.get('/health',(_req,res)=>res.json({ok:true,provider:AGNES_KEY?'agnes-configured':'agnes-key-missing',model:MODEL,storage:s3?'r2':'temporary'}));
+app.get('/health',(_req,res)=>res.json({ok:true,provider:'ltx-2.5-runpod',configured:Boolean(RUNPOD_API_KEY&&RUNPOD_ENDPOINT_ID&&LTX25_ENABLED),model:MODEL,storage:s3?'cloudflare-r2':'missing'}));
 app.post('/jobs',auth,(req,res)=>{
- if(!AGNES_KEY) return res.status(503).json({error:'AGNES_API_KEY haijawekwa kwenye Film Worker.'});
+ if(!RUNPOD_API_KEY || !RUNPOD_ENDPOINT_ID || !LTX25_ENABLED) return res.status(503).json({error:'RunPod LTX-2.5 haijawezeshwa kwenye Film Worker. Hakuna job mpya iliyoanzishwa.'});
+ if(!s3 || !bucket) return res.status(503).json({error:'Cloudflare R2 haijaunganishwa kwenye Film Worker. Hakuna job mpya iliyoanzishwa.'});
  const ownerId=String(req.body?.ownerId||'').slice(0,80), externalJobId=String(req.body?.externalJobId||'').slice(0,80), title=String(req.body?.title||'Mlimani Film').slice(0,120);
  const scenes=req.body?.scenes;
  if(!ownerId||!externalJobId||!Array.isArray(scenes)||!scenes.length||scenes.length>360) return res.status(400).json({error:'Taarifa za filamu si sahihi.'});
@@ -243,7 +327,7 @@ app.get('/jobs/:id/file',auth,(req,res)=>{
  res.type('mp4').download(job.output_path,'mlimani-film.mp4');
 });
 const server=app.listen(PORT,'0.0.0.0',()=>{
- console.log('Mlimani Film Worker listening on '+PORT+'; Agnes model '+MODEL+'; storage '+(s3?'R2':'temporary'));
+ console.log('Mlimani Film Worker listening on '+PORT+'; provider '+MODEL+' via RunPod; storage '+(s3?'Cloudflare R2':'missing'));
  if(!TOKEN) console.warn('MLIMANI_INTERNAL_TOKEN is missing; protected job routes will reject requests.');
  db.prepare("UPDATE jobs SET status='queued',updated_at=? WHERE status='processing'").run(Date.now());
  setImmediate(pumpQueue);
