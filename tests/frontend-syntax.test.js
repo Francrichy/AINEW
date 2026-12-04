@@ -50,7 +50,7 @@ test('legacy studio route opens the authenticated production workspace', () => {
   const legacy = readFileSync(path.join('public', 'studio.html'), 'utf8');
   const studio = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   assert.ok(legacy.includes('content="0;url=/production-studio.html'));
-  assert.ok(legacy.includes("location.replace('/production-studio.html')"));
+  assert.match(legacy, /location\.replace\(['"]\/production-studio\.html\?mode=video#creator['"]\)/);
   assert.match(studio, /Mlimani Labs Studio/);
 });
 
@@ -96,7 +96,7 @@ test('Video Creator uses LTX-2.5 with 720p/1080p options and Admin-controlled pr
   assert.match(adapter, /studio_ltx25_1080p_second_tzs/);
   assert.match(billing, /LTX-2\.5 Video 720p/);
   assert.match(billing, /LTX-2\.5 Video 1080p/);
-  assert.match(landing, /Mlimani AI Video/);
+  assert.match(landing, /Mlimani Labs Studio/);
   assert.doesNotMatch(landing, /Music Generator|Talking Avatar|Full Motion Avatar/);
   assert.doesNotMatch(landing, /Talking Avatar|Full Motion Avatar|fal-studio\.html/);
   assert.match(server, /app\.post\('\/api\/studio\/music'/);
