@@ -109,7 +109,7 @@ function runFfmpeg(args) {
 }
 async function getClip(clip, jobDir, job) {
  if (!s3 || !bucket) throw new Error('Cloudflare R2 haijaunganishwa kwenye Film Worker.');
- if (!/^\\d+$/.test(String(job.owner_id))) throw new Error('ownerId ya Mlimani lazima iwe namba halali kwa LTX-2.5.');
+ if (!/^\d+$/.test(String(job.owner_id))) throw new Error('ownerId ya Mlimani lazima iwe namba halali kwa LTX-2.5.');
  const file = path.join(jobDir, 'clip-' + clip.clip_index + '.mp4');
  if (clip.status === 'completed' && fs.existsSync(file)) return file;
  let ltxJobId = clip.ltx_job_id;
@@ -279,7 +279,7 @@ app.post('/jobs',auth,(req,res)=>{
  if(!s3 || !bucket) return res.status(503).json({error:'Cloudflare R2 haijaunganishwa kwenye Film Worker. Hakuna job mpya iliyoanzishwa.'});
  const ownerId=String(req.body?.ownerId||'').slice(0,80), externalJobId=String(req.body?.externalJobId||'').slice(0,80), title=String(req.body?.title||'Mlimani Film').slice(0,120);
  const scenes=req.body?.scenes;
- if(!/^\\d+$/.test(ownerId)||!externalJobId||!Array.isArray(scenes)||!scenes.length||scenes.length>360) return res.status(400).json({error:'Taarifa za filamu si sahihi.'});
+ if(!/^\d+$/.test(ownerId)||!externalJobId||!Array.isArray(scenes)||!scenes.length||scenes.length>360) return res.status(400).json({error:'Taarifa za filamu si sahihi.'});
  const total=scenes.reduce((n,s)=>n+Number(s.duration||0),0);
  if(total<60||total>1800||scenes.some(s=>!String(s.prompt||'').trim()||![5,10,15].includes(Number(s.duration)))) return res.status(400).json({error:'Scenes lazima ziwe na muda wa sekunde 5, 10 au 15 na jumla dakika 1 hadi 30.'});
  const referenceImage=String(req.body?.referenceImage || '');
