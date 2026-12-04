@@ -284,6 +284,8 @@ app.post('/jobs',auth,(req,res)=>{
  if(!/^\d+$/.test(ownerId)||!externalJobId||!Array.isArray(scenes)||!scenes.length||scenes.length>360) return res.status(400).json({error:'Taarifa za filamu si sahihi.'});
  const total=scenes.reduce((n,s)=>n+Number(s.duration||0),0);
  if(total<60||total>1800||scenes.some(s=>!String(s.prompt||'').trim()||![5,10,15].includes(Number(s.duration)))) return res.status(400).json({error:'Scenes lazima ziwe na muda wa sekunde 5, 10 au 15 na jumla dakika 1 hadi 30.'});
+ const existing=db.prepare('SELECT id,status,total_scenes FROM jobs WHERE owner_id=? AND external_job_id=?').get(ownerId,externalJobId);
+ if(existing) return res.status(202).json({jobId:existing.id,status:existing.status,totalScenes:existing.total_scenes,provider:MODEL,reused:true});
  const referenceImage=String(req.body?.referenceImage || '');
  let referenceImagePath=null;
  if(referenceImage) {
@@ -312,6 +314,12 @@ app.post('/jobs',auth,(req,res)=>{
  }
  setImmediate(pumpQueue);
  res.status(202).json({jobId:id,status:'queued',totalScenes:scenes.length});
+});
+app.get('/jobs/external/:externalJobId',auth,(req,res)=>{
+ const job=db.prepare('SELECT id,status,total_scenes,progress,completed_scenes,title,error FROM jobs WHERE external_job_id=? AND owner_id=?')
+  .get(String(req.params.externalJobId||''),String(req.query.ownerId||''));
+ if(!job) return res.status(404).json({error:'Kazi haijapatikana.'});
+ res.json({jobId:job.id,status:job.status,totalScenes:job.total_scenes,progressPercent:job.progress,completedScenes:job.completed_scenes,title:job.title,error:job.error,reused:true});
 });
 app.get('/jobs/:id',auth,(req,res)=>{
  const job=db.prepare('SELECT * FROM jobs WHERE id=? AND owner_id=?').get(req.params.id,String(req.query.ownerId||''));
