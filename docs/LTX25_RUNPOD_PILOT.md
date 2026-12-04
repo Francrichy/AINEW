@@ -22,7 +22,7 @@ Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / 
 - Isolated worker path: `workers/ltx25/`.
 - RunPod Serverless entrypoint: `runpod_entrypoint.py`.
 - Python handler validates input and invokes the official `ltx_pipelines.distilled` CLI.
-- Accepted duration values: 6, 8, 10 seconds at 24 fps; frame counts are 145, 193, 241 respectively. Each count is on the LTX temporal 8k+1 grid.
+- Direct Studio LTX jobs accept 6, 8, 10 seconds; the Director Film Worker additionally uses 5 and 7-second parts to compose 5/10/15-second scenes. At 24 fps, frame counts are 121/145/169/193/241 for 5/6/7/8/10 seconds; each is on the LTX temporal 8k+1 grid.
 - Aspect ratio profiles: 16:9 = 1024x576; 9:16 = 576x1024; 1:1 = 512x512.
 - First pilot supports standard profile only; high quality is not enabled until measured separately.
 - Worker validates MP4 with ffprobe and uploads it to Cloudflare R2, returning a time-limited signed URL.
@@ -62,7 +62,7 @@ Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / 
 - The authenticated app supplies the customer's numeric user ID and a server-generated UUID. The worker rejects live jobs without both values and writes output to `studio/ltx25/{userId}/{jobId}.mp4`.
 - The app checks job ownership and the exact expected R2 object key before generating a fresh one-hour download URL.
 - Customer-visible states intentionally map RunPod queue activity to a neutral “Video inatayarishwa” label; the UI does not expose queue position.
-- Current worker contract is still standard quality and 6/8/10-second clips. The 720p/1080p selector, customer UI migration, and end-to-end GPU/R2 validation are not complete. Do not enable customer generation yet.
+- LTX worker supports standard-quality 5/6/7/8/10-second clips. Director Mode maps 5s and 10s scenes to one clip and 15s scenes to 7s + 8s. The Director Film Worker integration is in a feature branch; the RunPod endpoint and end-to-end GPU/R2 validation are not complete. Do not enable customer generation yet.
 
 ## Video Creator UI and resolution profiles
 - The Studio Video Creator now targets the LTX-2.5 customer API instead of the legacy `/api/video` routes.
@@ -82,7 +82,7 @@ Status: CODE PREPARED / CPU TESTS PASS / DOCKER BUILD + GHCR PUBLISH VERIFIED / 
 - Historical in-flight Runway/Luma/HeyGen jobs are detected by the retained async-job status route and refunded instead of being polled through a removed provider adapter.
 
 ## Existing system protection
-- Keep existing Agnes/fal.ai Film Worker and production routes untouched.
+- Director Mode's Film Worker is being switched to the LTX-2.5 RunPod endpoint. Existing fal.ai routes remain separate; no silent provider fallback is allowed.
 - No silent fallback to Agnes, fal.ai, or another paid model.
 - No customer traffic or wallet charging during the pilot.
 - LTX is for short AI Video clips first; do not route Long Film jobs to LTX yet.
