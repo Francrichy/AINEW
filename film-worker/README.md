@@ -1,6 +1,6 @@
 # Mlimani AI Film Worker — LTX-2.5
 
-Private Render service that accepts Director Mode scenes, submits each mini-clip to the existing LTX-2.5 RunPod Serverless endpoint, downloads the completed clip from Cloudflare R2, and joins all clips into one MP4 with FFmpeg.
+Private Render service that accepts Director Mode scenes, submits each mini-clip to the LTX-2.5 RunPod Serverless endpoint configured from the prepared worker template (the endpoint ID still needs to be created/confirmed), downloads the completed clip from Cloudflare R2, and joins all clips into one MP4 with FFmpeg.
 
 ## Provider and clip plan
 - **Only provider:** LTX-2.5 through the existing RunPod Serverless endpoint. There is no Agnes integration or provider fallback.
@@ -29,7 +29,7 @@ Set these on the AINEW web service:
 Do not create a new R2 bucket or replace the existing AINEW R2 credentials. Copy the existing bucket-scoped credentials to the Film Worker environment securely in Render; do not paste secrets into GitHub or chat.
 
 ## Deployment checklist
-1. Confirm the existing RunPod LTX-2.5 endpoint ID and that its model volume contains the complete model pack.
+1. Create or confirm the RunPod LTX-2.5 Serverless endpoint from the prepared template, then record its endpoint ID and verify the mounted model volume contains the complete model pack.
 2. Set `LTX25_PILOT_ENABLED=true` on the RunPod endpoint only after the model pack and R2 preflight are confirmed.
 3. Configure the Film Worker with the environment variables above and attach the already planned persistent disk.
 4. Configure AINEW's worker URL and shared internal token.
