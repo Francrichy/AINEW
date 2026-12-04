@@ -93,7 +93,7 @@ test('30-minute ceiling remains 120 scenes and 240 provider clips', () => {
 });
 
 test('film clip plan rejects invalid durations, empty prompts and over-limit projects', () => {
-  assert.throws(() => buildFilmClipPlan([{ prompt: 'x', duration: 10 }]), /Scene 1/);
+  assert.throws(() => buildFilmClipPlan([{ prompt: 'x', duration: 4 }]), /Scene 1/);
   assert.throws(() => buildFilmClipPlan([{ prompt: '', duration: 15 }]), /Scene 1/);
   assert.throws(() => buildFilmClipPlan(Array.from({ length: 361 }, () => ({ prompt: 'x', duration: 5 }))), /1 hadi 360/);
 });
