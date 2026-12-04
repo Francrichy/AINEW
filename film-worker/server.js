@@ -32,10 +32,11 @@ db.exec(`
  CREATE TABLE IF NOT EXISTS clips (
   job_id TEXT NOT NULL, clip_index INTEGER NOT NULL, scene_index INTEGER NOT NULL,
   part_index INTEGER NOT NULL, seconds INTEGER NOT NULL, video_id TEXT, status TEXT NOT NULL DEFAULT 'queued',
-  file_path TEXT, PRIMARY KEY(job_id,clip_index)
+  file_path TEXT, ltx_job_id TEXT, PRIMARY KEY(job_id,clip_index)
  );
 `);
 try { db.exec('ALTER TABLE jobs ADD COLUMN reference_image_path TEXT'); } catch {}
+try { db.exec('ALTER TABLE clips ADD COLUMN ltx_job_id TEXT'); } catch {}
 const s3 = process.env.R2_ENDPOINT && process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
  ? new S3Client({ region: 'auto', endpoint: process.env.R2_ENDPOINT, credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY } })
  : null;
@@ -105,7 +106,7 @@ async function getClip(clip, jobDir) {
   const created=await runpod('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input})});
   runpodJobId=created.id;
   if(!runpodJobId) throw new Error('RunPod haikurudisha job ID ya LTX-2.5.');
-  db.prepare('UPDATE clips SET video_id=?,status=? WHERE job_id=? AND clip_index=?').run(runpodJobId,'submitted',clip.job_id,clip.clip_index);
+  db.prepare('UPDATE clips SET video_id=?,ltx_job_id=?,status=? WHERE job_id=? AND clip_index=?').run(runpodJobId,ltxJobId,'submitted',clip.job_id,clip.clip_index);
  }
  let result=null;
  for(let attempt=0;attempt<360;attempt++) {
@@ -124,8 +125,8 @@ async function getClip(clip, jobDir) {
  if(output.status!=='completed'||!generated.storage_key||!generated.url) {
   throw new Error(output.message||output.error||'LTX-2.5 haikurudisha MP4 iliyothibitishwa kwenye R2.');
  }
- const expectedPrefix='studio/ltx25/'+String(clip.owner_id)+'/';
- if(!String(generated.storage_key).startsWith(expectedPrefix)||!String(generated.storage_key).endsWith('.mp4')) {
+ const expectedKey='studio/ltx25/'+String(clip.owner_id)+'/'+String(ltxJobId||'')+'.mp4';
+ if(!ltxJobId || generated.storage_key!==expectedKey) {
   throw new Error('R2 storage key ya clip haikupita ukaguzi wa akaunti.');
  }
  const response=await fetch(generated.url,{signal:AbortSignal.timeout(180000)});
