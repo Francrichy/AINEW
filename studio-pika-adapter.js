@@ -70,7 +70,7 @@ async function pikaFetch(config, route, options = {}) {
 
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 
-function parsePikaUrl(value, { upload = false } = {}) {
+export function parsePikaUrl(value, { upload = false } = {}) {
   let url;
   try { url = new URL(String(value || '')); } catch { throw new Error('Pika imerudisha kiungo kisicho sahihi.'); }
   const host = url.hostname.toLowerCase();
