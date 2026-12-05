@@ -332,8 +332,12 @@ async function refreshVideoEstimate(){
  }
 }
 $('aiResolution').addEventListener('change',refreshVideoEstimate);
-$('aiDuration').addEventListener('change',refreshVideoEstimate);
+function refreshVoiceLimit(){const limit=Number($('aiDuration').value)*18;$('studioVoiceText').maxLength=limit;$('studioVoiceLimit').textContent='Upeo wa herufi '+limit+' kwa video ya sekunde '+$('aiDuration').value+'. Bei ya sauti itaongezwa kwenye makadirio ya Wallet.';if($('studioVoiceText').value.length>limit)$('studioVoiceText').value=$('studioVoiceText').value.slice(0,limit)}
+$('aiDuration').addEventListener('change',()=>{refreshVoiceLimit();refreshVideoEstimate()});
+$('studioVoice').addEventListener('change',refreshVideoEstimate);
+$('studioVoiceText').addEventListener('input',refreshVideoEstimate);
 $('aspectRatio').addEventListener('change',refreshVideoEstimate);
+refreshVoiceLimit();
 document.querySelectorAll('#sceneLibrary .scene-card').forEach(card=>card.addEventListener('click',()=>{const label=card.dataset.envLabel;const option=[...$('ltxEnvironment').options].find(o=>o.textContent.trim()===label);if(option)$('ltxEnvironment').value=option.value;document.querySelectorAll('#sceneLibrary .scene-card').forEach(c=>c.setAttribute('aria-pressed',String(c===card)));$('sceneSelectedNote').textContent='Umechagua mazingira: '+label+'.';}));
 document.querySelectorAll('#avatarPicker .avatar-card').forEach(card=>card.addEventListener('click',()=>{$('ltxAvatar').value=card.dataset.avatar;$('ltxAvatar').dispatchEvent(new Event('change'));document.querySelectorAll('#avatarPicker .avatar-card').forEach(c=>c.setAttribute('aria-pressed',String(c===card)));}));
 $('ltxEnvironment').addEventListener('change',()=>{const label=$('ltxEnvironment').selectedOptions[0]?.textContent.trim()||'';document.querySelectorAll('#sceneLibrary .scene-card').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.envLabel===label)));$('sceneSelectedNote').textContent=label?'Umechagua mazingira: '+label+'.':'Hakuna mazingira yaliyochaguliwa. AI inaweza kuchagua yenyewe.';});
@@ -407,7 +411,7 @@ async function generateAiVideo({skipConfirm=false}={}){
   $('downloadAiVideo').classList.remove('hidden');$('saveAiVideoCloud').classList.remove('hidden');
   $('downloadAiVideo').onclick=()=>{const a=document.createElement('a');a.href=generatedVideoUrl;a.download=(($('videoTitle').value.trim()||'mlimani-ai-video').replace(/[^a-z0-9-_]+/gi,'-'))+'.mp4';a.click()};
   localStorage.removeItem('mlimani-pika-job');
-  setStatus('aiVideoStatus','Video imekamilika. Ubora: '+resolution+'. Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'. Sikiliza au pakua video yenye sauti.');
+  setStatus('aiVideoStatus','Video imekamilika. Ubora: '+resolution+'. Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+(latest.speechVoice?'. Mazungumzo ya '+latest.speechVoice+' yameunganishwa.':'.')+' Sikiliza au pakua MP4.');
  }catch(e){setStatus('aiVideoStatus',e.message)}
  finally{$('generateVideo').disabled=false;refreshVideoEstimate()}
 }
