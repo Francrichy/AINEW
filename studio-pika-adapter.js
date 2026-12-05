@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { readFile } from 'node:fs/promises';
+
+const AVATAR_FILES = { ngina: 'ngina-full.jpg', ethan: 'ethan-full.jpg' };
 
 const PIKA_API = 'https://api.dev.pika.art';
 const MODEL_PATH = '/v1/media/pika/pika-h3-flex';
@@ -34,12 +37,15 @@ export function validatePikaRequest(body = {}) {
   const resolution = String(body.resolution || '768p');
   if (!Object.hasOwn(RESOLUTION_USD_PER_SECOND, resolution)) throw Object.assign(new Error('Chagua 480p, 768p au 1080p.'), { status: 400 });
   const aspectRatio = ALLOWED_RATIOS.has(body.aspectRatio || body.aspect_ratio) ? (body.aspectRatio || body.aspect_ratio) : '16:9';
+  const avatar = body.avatar == null || body.avatar === '' ? null : String(body.avatar);
+  if (avatar && !Object.hasOwn(AVATAR_FILES, avatar)) throw Object.assign(new Error('Chagua Ngina au Ethan, au pakia picha yako.'), { status: 400 });
   const imageDataUrl = body.imageDataUrl == null || body.imageDataUrl === '' ? null : body.imageDataUrl;
+  if (avatar && imageDataUrl) throw Object.assign(new Error('Chagua avatar au pakia picha yako; usichague vyote kwa pamoja.'), { status: 400 });
   if (imageDataUrl !== null && (typeof imageDataUrl !== 'string' || imageDataUrl.length > 7_000_000 ||
       !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl))) {
     throw Object.assign(new Error('Pakia picha halali ya JPEG, PNG au WebP isiyozidi MB 5.'), { status: 400 });
   }
-  return { prompt, durationSeconds, resolution, aspectRatio, imageDataUrl };
+  return { prompt, durationSeconds, resolution, aspectRatio, imageDataUrl, avatar };
 }
 
 function pikaConfig(env) {
@@ -61,8 +67,12 @@ async function pikaFetch(config, route, options = {}) {
   return data;
 }
 
-async function uploadReferenceImage(config, dataUrl) {
-  if (!dataUrl) return null;
+async function uploadReferenceImage(config, dataUrl, avatar) {
+  if (!dataUrl && !avatar) return null;
+  if (avatar) {
+    const bytes = await readFile(new URL('./public/pichaa/avatars/' + AVATAR_FILES[avatar], import.meta.url));
+    dataUrl = 'data:image/jpeg;base64,' + bytes.toString('base64');
+  }
   const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!match) throw Object.assign(new Error('Muundo wa picha si sahihi.'), { status: 400 });
   const contentType = match[1];
@@ -113,6 +123,14 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       updated_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS studio_pika_jobs_user_created ON studio_pika_jobs(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS studio_pika_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      job_id TEXT NOT NULL UNIQUE,
+      user_id INTEGER NOT NULL,
+      category TEXT NOT NULL,
+      comment TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL
+    );
   `);
 
   const failAndRefund = (job, reason) => {
@@ -166,7 +184,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       .run(id, req.user.id, input.prompt, input.durationSeconds, input.resolution, input.aspectRatio, pricing.estimatedChargeTzs, now, now);
 
     try {
-      const imageUrl = await uploadReferenceImage(config, input.imageDataUrl);
+      const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
       const charge = db.transaction(() => {
         consumeWalletCredits(db, req.user.id, 'cash', pricing.estimatedChargeTzs, 'Mlimani Studio Pika reservation ' + id);
         db.prepare("UPDATE studio_pika_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
@@ -247,6 +265,24 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       return res.json({ jobId: job.id, status: 'preparing', customerStatus: 'Video inatayarishwa' });
     } catch (error) {
       return res.status(error.status || 502).json({ error: 'Imeshindikana kupata hali ya video ya Pika kwa sasa.' });
+    }
+  });
+
+  app.post('/api/studio/pika/jobs/:id/feedback', need, (req, res) => {
+    const job = db.prepare("SELECT id FROM studio_pika_jobs WHERE id=? AND user_id=? AND status='completed'").get(req.params.id, req.user.id);
+    if (!job) return res.status(404).json({ error: 'Video iliyokamilika haijapatikana.' });
+    const category = String(req.body?.category || '').trim();
+    const allowed = new Set(['wrong_subject','wrong_action','camera_framing','audio_dialogue','visual_quality','other']);
+    if (!allowed.has(category)) return res.status(400).json({ error: 'Chagua aina sahihi ya mrejesho.' });
+    const comment = String(req.body?.comment || '').trim().slice(0, 500);
+    try {
+      db.prepare('INSERT INTO studio_pika_feedback(job_id,user_id,category,comment,created_at) VALUES(?,?,?,?,?)')
+        .run(job.id, req.user.id, category, comment, Date.now());
+      return res.status(201).json({ saved: true, message: 'Asante! Mrejesho wako utatusaidia kuboresha matokeo ya video.' });
+    } catch (error) {
+      if (String(error.message || '').includes('UNIQUE')) return res.status(409).json({ error: 'Tayari umetuma mrejesho kwa video hii.' });
+      console.error('Pika feedback save failed:', error.message);
+      return res.status(500).json({ error: 'Imeshindikana kuhifadhi mrejesho kwa sasa.' });
     }
   });
 
