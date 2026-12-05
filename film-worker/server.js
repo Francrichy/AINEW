@@ -31,6 +31,7 @@ const bucket = process.env.R2_BUCKET || '';
 const active = new Set();
 let queueRunning = false;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const asyncRoute = handler => (req,res,next) => Promise.resolve(handler(req,res,next)).catch(next);
 const auth = (req,res,next) => {
  if (!TOKEN || req.headers.authorization !== 'Bearer ' + TOKEN) return res.status(403).json({ error:'Hapana.' });
  next();
@@ -293,17 +294,17 @@ app.post('/jobs',auth,async(req,res)=>{
  }
  setImmediate(pumpQueue);
  res.status(202).json({jobId:id,status:'queued',totalScenes:scenes.length});
-});
+}));
 app.get('/jobs/external/:externalJobId',auth,async(req,res)=>{
  const job=await db.get('SELECT id,status,total_scenes,progress,completed_scenes,title,error FROM mlimani_film_jobs WHERE external_job_id=? AND owner_id=?',[String(req.params.externalJobId||''),String(req.query.ownerId||'')]);
  if(!job) return res.status(404).json({error:'Kazi haijapatikana.'});
  res.json({jobId:job.id,status:job.status,totalScenes:job.total_scenes,progressPercent:job.progress,completedScenes:job.completed_scenes,title:job.title,error:job.error,reused:true});
-});
+}));
 app.get('/jobs/:id',auth,async(req,res)=>{
  const job=await db.get('SELECT * FROM mlimani_film_jobs WHERE id=? AND owner_id=?',[req.params.id,String(req.query.ownerId||'')]);
  if(!job) return res.status(404).json({error:'Kazi haipatikani.'});
  res.json({jobId:job.id,status:job.status,progressPercent:job.progress,completedScenes:job.completed_scenes,totalScenes:job.total_scenes,title:job.title,error:job.error,output:job.status==='completed'?{ready:true}:null});
-});
+}));
 app.get('/jobs/:id/download',auth,async(req,res)=>{
  const job=await db.get("SELECT * FROM mlimani_film_jobs WHERE id=? AND owner_id=? AND status='completed'",[req.params.id,String(req.query.ownerId||'')]);
  if(!job) return res.status(404).json({error:'Filamu bado haijakamilika.'});
@@ -312,14 +313,14 @@ app.get('/jobs/:id/download',auth,async(req,res)=>{
   return res.json({url,expiresIn:600});
  }
  return res.json({localFile:true,expiresIn:600});
-});
+}));
 app.get('/jobs/:id/file',auth,async(req,res)=>{
  const job=await db.get("SELECT * FROM mlimani_film_jobs WHERE id=? AND owner_id=? AND status='completed'",[req.params.id,String(req.query.ownerId||'')]);
  if(!job) return res.status(404).json({error:'Filamu haijakamilika.'});
  if(job.output_key&&s3) return res.status(409).json({error:'Faili hili linapatikana kupitia kiungo salama cha R2.'});
  if(!job.output_path||!fs.existsSync(job.output_path)) return res.status(404).json({error:'Faili la video halipo tena kwenye storage ya muda.'});
  res.type('mp4').download(job.output_path,'mlimani-film.mp4');
-});
+}));
 const server=app.listen(PORT,'0.0.0.0',async()=>{
  console.log('Mlimani Film Worker listening on '+PORT+'; provider '+MODEL+' via RunPod; storage '+(s3?'Cloudflare R2':'missing'));
  if(!TOKEN) console.warn('MLIMANI_INTERNAL_TOKEN is missing; protected job routes will reject requests.');
