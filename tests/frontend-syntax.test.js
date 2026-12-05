@@ -76,8 +76,8 @@ test('registration and login return users to their signed-in account', () => {
   const register = readFileSync(path.join('public', 'register.html'), 'utf8');
   const server = readFileSync('server.js', 'utf8');
   const store = readFileSync('auth-store.js', 'utf8');
-  assert.ok(login.includes("location.href='/chat.html'"));
-  assert.ok(register.includes("location.href='/chat.html'"));
+  assert.ok(login.includes("location.href='/studio.html'"));
+  assert.ok(register.includes("location.href='/studio.html'"));
   assert.match(server, /createPersistentUserStore/);
   assert.match(server, /await persistentUsers\.save\(user\)/);
   assert.match(server, /await persistentUsers\.ready/);
