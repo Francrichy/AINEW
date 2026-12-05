@@ -44,7 +44,7 @@ test('Labs test is restricted to the internal account and does not touch Wallet 
       cashWalletBalance: () => { walletCalls++; return 0; },
       consumeWalletCredits: () => { walletCalls++; },
       creditCashWallet: () => { walletCalls++; },
-      studioS3: {}, R2_BUCKET: 'test-bucket', pluginTestAllowed: user => user.email === 'labs@example.com'
+      studioS3: {}, R2_BUCKET: 'test-bucket', pluginTestAllowed: user => user.email === 'francrichy@gmail.com'
     });
     const handler = app.routes.get('POST /api/studio/pika/labs/test');
     const denied = response();
@@ -52,7 +52,7 @@ test('Labs test is restricted to the internal account and does not touch Wallet 
     assert.equal(denied.statusCode, 403);
 
     const accepted = response();
-    await handler({ user: { id: 1, email: 'labs@example.com' }, body: { prompt: 'A sunrise over the ocean', durationSeconds: 15, resolution: '1080p' } }, accepted);
+    await handler({ user: { id: 1, email: 'francrichy@gmail.com' }, body: { prompt: 'A sunrise over the ocean', durationSeconds: 15, resolution: '1080p' } }, accepted);
     assert.equal(accepted.statusCode, 202);
     assert.equal(accepted.body.walletChargedTzs, 0);
     assert.equal(requestBody.duration, 5);
