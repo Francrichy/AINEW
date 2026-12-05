@@ -98,6 +98,7 @@ test('Video Creator uses Pika H3 Flex while retaining the LTX-2.5 adapter for la
   const server = readFileSync('server.js', 'utf8');
   const adapter = readFileSync('studio-ltx25-adapter.js', 'utf8');
   const pikaAdapter = readFileSync('studio-pika-adapter.js', 'utf8');
+  const speech = readFileSync('studio-speech.js', 'utf8');
   const registry = readFileSync('ai-provider-registry.js', 'utf8');
   const billing = readFileSync('billing.js', 'utf8');
   assert.match(html, /id="aiResolution"/);
@@ -120,7 +121,7 @@ test('Video Creator uses Pika H3 Flex while retaining the LTX-2.5 adapter for la
   assert.match(pikaAdapter, /studio_pika_jobs/);
   assert.match(pikaAdapter, /synthesizeSwahiliSpeech/);
   assert.match(pikaAdapter, /mixVideoWithSpeech/);
-  assert.match(pikaAdapter, /AZURE_SPEECH_KEY/);
+  assert.match(speech, /AZURE_SPEECH_KEY/);
   assert.match(html, /id="studioVoice"/);
   assert.match(html, /id="studioVoiceText"/);
   assert.match(html, /Rehema – Sauti ya kike/);
