@@ -1,0 +1,399 @@
+import { randomUUID } from 'node:crypto';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { validateSpeechInput, calculateSpeechChargeTzs, azureSpeechConfig, synthesizeSwahiliSpeech, mixVideoWithSpeech } from './studio-speech.js';
+import { readFile } from 'node:fs/promises';
+
+const AVATAR_FILES = { ngina: 'ngina-full.jpg', ethan: 'ethan-full.jpg' };
+
+const PIKA_API = 'https://api.dev.pika.art';
+const MODEL_PATH = '/v1/media/pika/pika-h3-flex';
+const RESOLUTION_USD_PER_SECOND = Object.freeze({ '480p': 0.01, '768p': 0.02, '1080p': 0.035 });
+const ALLOWED_DURATIONS = new Set([5, 10, 15]);
+const ALLOWED_RATIOS = new Set(['21:9','16:9','3:2','4:3','5:4','1:1','4:5','3:4','2:3','9:16','9:21']);
+
+export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup = 4, voiceText = '', speechRateUsdPerMillion = 15) {
+  const seconds = Number(durationSeconds);
+  const rateUsd = RESOLUTION_USD_PER_SECOND[resolution];
+  const fx = Number(usdTzs);
+  const multiplier = Number(markup);
+  if (!Number.isInteger(seconds) || !ALLOWED_DURATIONS.has(seconds) || !rateUsd ||
+      !Number.isFinite(fx) || fx <= 0 || !Number.isFinite(multiplier) || multiplier < 1) {
+    throw new Error('Muda, ubora au viwango vya bei vya Pika si sahihi.');
+  }
+  const providerCostTzs = rateUsd * fx;
+  const customerPricePerSecondTzs = Math.ceil(providerCostTzs * multiplier - 1e-9);
+  const speechChargeTzs = calculateSpeechChargeTzs(voiceText, fx, multiplier, speechRateUsdPerMillion);
+  return {
+    providerCostUsdPerSecond: rateUsd,
+    providerCostTzsPerSecond: providerCostTzs,
+    customerPricePerSecondTzs,
+    speechChargeTzs,
+    videoChargeTzs: customerPricePerSecondTzs * seconds,
+    estimatedChargeTzs: customerPricePerSecondTzs * seconds + speechChargeTzs
+  };
+}
+
+export function validatePikaRequest(body = {}) {
+  const prompt = String(body.prompt || '').trim();
+  if (!prompt || prompt.length > 8000) throw Object.assign(new Error('Andika maelezo ya video (herufi 1 hadi 8,000).'), { status: 400 });
+  const durationSeconds = Number(body.durationSeconds ?? body.duration_seconds ?? 5);
+  if (!ALLOWED_DURATIONS.has(durationSeconds)) throw Object.assign(new Error('Pika H3 Flex inahitaji clip ya sekunde 5, 10 au 15.'), { status: 400 });
+  const resolution = String(body.resolution || '768p');
+  if (!Object.hasOwn(RESOLUTION_USD_PER_SECOND, resolution)) throw Object.assign(new Error('Chagua 480p, 768p au 1080p.'), { status: 400 });
+  const aspectRatio = ALLOWED_RATIOS.has(body.aspectRatio || body.aspect_ratio) ? (body.aspectRatio || body.aspect_ratio) : '16:9';
+  const avatar = body.avatar == null || body.avatar === '' ? null : String(body.avatar);
+  if (avatar && !Object.hasOwn(AVATAR_FILES, avatar)) throw Object.assign(new Error('Chagua Ngina au Ethan, au pakia picha yako.'), { status: 400 });
+  const speech = validateSpeechInput({ voiceText: body.voiceText, voice: body.voice, durationSeconds });
+  const imageDataUrl = body.imageDataUrl == null || body.imageDataUrl === '' ? null : body.imageDataUrl;
+  if (avatar && imageDataUrl) throw Object.assign(new Error('Chagua avatar au pakia picha yako; usichague vyote kwa pamoja.'), { status: 400 });
+  if (imageDataUrl !== null && (typeof imageDataUrl !== 'string' || imageDataUrl.length > 7_000_000 ||
+      !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl))) {
+    throw Object.assign(new Error('Pakia picha halali ya JPEG, PNG au WebP isiyozidi MB 5.'), { status: 400 });
+  }
+  return { prompt, durationSeconds, resolution, aspectRatio, imageDataUrl, avatar, voiceText: speech.voiceText, voice: speech.voice, voiceId: speech.voiceId };
+}
+
+function pikaConfig(env) {
+  const apiKey = String(env.PIKA_API_KEY || '').trim();
+  return apiKey ? { apiKey } : null;
+}
+
+async function pikaFetch(config, route, options = {}) {
+  const response = await fetch(PIKA_API + route, {
+    ...options,
+    signal: options.signal || AbortSignal.timeout(45000),
+    headers: { 'X-API-Key': config.apiKey, ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = data.message || data.error?.message || data.error || 'Pika API haipatikani kwa sasa.';
+    throw Object.assign(new Error(String(message).slice(0, 500)), { status: response.status, providerCode: data.error?.code || null });
+  }
+  return data;
+}
+
+
+const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+
+export function parsePikaUrl(value, { upload = false } = {}) {
+  let url;
+  try { url = new URL(String(value || '')); } catch { throw new Error('Pika imerudisha kiungo kisicho sahihi.'); }
+  const host = url.hostname.toLowerCase();
+  const validHost = upload ? host === 'upload.r2.pika.art' : (host === 'pika.art' || host.endsWith('.pika.art'));
+  if (url.protocol !== 'https:' || !validHost || url.username || url.password || (url.port && url.port !== '443')) {
+    throw new Error('Kiungo cha faili hakijatoka kwenye seva salama ya Pika.');
+  }
+  return url;
+}
+
+async function readLimitedVideo(response) {
+  const contentLength = Number(response.headers.get('content-length') || 0);
+  if (contentLength > MAX_VIDEO_BYTES) throw new Error('Video ya Pika imezidi ukubwa unaoruhusiwa.');
+  if (!response.body) throw new Error('Pika haikurudisha faili la video.');
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_VIDEO_BYTES) {
+        await reader.cancel();
+        throw new Error('Video ya Pika imezidi ukubwa unaoruhusiwa.');
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = Buffer.concat(chunks, total);
+  if (bytes.length < 12 || bytes.toString('ascii', 4, 8) !== 'ftyp') {
+    throw new Error('Faili lililorudishwa na Pika si video halali ya MP4.');
+  }
+  return bytes;
+}
+
+async function uploadReferenceImage(config, dataUrl, avatar) {
+  if (!dataUrl && !avatar) return null;
+  if (avatar) {
+    const bytes = await readFile(new URL('./public/pichaa/avatars/' + AVATAR_FILES[avatar], import.meta.url));
+    dataUrl = 'data:image/jpeg;base64,' + bytes.toString('base64');
+  }
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) throw Object.assign(new Error('Muundo wa picha si sahihi.'), { status: 400 });
+  const contentType = match[1];
+  const bytes = Buffer.from(match[2], 'base64');
+  if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw Object.assign(new Error('Picha lazima iwe chini ya MB 5.'), { status: 413 });
+  const valid = (contentType === 'image/jpeg' && bytes.subarray(0,3).equals(Buffer.from([0xff,0xd8,0xff])))
+    || (contentType === 'image/png' && bytes.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])))
+    || (contentType === 'image/webp' && bytes.subarray(0,4).toString() === 'RIFF' && bytes.subarray(8,12).toString() === 'WEBP');
+  if (!valid) throw Object.assign(new Error('Faili si picha halali.'), { status: 400 });
+  const upload = await pikaFetch(config, '/v1/media/uploads', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content_type: contentType, size_bytes: bytes.length })
+  });
+  if (!upload.upload_url || !upload.url) throw new Error('Pika haikurudisha kiungo cha kupakia picha.');
+  const uploadUrl = parsePikaUrl(upload.upload_url, { upload: true });
+  const permanentUrl = parsePikaUrl(upload.url);
+  const response = await fetch(uploadUrl, {
+    method: 'PUT', redirect: 'error', headers: { 'Content-Type': contentType }, body: bytes, signal: AbortSignal.timeout(45000)
+  });
+  if (!response.ok) throw Object.assign(new Error('Picha haikuweza kupakiwa kwa Pika.'), { status: 502 });
+  return permanentUrl.toString();
+}
+
+function exchangeRate(db, env) {
+  const configured = Number(db.prepare("SELECT customer_price FROM admin_pricing WHERE config_key='usd_tzs'").get()?.customer_price || env.USD_TZS || 2600);
+  return Number.isFinite(configured) && configured > 0 ? configured : 2600;
+}
+
+function markupMultiplier(db) {
+  const configured = Number(db.prepare("SELECT customer_price FROM admin_pricing WHERE config_key='markup_multiplier'").get()?.customer_price || 4);
+  return Number.isFinite(configured) && configured >= 1 ? configured : 4;
+}
+
+export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET }) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS studio_pika_jobs (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      provider_job_id TEXT,
+      prompt TEXT NOT NULL,
+      duration_seconds INTEGER NOT NULL,
+      resolution TEXT NOT NULL,
+      aspect_ratio TEXT NOT NULL,
+      charge_tzs REAL NOT NULL,
+      billing_status TEXT NOT NULL DEFAULT 'pending',
+      status TEXT NOT NULL DEFAULT 'submitting',
+      storage_key TEXT,
+      voice_id TEXT,
+      voice_text TEXT,
+      speech_storage_key TEXT,
+      speech_charge_tzs REAL NOT NULL DEFAULT 0,
+      error TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS studio_pika_jobs_user_created ON studio_pika_jobs(user_id, created_at DESC);
+    CREATE TABLE IF NOT EXISTS studio_pika_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      job_id TEXT NOT NULL UNIQUE,
+      user_id INTEGER NOT NULL,
+      category TEXT NOT NULL,
+      comment TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL
+    );
+  `);
+  const existingColumns = new Set(db.prepare('PRAGMA table_info(studio_pika_jobs)').all().map(column => column.name));
+  for (const [name, definition] of [['voice_id','TEXT'],['voice_text','TEXT'],['speech_storage_key','TEXT'],['speech_charge_tzs','REAL NOT NULL DEFAULT 0']]) {
+    if (!existingColumns.has(name)) db.exec('ALTER TABLE studio_pika_jobs ADD COLUMN ' + name + ' ' + definition);
+  }
+
+  const failAndRefund = async (job, reason) => {
+    if (job.billing_status === 'charged') {
+      creditCashWallet(db, job.user_id, Number(job.charge_tzs), 'studio-pika-refund:' + job.id, 'Refund ya Pika iliyoshindwa ' + job.id);
+    }
+    if (job.speech_storage_key && studioS3 && R2_BUCKET) {
+      await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key })).catch(() => {});
+    }
+    db.prepare("UPDATE studio_pika_jobs SET status='failed',billing_status=CASE WHEN billing_status='charged' THEN 'refunded' ELSE billing_status END,error=?,updated_at=? WHERE id=?")
+      .run(String(reason || 'Pika generation failed').slice(0, 500), Date.now(), job.id);
+  };
+
+  app.get('/api/studio/pika/estimate', need, (req, res) => {
+    try {
+      const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio, voiceText: req.query.voiceText, voice: req.query.voice });
+      const speechRate = Number(env.AZURE_TTS_USD_PER_MILLION_CHARS);
+      if (input.voiceText && (!Number.isFinite(speechRate) || speechRate <= 0)) throw Object.assign(new Error('Bei ya Azure Speech haijawekwa. Admin anahitaji kusanidi AZURE_TTS_USD_PER_MILLION_CHARS.'), { status: 503 });
+      const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate);
+      const walletBalanceTzs = cashWalletBalance(db, req.user.id);
+      const configured = Boolean(pikaConfig(env) && studioS3 && R2_BUCKET);
+      const speechConfigured = !input.voiceText || Boolean(azureSpeechConfig(env));
+      res.set('Cache-Control', 'no-store');
+      res.json({
+        provider: 'Pika H3 Flex', durationSeconds: input.durationSeconds, resolution: input.resolution,
+        customerPricePerSecondTzs: pricing.customerPricePerSecondTzs,
+        providerCostUsdPerSecond: pricing.providerCostUsdPerSecond,
+        estimatedChargeTzs: pricing.estimatedChargeTzs, videoChargeTzs: pricing.videoChargeTzs, speechChargeTzs: pricing.speechChargeTzs, walletBalanceTzs,
+        shortfallTzs: Math.max(0, pricing.estimatedChargeTzs - walletBalanceTzs),
+        endpointConfigured: configured, priceConfigured: true,
+        voice: input.voice, voiceConfigured: speechConfigured,
+        enabled: Boolean(configured && speechConfigured && pricing.estimatedChargeTzs > 0 && walletBalanceTzs >= pricing.estimatedChargeTzs),
+        note: !configured ? 'Pika API key au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' :
+          !speechConfigured ? 'Azure Speech haijaunganishwa. Weka AZURE_SPEECH_KEY na AZURE_SPEECH_REGION au ondoa maandishi ya sauti.' :
+          walletBalanceTzs < pricing.estimatedChargeTzs ? 'Salio la Wallet halitoshi.' : ''
+      });
+    } catch (error) {
+      res.status(error.status || 400).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/studio/pika/jobs', need, async (req, res) => {
+    const config = pikaConfig(env);
+    if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Pika API au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' });
+    let input, pricing;
+    try {
+      input = validatePikaRequest(req.body || {});
+      if (input.voiceText && !azureSpeechConfig(env)) throw Object.assign(new Error('Azure Speech haijaunganishwa. Weka AZURE_SPEECH_KEY na AZURE_SPEECH_REGION.'), { status: 503 });
+      const speechRate = Number(env.AZURE_TTS_USD_PER_MILLION_CHARS);
+      if (input.voiceText && (!Number.isFinite(speechRate) || speechRate <= 0)) throw Object.assign(new Error('Bei ya Azure Speech haijawekwa. Admin anahitaji kusanidi AZURE_TTS_USD_PER_MILLION_CHARS.'), { status: 503 });
+      pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate);
+      if (Number(req.body?.expectedChargeTzs) !== pricing.estimatedChargeTzs) throw Object.assign(new Error('Bei imebadilika. Kagua makadirio mapya kabla ya kuendelea.'), { status: 409 });
+      if (cashWalletBalance(db, req.user.id) < pricing.estimatedChargeTzs) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
+    } catch (error) {
+      return res.status(error.status || 400).json({ error: error.message });
+    }
+
+    const id = randomUUID(), now = Date.now();
+    db.prepare(`INSERT INTO studio_pika_jobs
+      (id,user_id,prompt,duration_seconds,resolution,aspect_ratio,charge_tzs,voice_id,voice_text,speech_charge_tzs,billing_status,status,created_at,updated_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,'pending','submitting',?,?)`)
+      .run(id, req.user.id, input.prompt, input.durationSeconds, input.resolution, input.aspectRatio, pricing.estimatedChargeTzs, input.voiceText ? input.voiceId : null, input.voiceText || null, pricing.speechChargeTzs, now, now);
+
+    let pikaSubmissionAttempted = false;
+    try {
+      const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
+      const charge = db.transaction(() => {
+        consumeWalletCredits(db, req.user.id, 'cash', pricing.estimatedChargeTzs, 'Mlimani Studio Pika reservation ' + id);
+        db.prepare("UPDATE studio_pika_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
+      });
+      charge();
+      if (input.voiceText) {
+        const speechBytes = await synthesizeSwahiliSpeech({ text: input.voiceText, voiceId: input.voiceId, env });
+        const speechKey = 'studio/pika-speech/' + String(req.user.id) + '/' + id + '.mp3';
+        await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: speechKey, Body: speechBytes, ContentType: 'audio/mpeg', Metadata: { owner: String(req.user.id), job: id } }));
+        db.prepare('UPDATE studio_pika_jobs SET speech_storage_key=?,updated_at=? WHERE id=?').run(speechKey, Date.now(), id);
+      }
+      const payload = {
+        prompt: input.prompt, duration: input.durationSeconds, resolution: input.resolution,
+        aspect_ratio: input.aspectRatio, rewrite: true, output_mode: 'video', channel_mode: 'stereo'
+      };
+      const route = imageUrl ? MODEL_PATH + '/image-to-video' : MODEL_PATH + '/text-to-video';
+      if (imageUrl) payload.image = imageUrl;
+      pikaSubmissionAttempted = true;
+      const submitted = await pikaFetch(config, route, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': id },
+        body: JSON.stringify(payload)
+      });
+      if (!submitted.id) throw new Error('Pika haikurudisha job ID.');
+      db.prepare("UPDATE studio_pika_jobs SET provider_job_id=?,status='queued',updated_at=? WHERE id=?")
+        .run(String(submitted.id), Date.now(), id);
+      return res.status(202).json({
+        jobId: id, status: 'queued', customerStatus: 'Ombi limepokelewa',
+        durationSeconds: input.durationSeconds, resolution: input.resolution,
+        chargedTzs: pricing.estimatedChargeTzs, walletBalanceTzs: cashWalletBalance(db, req.user.id)
+      });
+    } catch (error) {
+      const job = db.prepare('SELECT * FROM studio_pika_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
+      if (job?.billing_status === 'charged' && !pikaSubmissionAttempted) {
+        await failAndRefund(job, 'Azure Speech au maandalizi ya video yameshindwa: ' + error.message);
+        return res.status(502).json({ error: 'Maandalizi ya sauti yameshindwa. Salio limerudishwa; hakuna video iliyotumwa kwa Pika.' });
+      }
+      if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
+        await failAndRefund(job, 'Pika imekataa ombi: ' + error.message);
+        return res.status(error.status).json({ error: 'Pika imekataa kuanza video. Salio limerudishwa.' });
+      }
+      if (job?.billing_status === 'charged') {
+        db.prepare("UPDATE studio_pika_jobs SET status='refund_review',error=?,updated_at=? WHERE id=?")
+          .run('Hali ya kuwasilisha Pika haijathibitishwa. Admin anahitaji kulinganisha kazi kabla ya refund.', Date.now(), id);
+        return res.status(202).json({
+          jobId: id, status: 'refund_review', customerStatus: 'Ombi linakaguliwa',
+          message: 'Usirudie ombi hili kwa sasa. Mfumo unakagua hali ya kazi na salio.'
+        });
+      }
+      if (job) db.prepare("UPDATE studio_pika_jobs SET status='failed',error=?,updated_at=? WHERE id=?")
+        .run('Ombi halikukatwa kwenye Wallet: ' + error.message, Date.now(), id);
+      return res.status(error.status || 502).json({ error: 'Imeshindikana kuanzisha video ya Pika. Hakuna ombi jingine lililotumwa.' });
+    }
+  });
+
+  app.get('/api/studio/pika/jobs/:id', need, async (req, res) => {
+    let job = db.prepare('SELECT * FROM studio_pika_jobs WHERE id=? AND user_id=?').get(req.params.id, req.user.id);
+    if (!job) return res.status(404).json({ error: 'Video haijapatikana.' });
+    if (['completed','failed','refund_review'].includes(job.status)) {
+      return res.json({ jobId: job.id, status: job.status, customerStatus: job.status === 'completed' ? 'Imekamilika' : job.status === 'refund_review' ? 'Ombi linakaguliwa' : 'Imeshindwa', error: job.error || null });
+    }
+    const config = pikaConfig(env);
+    if (!config || !job.provider_job_id) return res.status(503).json({ error: 'Muunganisho wa Pika haupatikani.' });
+    try {
+      const remote = await pikaFetch(config, '/v1/media/jobs/' + encodeURIComponent(job.provider_job_id));
+      const status = String(remote.status || '').toLowerCase();
+      if (status === 'queued') return res.json({ jobId: job.id, status: 'queued', customerStatus: 'Video inasubiri kuanza' });
+      if (status === 'running') return res.json({ jobId: job.id, status: 'generating', customerStatus: 'Video inatengenezwa' });
+      if (status === 'completed') {
+        const mediaUrl = remote.output?.video?.url || remote.output?.media_url || remote.output?.url;
+        if (!mediaUrl || !/^https:\/\//i.test(mediaUrl)) {
+          await failAndRefund(job, 'Pika haikurudisha kiungo salama cha video.');
+          return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: 'Matokeo ya video hayakupatikana.' });
+        }
+        const safeMediaUrl = parsePikaUrl(mediaUrl);
+        if (remote.output?.media_type && remote.output.media_type !== 'video/mp4') throw new Error('Pika haikurudisha MP4 inayotarajiwa.');
+        const videoResponse = await fetch(safeMediaUrl, { redirect: 'error', signal: AbortSignal.timeout(90000) });
+        if (!videoResponse.ok) throw new Error('Imeshindikana kupakua matokeo ya Pika.');
+        const mediaType = String(videoResponse.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (mediaType && !['video/mp4','application/octet-stream','binary/octet-stream'].includes(mediaType)) throw new Error('Aina ya faili la Pika si MP4.');
+        let bytes = await readLimitedVideo(videoResponse);
+        let voiceResult = null;
+        if (job.speech_storage_key && job.voice_id) {
+          const speechObject = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key }));
+          if (!speechObject.Body) throw new Error('Sauti ya Kiswahili haipatikani kwenye R2.');
+          const speechBytes = Buffer.from(await speechObject.Body.transformToByteArray());
+          bytes = await mixVideoWithSpeech({ videoBytes: bytes, speechBytes, durationSeconds: job.duration_seconds });
+          voiceResult = job.voice_id === 'sw-TZ-RehemaNeural' ? 'Rehema' : 'Daudi';
+        }
+        const expectedKey = 'studio/pika/' + String(req.user.id) + '/' + job.id + '.mp4';
+        await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey, Body: bytes, ContentType: 'video/mp4' }));
+        if (job.speech_storage_key) await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key })).catch(() => {});
+        db.prepare("UPDATE studio_pika_jobs SET status='completed',billing_status='captured',storage_key=?,updated_at=? WHERE id=? AND user_id=?")
+          .run(expectedKey, Date.now(), job.id, req.user.id);
+        return res.json({ jobId: job.id, status: 'completed', customerStatus: 'Imekamilika', durationSeconds: job.duration_seconds, resolution: job.resolution, audio: 'included', speechVoice: voiceResult });
+      }
+      if (['failed','cancelled'].includes(status)) {
+        await failAndRefund(job, remote.error?.message || remote.error || 'Pika job ' + status);
+        job = db.prepare('SELECT * FROM studio_pika_jobs WHERE id=?').get(job.id);
+        return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: job.error, billingStatus: job.billing_status });
+      }
+      return res.json({ jobId: job.id, status: 'preparing', customerStatus: 'Video inatayarishwa' });
+    } catch (error) {
+      return res.status(error.status || 502).json({ error: 'Imeshindikana kupata hali ya video ya Pika kwa sasa.' });
+    }
+  });
+
+  app.post('/api/studio/pika/jobs/:id/feedback', need, (req, res) => {
+    const job = db.prepare("SELECT id FROM studio_pika_jobs WHERE id=? AND user_id=? AND status='completed'").get(req.params.id, req.user.id);
+    if (!job) return res.status(404).json({ error: 'Video iliyokamilika haijapatikana.' });
+    const category = String(req.body?.category || '').trim();
+    const allowed = new Set(['wrong_subject','wrong_action','camera_framing','audio_dialogue','visual_quality','other']);
+    if (!allowed.has(category)) return res.status(400).json({ error: 'Chagua aina sahihi ya mrejesho.' });
+    const comment = String(req.body?.comment || '').trim().slice(0, 500);
+    try {
+      db.prepare('INSERT INTO studio_pika_feedback(job_id,user_id,category,comment,created_at) VALUES(?,?,?,?,?)')
+        .run(job.id, req.user.id, category, comment, Date.now());
+      return res.status(201).json({ saved: true, message: 'Asante! Mrejesho wako utatusaidia kuboresha matokeo ya video.' });
+    } catch (error) {
+      if (String(error.message || '').includes('UNIQUE')) return res.status(409).json({ error: 'Tayari umetuma mrejesho kwa video hii.' });
+      console.error('Pika feedback save failed:', error.message);
+      return res.status(500).json({ error: 'Imeshindikana kuhifadhi mrejesho kwa sasa.' });
+    }
+  });
+
+  app.get('/api/studio/pika/jobs/:id/file', need, async (req, res) => {
+    const job = db.prepare("SELECT * FROM studio_pika_jobs WHERE id=? AND user_id=? AND status='completed'").get(req.params.id, req.user.id);
+    if (!job?.storage_key) return res.status(404).json({ error: 'Video bado haijakamilika.' });
+    const expectedKey = 'studio/pika/' + String(req.user.id) + '/' + job.id + '.mp4';
+    if (job.storage_key !== expectedKey) return res.status(403).json({ error: 'Huna ruhusa ya kufungua video hii.' });
+    try {
+      const object = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey }));
+      res.set('Content-Type', 'video/mp4');
+      res.set('Content-Disposition', 'inline; filename="mlimani-pika-video.mp4"');
+      res.set('Cache-Control', 'private, no-store');
+      if (object.ContentLength) res.set('Content-Length', String(object.ContentLength));
+      if (object.Body && typeof object.Body.pipe === 'function') return object.Body.pipe(res);
+      if (object.Body && typeof object.Body.transformToByteArray === 'function') return res.end(Buffer.from(await object.Body.transformToByteArray()));
+      return res.status(502).json({ error: 'Imeshindikana kusoma video kutoka R2.' });
+    } catch (error) {
+      return res.status(502).json({ error: 'Imeshindikana kufungua video kutoka R2.' });
+    }
+  });
+}

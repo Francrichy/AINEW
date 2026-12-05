@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculatePikaPrice, validatePikaRequest, parsePikaUrl } from '../studio-pika-adapter.js';
+
+test('Pika pricing uses current FX and configured markup for all launch resolutions', () => {
+  assert.equal(calculatePikaPrice(5, '480p', 2600, 4).estimatedChargeTzs, 520);
+  assert.equal(calculatePikaPrice(5, '768p', 2600, 4).estimatedChargeTzs, 1040);
+  assert.equal(calculatePikaPrice(5, '1080p', 2600, 4).estimatedChargeTzs, 1820);
+});
+
+test('Pika request accepts 5, 10 and 15 second clips and the three agreed resolutions', () => {
+  for (const durationSeconds of [5, 10, 15]) {
+    for (const resolution of ['480p', '768p', '1080p']) {
+      const result = validatePikaRequest({ prompt: 'A cinematic product video', durationSeconds, resolution });
+      assert.equal(result.durationSeconds, durationSeconds);
+      assert.equal(result.resolution, resolution);
+    }
+  }
+});
+
+test('Pika request rejects unsupported durations, resolutions and conflicting image inputs', () => {
+  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', durationSeconds: 6 }), /sekunde 5, 10 au 15/);
+  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', resolution: '720p' }), /480p, 768p au 1080p/);
+  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', avatar: 'ngina', imageDataUrl: 'data:image/png;base64,aGVsbG8=' }), /usichague vyote/);
+});
+
+test('Pika request defaults to 768p and 16:9 and validates image format', () => {
+  const result = validatePikaRequest({ prompt: 'Valid prompt' });
+  assert.equal(result.resolution, '768p');
+  assert.equal(result.aspectRatio, '16:9');
+  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', imageDataUrl: 'not-an-image' }), /JPEG, PNG au WebP/);
+});
+
+test('Pika media URLs require HTTPS and an approved Pika host', () => {
+  assert.equal(parsePikaUrl('https://cdn.pika.art/video.mp4').hostname, 'cdn.pika.art');
+  assert.throws(() => parsePikaUrl('http://cdn.pika.art/video.mp4'), /seva salama ya Pika/);
+  assert.throws(() => parsePikaUrl('https://example.com/video.mp4'), /seva salama ya Pika/);
+  assert.throws(() => parsePikaUrl('https://cdn.pika.art.evil.example/video.mp4'), /seva salama ya Pika/);
+  assert.equal(parsePikaUrl('https://upload.r2.pika.art/signed', { upload: true }).hostname, 'upload.r2.pika.art');
+  assert.throws(() => parsePikaUrl('https://cdn.pika.art/signed', { upload: true }), /seva salama ya Pika/);
+});
+
+test('Pika estimate includes separately priced Tanzanian Swahili speech when requested', () => {
+  const estimate = calculatePikaPrice(5, '480p', 2600, 4, 'Habari', 15);
+  assert.equal(estimate.videoChargeTzs, 520);
+  assert.equal(estimate.speechChargeTzs, 1);
+  assert.equal(estimate.estimatedChargeTzs, 521);
+  const noSpeech = calculatePikaPrice(5, '480p', 2600, 4, '');
+  assert.equal(noSpeech.speechChargeTzs, 0);
+  assert.equal(noSpeech.estimatedChargeTzs, 520);
+});
+
+test('Pika request carries only bounded Rehema or Daudi speech text', () => {
+  const result = validatePikaRequest({ prompt: 'Product film', durationSeconds: 10, voice: 'daudi', voiceText: 'Karibu Tanzania' });
+  assert.equal(result.voiceId, 'sw-TZ-DaudiNeural');
+  assert.equal(result.voiceText, 'Karibu Tanzania');
+  assert.throws(() => validatePikaRequest({ prompt: 'Product film', durationSeconds: 5, voiceText: 'x'.repeat(91) }), /herufi 90/);
+});

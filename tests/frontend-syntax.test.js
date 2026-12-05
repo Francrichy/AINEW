@@ -92,25 +92,42 @@ test('registration and login return users to their signed-in account', () => {
   assert.match(store, /AINEW_CONFIG_DATABASE_URL/);
 });
 
-test('Video Creator uses LTX-2.5 with 720p/1080p options and Admin-controlled prices', () => {
+test('Video Creator uses Pika H3 Flex while retaining the LTX-2.5 adapter for later', () => {
   const html = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   const landing = readFileSync(path.join('public', 'index.html'), 'utf8');
   const server = readFileSync('server.js', 'utf8');
   const adapter = readFileSync('studio-ltx25-adapter.js', 'utf8');
+  const pikaAdapter = readFileSync('studio-pika-adapter.js', 'utf8');
+  const speech = readFileSync('studio-speech.js', 'utf8');
   const registry = readFileSync('ai-provider-registry.js', 'utf8');
   const billing = readFileSync('billing.js', 'utf8');
   assert.match(html, /id="aiResolution"/);
-  assert.match(html, /value="720p"/);
+  assert.match(html, /value="480p"/);
+  assert.match(html, /value="768p"/);
   assert.match(html, /value="1080p"/);
-  assert.match(html, /value="6"/);
-  assert.match(html, /value="8"/);
+  assert.match(html, /value="5"/);
   assert.match(html, /value="10"/);
+  assert.match(html, /value="15"/);
   assert.match(html, /getVideoEstimate\(\)/);
   assert.match(html, /expectedChargeTzs:estimate\.estimatedChargeTzs/);
-  assert.match(html, /\/api\/studio\/ltx25\/estimate/);
-  assert.match(html, /\/api\/studio\/ltx25\/jobs/);
+  assert.match(html, /\/api\/studio\/pika\/estimate/);
+  assert.match(html, /\/api\/studio\/pika\/jobs/);
+  assert.doesNotMatch(html, /\/api\/studio\/ltx25\//);
   assert.doesNotMatch(html, /videoAvatarQuality|adPurpose|fetch\('\/api\/video/);
   assert.match(server, /registerStudioLtx25Routes/);
+  assert.match(server, /registerStudioPikaRoutes/);
+  assert.match(pikaAdapter, /PIKA_API_KEY/);
+  assert.match(pikaAdapter, /pika-h3-flex/);
+  assert.match(pikaAdapter, /studio_pika_jobs/);
+  assert.match(pikaAdapter, /synthesizeSwahiliSpeech/);
+  assert.match(pikaAdapter, /mixVideoWithSpeech/);
+  assert.match(speech, /AZURE_SPEECH_KEY/);
+  assert.match(html, /id="studioVoice"/);
+  assert.match(html, /id="studioVoiceText"/);
+  assert.match(html, /Rehema – Sauti ya kike/);
+  assert.match(html, /Daudi – Sauti ya kiume/);
+  assert.match(html, /Haifanyi lip-sync ya midomo kwa sasa/);
+  assert.match(html, /speechChargeTzs/);
   assert.doesNotMatch(server, /registerStudioFalRoutes|\/api\/video\/estimate|app\.post\('\/api\/video'/);
   assert.doesNotMatch(adapter, /avatar-video|motion\/estimate/);
   assert.doesNotMatch(registry, /fal\.ai|id: 'fal'|openrouter-video|heygen|runway|luma/);

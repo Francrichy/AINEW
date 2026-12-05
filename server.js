@@ -11,6 +11,7 @@ import { initializeBilling, registerBillingRoutes, syncBillingPlans, walletModeE
 import { registerFilmJobRoutes } from './film-jobs.js';
 import { buildAiProviderCatalog } from './ai-provider-registry.js';
 import { registerStudioLtx25Routes } from './studio-ltx25-adapter.js';
+import { registerStudioPikaRoutes } from './studio-pika-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
 import { registerPawaPayRoutes } from './pawapay.js';
 import { createPersistentUserStore } from './auth-store.js';
@@ -18,7 +19,7 @@ import { createPersistentUserStore } from './auth-store.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
 const OR_KEY = env.OPENROUTER_API_KEY;
-const PK = env.POLLINATIONS_API_KEY; // Image generation only; LTX-2.5 is the sole video engine.
+const PK = env.POLLINATIONS_API_KEY; // Image generation only; Pika H3 Flex is the hosted video provider, with LTX-2.5 reserved for a future phase.
 const JWT_SECRET = env.JWT_SECRET || 'badilisha-hii';
 let MARKUP = Math.max(4, +(env.MARKUP || 4)); // bei ya matumizi = gharama halisi ×4; Admin anaweza kuongeza, si kupunguza
 let USD_TZS = +(env.USD_TZS || 2600);
@@ -688,6 +689,8 @@ const studioS3 = R2_BUCKET && R2_ENDPOINT && R2_ACCESS_KEY_ID && R2_SECRET_ACCES
   : null;
 // LTX-2.5 customer routes remain fail-closed until Admin explicitly enables the endpoint.
 registerStudioLtx25Routes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET });
+// Pika is the first-trial hosted video provider; routes stay fail-closed until PIKA_API_KEY is configured.
+registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET });
 const studioPrefix = userId => 'mlimani-studio/users/' + userId + '/';
 const studioSafeName = value => String(value || 'media').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0,100) || 'media';
 registerStudioLibraryRoutes(app, { need, pluginTestAllowed, studioS3, R2_BUCKET, studioSafeName, randomUUID });
