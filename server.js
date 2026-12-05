@@ -19,7 +19,7 @@ import { createPersistentUserStore } from './auth-store.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
 const OR_KEY = env.OPENROUTER_API_KEY;
-const PK = env.POLLINATIONS_API_KEY; // Image generation only; LTX-2.5 is the sole video engine.
+const PK = env.POLLINATIONS_API_KEY; // Image generation only; Pika H3 Flex is the hosted video provider, with LTX-2.5 reserved for a future phase.
 const JWT_SECRET = env.JWT_SECRET || 'badilisha-hii';
 let MARKUP = Math.max(4, +(env.MARKUP || 4)); // bei ya matumizi = gharama halisi ×4; Admin anaweza kuongeza, si kupunguza
 let USD_TZS = +(env.USD_TZS || 2600);
