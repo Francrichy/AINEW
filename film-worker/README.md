@@ -1,39 +1,28 @@
 # Mlimani AI Film Worker
 
-Private Render service for Agnes Video 2.5 Flash scene generation, clip polling, MP4 stitching, and optional Cloudflare R2 output storage.
+Private Render service for Director Mode film generation using **LTX-2.5 through RunPod Serverless only**, FFmpeg MP4 assembly, and Cloudflare R2 object storage.
 
-## Important
-- This worker uses **only** `agnes-video-2.5-flash` at 720P. It never silently switches to the paid Agnes model or another provider.
-- Agnes currently documents Flash as a limited-time promotion; availability, queue limits, and pricing can change. Confirm in the Agnes console before production.
-- Each 15-second Studio scene is rendered as two valid Agnes clips (7s + 8s); 5-second scenes are sent as 5 seconds. The final clips are concatenated into one MP4 with FFmpeg.
-- R2 is optional. Without R2, output is served from the worker's attached disk. The disk is required for durable output on Render; R2 can be configured later.
-- The private service is billable (Render Starter plus disk). Do not create it until the owner approves LIVE infrastructure costs.
+## Storage and provider
+- Film job and clip metadata are stored in the **existing AINEW PostgreSQL database** in dedicated `mlimani_film_jobs` and `mlimani_film_clips` tables. No second PostgreSQL instance is created.
+- Temporary clip files and FFmpeg assembly use the worker's Render persistent disk. Final MP4 files and LTX input/output objects use the existing Cloudflare R2 bucket `mlimani-ai-videos`.
+- The worker does not charge users. AINEW owns wallet charging and refunds.
+- LTX-2.5 is the only film provider. There is no Agnes, Pollinations, fal.ai, or silent paid-provider fallback.
+- `LTX25_PILOT_ENABLED=false` remains the default until the RunPod endpoint and storage are verified.
 
-## Deploy later
-1. In Render, create a Blueprint using `render-film-worker.yaml` in this repository.
-2. Use the same Render workspace and Oregon region as AINEW.
-3. Set `AGNES_API_KEY` to the existing Agnes key (do not paste it into GitHub or chat).
-4. Generate a strong random `MLIMANI_INTERNAL_TOKEN`.
-5. Once the private service is created, its internal host should be `mlimani-film-worker:10000`.
-6. In the AINEW web service environment, set:
-   - `MLIMANI_FILM_WORKER_URL=http://mlimani-film-worker:10000`
-   - `MLIMANI_INTERNAL_TOKEN` to the exact same secret.
-7. Redeploy AINEW and verify `/health` on the worker from the private network.
+## Director timing
+- 5-second scene: generate 6 seconds and trim to 5.
+- 10-second scene: generate 10 seconds.
+- 15-second scene: generate 10 seconds plus a 6-second continuation, then trim the second clip to 5.
+- Up to 360 scenes and 30 minutes per film.
 
-## Optional R2 later
-Set all four values on the worker only:
-- `R2_ENDPOINT`
-- `R2_BUCKET`
-- `R2_ACCESS_KEY_ID`
-- `R2_SECRET_ACCESS_KEY`
+## Render configuration
+Use the same Render workspace and Oregon region as AINEW. Set these secrets on the private worker without pasting them into GitHub or chat:
+- `AINEW_CONFIG_DATABASE_URL`: copy the existing AINEW PostgreSQL connection string from the AINEW service environment.
+- `MLIMANI_INTERNAL_TOKEN`: same value as the AINEW service.
+- `RUNPOD_API_KEY` and `RUNPOD_LTX25_ENDPOINT_ID`: RunPod credentials and the actual Serverless endpoint ID (not the template ID).
+- `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`: reuse the existing R2 credentials; bucket is `mlimani-ai-videos`.
 
-R2 stores completed MP4 outputs and the worker returns short-lived signed download URLs. Never expose the R2 secret key to customers.
+After the private service is live, set `MLIMANI_FILM_WORKER_URL=http://mlimani-film-worker:10000` on AINEW. Keep the LTX pilot disabled until database, RunPod, and R2 checks pass.
 
-## Local development
-From the repository root:
-```sh
-cd film-worker
-npm install
-AGNES_API_KEY=... MLIMANI_INTERNAL_TOKEN=... npm start
-```
-Use a test key and do not submit real customer work from a local machine.
+## Validation before production
+Run syntax checks and unit tests, verify the worker can create/read its PostgreSQL tables, then submit one short paid pilot and verify the final MP4, callback, and wallet refund behavior before enabling customer access.

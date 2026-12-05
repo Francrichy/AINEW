@@ -31,16 +31,40 @@ test('inline JavaScript in public HTML pages parses', () => {
   }
 });
 
-test('Long Video Creator supports 10/20-minute projects and independent scene editing', () => {
+test('Director Mode supports 5/10/15-second clips, editable storyboard and 30-minute films', () => {
   const html = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   const jobs = readFileSync('film-jobs.js', 'utf8');
   const billing = readFileSync('billing.js', 'utf8');
-  assert.match(html, /Long Video Creator/);
-  assert.match(html, /value="10">Dakika 10/);
-  assert.match(html, /value="20">Dakika 20/);
+  const worker = readFileSync('film-worker/server.js', 'utf8');
+  assert.match(html, /Director Mode/);
+  assert.match(html, /id="directorModeButton"/);
+  assert.match(html, /id="directorSelectionChips"/);
+  assert.match(html, /selectedDirectorOptions/);
+  assert.match(html, /Ondoa /);
+  assert.match(html, /referenceImage:directorReferenceImage/);
+  assert.match(html, /Itatumika kuongoza mwonekano wa mini-clip ya kwanza/);
+  assert.match(jobs, /referenceImage \? \{ referenceImage \}/);
+  assert.match(worker, /input\.image_url = await getSignedUrl/);
+  assert.match(worker, /input\.image_object_key = imageKey/);
+  assert.match(worker, /reference_image_path/);
+  assert.match(worker, /RUNPOD_LTX25_ENDPOINT_ID/);
+  assert.match(worker, /initFilmDatabase/);
+  assert.match(worker, /mlimani_film_jobs/);
+  assert.match(worker, /mlimani_film_clips/);
+  assert.doesNotMatch(worker, /better-sqlite3|new Database/);
+  const filmDb = readFileSync('film-worker/postgres.js', 'utf8');
+  assert.match(filmDb, /AINEW_CONFIG_DATABASE_URL/);
+  assert.match(filmDb, /CREATE TABLE IF NOT EXISTS mlimani_film_jobs/);
+  assert.match(worker, /LTX-2\.5/);
+  assert.doesNotMatch(worker, /AGNES_API_KEY|agnes-video/);
   assert.match(html, /filmSceneSelect/);
-  assert.match(html, /regenerateFilmScene/);
+  assert.match(html, /filmSceneDuration/);
+  assert.match(html, /prepareFilmScenes/);
   assert.match(html, /batchSize=20/);
+  assert.match(html, /sekunde 5, 10 au 15/);
+  assert.match(html, /hadi dakika 30/);
+  assert.match(jobs, /scenes\.length > 360/);
+  assert.match(jobs, /\[5, 10, 15\]/);
   assert.match(jobs, /studio_film_second_tzs/);
   assert.match(jobs, /calculateFilmCharge/);
   assert.match(billing, /Long Video Creator kwa sekunde/);
@@ -59,8 +83,8 @@ test('registration and login return users to their signed-in account', () => {
   const register = readFileSync(path.join('public', 'register.html'), 'utf8');
   const server = readFileSync('server.js', 'utf8');
   const store = readFileSync('auth-store.js', 'utf8');
-  assert.ok(login.includes("location.href='/chat.html'"));
-  assert.ok(register.includes("location.href='/chat.html'"));
+  assert.ok(login.includes("location.href='/studio.html'"));
+  assert.ok(register.includes("location.href='/studio.html'"));
   assert.match(server, /createPersistentUserStore/);
   assert.match(server, /await persistentUsers\.save\(user\)/);
   assert.match(server, /await persistentUsers\.ready/);

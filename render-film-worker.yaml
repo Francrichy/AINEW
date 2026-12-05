@@ -17,19 +17,31 @@ services:
         value: "10000"
       - key: FILM_DATA_DIR
         value: /var/data
-      - key: AGNES_API_KEY
-        sync: false
       - key: MLIMANI_INTERNAL_TOKEN
+        sync: false
+      - key: AINEW_CONFIG_DATABASE_URL
         sync: false
       - key: APP_CALLBACK_URL
         value: https://ainew-jju3.onrender.com/api/internal/film-job-update
-      - key: AGNES_BASE_URL
-        value: https://apihub.agnes-ai.com
+      - key: RUNPOD_API_KEY
+        sync: false
+      - key: RUNPOD_LTX25_ENDPOINT_ID
+        sync: false
+      - key: LTX25_PILOT_ENABLED
+        value: "false"
+      - key: LTX25_FILM_RESOLUTION
+        value: 720p
+      - key: LTX25_POLL_INTERVAL_MS
+        value: "10000"
+      - key: LTX25_MAX_POLL_ATTEMPTS
+        value: "8640"
       - key: R2_ENDPOINT
         sync: false
       - key: R2_BUCKET
-        sync: false
+        value: mlimani-ai-videos
       - key: R2_ACCESS_KEY_ID
         sync: false
       - key: R2_SECRET_ACCESS_KEY
         sync: false
+      - key: R2_REGION
+        value: auto

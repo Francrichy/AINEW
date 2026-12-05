@@ -66,7 +66,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       priceConfigured: secondRateTzs > 0,
       totalSeconds, requiredTokens: totalSeconds, tokenDefinition: 'Token 1 = sekunde 1 ya video iliyopangwa',
       customerPricePerSecondTzs: secondRateTzs,
-      estimatedChargeTzs, walletBalanceTzs, shortfallTzs, paymentRequiredBeforeGeneration: true, maxScenes: 120,
+      estimatedChargeTzs, walletBalanceTzs, shortfallTzs, paymentRequiredBeforeGeneration: true, maxScenes: 360,
       note: !config ? 'Uzalishaji bado haujaunganishwa na Film Worker. Hakuna tokeni zilizotumika wala malipo yaliyofanyika.' : secondRateTzs <= 0 ? 'Bei ya filamu kwa sekunde bado haijaidhinishwa na Admin. Hakuna tokeni zilizotumika wala malipo yaliyofanyika.' : shortfallTzs > 0 ? 'Salio halitoshi. Ongeza salio la Wallet na subiri Admin athibitishe malipo kabla ya kuanza kutengeneza video.' : ''
     });
   });
@@ -77,8 +77,12 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
     const title = String(req.body?.title || 'Mlimani Film').trim().slice(0, 120);
     const language = ['sw', 'en', 'sw-en'].includes(String(req.body?.language || 'sw')) ? String(req.body?.language || 'sw') : 'sw';
     const scenes = req.body?.scenes;
-    if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 120) {
-      return json(res, 400, { error: 'Filamu inahitaji scenes 1 hadi 120.' });
+    if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 360) {
+      return json(res, 400, { error: 'Filamu inahitaji scenes 1 hadi 360.' });
+    }
+    const referenceImage = req.body?.referenceImage == null ? '' : String(req.body.referenceImage);
+    if (referenceImage && (referenceImage.length > 7 * 1024 * 1024 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(referenceImage))) {
+      return json(res, 400, { error: 'Picha ya rejea si sahihi au imezidi MB 5.' });
     }
     const normalized = [];
     let totalSeconds = 0;
@@ -86,7 +90,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       const prompt = String(scenes[i]?.prompt || '').trim();
       const duration = Number(scenes[i]?.duration || 15);
       const aspectRatio = ['9:16', '16:9', '1:1'].includes(scenes[i]?.aspectRatio) ? scenes[i].aspectRatio : '16:9';
-      if (prompt.length < 3 || prompt.length > 1600 || ![5, 15].includes(duration)) {
+      if (prompt.length < 3 || prompt.length > 1600 || ![5, 10, 15].includes(duration)) {
         return json(res, 400, { error: 'Scene ' + (i + 1) + ' ina maelezo au muda usioruhusiwa.' });
       }
       normalized.push({ prompt, duration, aspectRatio });
@@ -112,12 +116,44 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
     try {
       consumeWalletCredits(db, req.user.id, 'cash', chargeTzs, 'Mlimani Studio Film reservation ' + id);
       db.prepare("UPDATE studio_film_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
-      const created = await workerFetch(config, '/jobs', {
+      const submitOptions = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ownerId: String(req.user.id), externalJobId: id, title, language, scenes: normalized })
-      });
-      if (!created.jobId) throw new Error('Cloudflare haikurudisha namba ya kazi.');
+        body: JSON.stringify({ ownerId: String(req.user.id), externalJobId: id, title, language, scenes: normalized, ...(referenceImage ? { referenceImage } : {}) })
+      };
+      const reconcilePath = '/jobs/external/' + encodeURIComponent(id) + '?ownerId=' + encodeURIComponent(String(req.user.id));
+      let created;
+      try {
+        created = await workerFetch(config, '/jobs', submitOptions);
+      } catch (submitError) {
+        // A network/5xx response can be lost after the private worker has accepted the job.
+        // Reconcile by AINEW's stable external job ID before deciding whether to refund.
+        if (submitError.status && submitError.status < 500) throw submitError;
+        try {
+          created = await workerFetch(config, reconcilePath);
+        } catch (lookupError) {
+          if (lookupError.status === 404) throw submitError;
+          db.prepare("UPDATE studio_film_jobs SET status='refund_review',updated_at=? WHERE id=?").run(Date.now(), id);
+          return res.status(202).json({
+            jobId: id, status: 'refund_review', billingStatus: 'inakaguliwa',
+            error: 'Tumetuma ombi lakini bado hatujathibitisha kama Film Worker amelipokea. Usianzishe malipo mengine; Admin anakagua hali ya kazi.',
+            chargedTzs: chargeTzs
+          });
+        }
+      }
+      if (!created.jobId) {
+        try {
+          created = await workerFetch(config, reconcilePath);
+        } catch (lookupError) {
+          if (lookupError.status === 404) throw new Error('Film Worker haikurudisha namba ya kazi.');
+          db.prepare("UPDATE studio_film_jobs SET status='refund_review',updated_at=? WHERE id=?").run(Date.now(), id);
+          return res.status(202).json({
+            jobId: id, status: 'refund_review', billingStatus: 'inakaguliwa',
+            error: 'Hali ya kuanzisha kazi haijathibitishwa. Usirudie malipo; Admin anakagua.',
+            chargedTzs: chargeTzs
+          });
+        }
+      }
       db.prepare("UPDATE studio_film_jobs SET worker_job_id=?,status=CASE WHEN status IN ('completed','failed','refund_review') THEN status ELSE ? END,updated_at=? WHERE id=?")
         .run(created.jobId, created.status || 'queued', Date.now(), id);
       return res.status(202).json({
@@ -165,9 +201,9 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
         jobId: job.id, status: manifest.status, progressPercent: manifest.progressPercent || 0,
         totalScenes: manifest.totalScenes || job.scene_count,
         completedScenes: manifest.completedScenes || 0,
-        title: manifest.title || job.title, error: manifest.error || null,
+        title: manifest.title || job.title, error: status === 'refund_review' ? 'Hali ya RunPod haijathibitishwa. Malipo yanakaguliwa kabla ya refund; usianzishe kazi nyingine.' : status === 'failed' ? 'Uzalishaji haujakamilika. Hali ya salio lako inakaguliwa; angalia Wallet kwa taarifa ya kurejeshwa.' : null,
         output: manifest.status === 'completed' ? manifest.output : null,
-        billingStatus: ['failed', 'failed_to_start', 'cancelled'].includes(status) ? 'refunded' : job.billing_status
+        billingStatus: status === 'refund_review' ? 'inakaguliwa' : ['failed', 'failed_to_start', 'cancelled'].includes(status) ? 'refunded' : job.billing_status
       });
     } catch (error) {
       return json(res, error.status || 502, { error: 'Imeshindikana kupata maendeleo ya filamu kwa sasa.' });
