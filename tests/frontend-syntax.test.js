@@ -48,6 +48,13 @@ test('Director Mode supports 5/10/15-second clips, editable storyboard and 30-mi
   assert.match(worker, /input\.image_object_key = imageKey/);
   assert.match(worker, /reference_image_path/);
   assert.match(worker, /RUNPOD_LTX25_ENDPOINT_ID/);
+  assert.match(worker, /initFilmDatabase/);
+  assert.match(worker, /mlimani_film_jobs/);
+  assert.match(worker, /mlimani_film_clips/);
+  assert.doesNotMatch(worker, /better-sqlite3|new Database/);
+  const filmDb = readFileSync('film-worker/postgres.js', 'utf8');
+  assert.match(filmDb, /AINEW_CONFIG_DATABASE_URL/);
+  assert.match(filmDb, /CREATE TABLE IF NOT EXISTS mlimani_film_jobs/);
   assert.match(worker, /LTX-2\.5/);
   assert.doesNotMatch(worker, /AGNES_API_KEY|agnes-video/);
   assert.match(html, /filmSceneSelect/);
