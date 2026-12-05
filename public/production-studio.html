@@ -111,7 +111,16 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
   <div><label for="aiDuration">Muda wa video</label><select id="aiDuration"><option value="5">Sekunde 5</option><option value="10">Sekunde 10</option><option value="15">Sekunde 15</option></select></div>
   <div><label for="aspectRatio">Muundo wa video</label><select id="aspectRatio"><option value="9:16">Wima – TikTok / Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div>
  </div>
- <div id="videoPriceEstimate" class="status">Chagua ubora na muda kuona makadirio ya gharama.</div>
+ <div class="panel" style="margin:14px 0;padding:14px;background:#100e17">
+ <strong>Sauti ya mazungumzo ya Kiswahili (hiari)</strong>
+ <p class="help">Andika maneno ambayo mhusika atasema. Chagua Rehema (kike) au Daudi (kiume). Sauti itaunganishwa na sauti za mazingira za video.</p>
+ <div class="grid">
+  <div><label for="studioVoice">Chagua sauti</label><select id="studioVoice"><option value="rehema">Rehema – Sauti ya kike</option><option value="daudi">Daudi – Sauti ya kiume</option></select></div>
+  <div><label for="studioVoiceText">Maneno ya kusemwa</label><textarea id="studioVoiceText" rows="3" maxlength="270" placeholder="Mfano: Karibu Mlimani Coffee. Ladha halisi ya kahawa ya Kitanzania."></textarea></div>
+ </div>
+ <p class="help" id="studioVoiceLimit">Hiari. Usiweke maandishi kama hutaki mazungumzo ya ziada. Urefu unaoruhusiwa hutegemea muda wa video.</p>
+</div>
+<div id="videoPriceEstimate" class="status">Chagua ubora na muda kuona makadirio ya gharama.</div>
  <div class="actions"><button class="btn primary" id="generateVideo">Tengeneza Video kwa Wallet</button></div>
  <div class="panel" style="margin-top:12px">
   <h3>Lipa video moja kwa moja</h3>
@@ -303,7 +312,7 @@ async function readStudioApiJson(response, context='Ombi la huduma'){
 }
 async function getVideoEstimate(){
  const token=auth();if(!token)return null;
- const params=new URLSearchParams({durationSeconds:$('aiDuration').value,resolution:$('aiResolution').value,aspectRatio:$('aspectRatio').value});
+ const params=new URLSearchParams({durationSeconds:$('aiDuration').value,resolution:$('aiResolution').value,aspectRatio:$('aspectRatio').value,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()});
  const r=await fetch('/api/studio/pika/estimate?'+params.toString(),{headers:{Authorization:'Bearer '+token}});
  const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kupata makadirio');return d;
 }
@@ -314,7 +323,7 @@ async function refreshVideoEstimate(){
  }
  try{
   const d=await getVideoEstimate();
-  const lines='Pika H3 Flex · '+d.resolution+' · sekunde '+d.durationSeconds+'\\nBei kwa sekunde: TZS '+Number(d.customerPricePerSecondTzs).toLocaleString('sw-TZ')+'\\nJumla ya makadirio: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+(d.note?'\\n'+d.note:'');
+  const lines='Pika H3 Flex · '+d.resolution+' · sekunde '+d.durationSeconds+'\\nVideo: TZS '+Number(d.videoChargeTzs).toLocaleString('sw-TZ')+(Number(d.speechChargeTzs)>0?'\\nSauti ya '+d.voice+': TZS '+Number(d.speechChargeTzs).toLocaleString('sw-TZ'):'')+'\\nJumla ya makadirio: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+(d.note?'\\n'+d.note:'');
   setStatus('videoPriceEstimate',lines);
   $('generateVideo').disabled=!d.enabled;
  }catch(e){
@@ -369,7 +378,7 @@ async function generateAiVideo({skipConfirm=false}={}){
   const confirmed=skipConfirm||window.confirm('MLIMANI LABS STUDIO\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
-  const r=await fetch('/api/studio/pika/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,avatar:$('ltxAvatar').value||undefined,imageDataUrl:ltxImageDataUrl||undefined})});
+  const r=await fetch('/api/studio/pika/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,avatar:$('ltxAvatar').value||undefined,imageDataUrl:ltxImageDataUrl||undefined,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
   const d=await readStudioApiJson(r,'Kuanzisha video');if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
   const jobId=d.jobId;localStorage.setItem('mlimani-pika-job',jobId);
   let finalStatus='preparing',latest=d;
