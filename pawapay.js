@@ -2,6 +2,31 @@ import express from 'express';
 import { randomUUID } from 'crypto';
 import { registerPawaPayStatusCallbacks } from './pawapay-status-callbacks.js';
 
+// Tanzania mobile prefixes follow TCRA's 2026 numbering plan. PawaPay
+// correspondents are limited to the four MNOs enabled for this checkout.
+export function detectTanzaniaCorrespondent(phone) {
+  const byPrefix = {
+    '25561': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
+    '25562': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
+    '25563': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
+    '25565': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
+    '25567': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
+    '25570': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
+    '25571': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
+    '25577': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
+    '25566': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
+    '25568': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
+    '25569': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
+    '25578': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
+    '25572': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
+    '25574': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
+    '25575': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
+    '25576': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
+    '25579': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' }
+  };
+  return byPrefix[String(phone || '').slice(0, 5)] || null;
+}
+
 // PawaPay callbacks are treated only as notifications. The callback body itself
 // never authorizes a credit: we query PawaPay's authenticated API for the
 // canonical deposit record before changing a user's balance or subscription.
@@ -95,22 +120,8 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     const allowed = String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
     if (!Number.isInteger(amount) || amount < 1000 || amount > 2000000) return res.status(400).json({ error: 'Kiasi kiwe kati ya TZS 1,000 na TZS 2,000,000.' });
     if (!/^255[67]\d{8}$/.test(phone)) return res.status(400).json({ error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania.' });
-    // Tanzanian mobile number ranges; determine the operator server-side.
-    const networkByPrefix = {
-      '25561': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
-      '25565': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
-      '25567': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
-      '25568': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
-      '25569': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
-      '25571': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
-      '25574': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
-      '25575': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
-      '25576': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' },
-      '25577': { code: 'TIGO_TZA', name: 'Yas / Mixx by Yas' },
-      '25578': { code: 'AIRTEL_TZA', name: 'Airtel Money' },
-      '25579': { code: 'VODACOM_TZA', name: 'Vodacom / M-Pesa' }
-    };
-    const detected = networkByPrefix[phone.slice(0, 5)];
+    // Determine the originally assigned mobile network from the TCRA prefix plan.
+    const detected = detectTanzaniaCorrespondent(phone);
     if (!detected) return res.status(400).json({ error: 'Hatujatambua mtandao wa namba hii. Hakikisha ni namba ya simu ya Tanzania inayotumika.' });
     const correspondent = detected.code;
     if (!allowed.includes(correspondent)) return res.status(400).json({ error: 'Mtandao uliotambuliwa (' + detected.name + ') haujawezeshwa kwenye akaunti yako ya PawaPay. Wasiliana na Admin.' });
