@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import ffmpegPath from 'ffmpeg-static';
@@ -106,7 +105,7 @@ export async function mixVideoWithSpeech({ videoBytes, speechBytes, durationSeco
     try {
       await runFfmpeg([...common, '-filter_complex', '[0:a:0]volume=0.22[amb];[1:a:0]volume=1.0[voice];[amb][voice]amix=inputs=2:duration=longest:dropout_transition=2[a]', '-map', '[a]', ...output]);
     } catch {
-      await runFfmpeg([...common, '-map', '1:a:0', ...output]);
+      await runFfmpeg([...common, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-t', String(durationSeconds), '-movflags', '+faststart', outputVideo]);
     }
     const info = await stat(outputVideo);
     if (!info.size) throw new Error('FFmpeg imetoa faili tupu.');
