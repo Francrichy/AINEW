@@ -12,7 +12,7 @@ const ltxEnv = enabled => ({
   R2_SECRET_ACCESS_KEY: 'r2-secret-secret'
 });
 
-test('LTX-2.5 is the only registered video provider and remains disabled by default', () => {
+test('Pika is registered as planned while LTX-2.5 remains the only active video provider and disabled by default', () => {
   const catalog = buildAiProviderCatalog({
     ...ltxEnv(false),
     POLLINATIONS_API_KEY: 'pollinations-secret',
@@ -25,7 +25,10 @@ test('LTX-2.5 is the only registered video provider and remains disabled by defa
   assert.equal(ltx.ready, false);
   assert.equal(ltx.selected, false);
   assert.equal(video.available, false);
-  assert.deepEqual(video.providers.map(provider => provider.id), ['ltx25']);
+  assert.deepEqual(video.providers.map(provider => provider.id), ['pika', 'ltx25']);
+  assert.equal(video.providers.find(provider => provider.id === 'pika').integrationStatus, 'planned');
+  assert.equal(video.providers.find(provider => provider.id === 'pika').ready, false);
+  assert.deepEqual(video.activeProviderIds, []);
   assert.equal(catalog.services.find(service => service.id === 'image_generation').available, true);
   assert.deepEqual(catalog.providers.find(provider => provider.id === 'pollinations').services, ['image_generation']);
   assert.equal(catalog.services.find(service => service.id === 'music_generation').available, true);
