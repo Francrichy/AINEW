@@ -21,7 +21,7 @@ export function registerStudioPikaRoutes(app, { need, env, pluginTestAllowed }) 
     if (!env.PIKA_API_KEY) return res.status(503).json({ configured: false, authenticated: false, error: 'PIKA_API_KEY haijawekwa kwenye Render Environment.' });
     try {
       // Read-only account balance request: validates the key without creating a billable media job.
-      const balance = await pikaRequest(env, '/v1/billing/balance');
+      const balance = await pikaRequest(env, '/billing/balance');
       const amount = Number(balance.balance ?? balance.available_balance ?? balance.org_balance ?? NaN);
       return res.json({
         configured: true,
