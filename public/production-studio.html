@@ -20,7 +20,57 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
 
 .quick-create>label{font-size:1.05rem}.quick-create textarea#videoKeyMessage{min-height:112px}.advanced-settings,.prompt-preview{margin:14px 0;border:1px solid #40364d;border-radius:12px;padding:12px;background:#100e17}.advanced-settings>summary,.prompt-preview>summary{cursor:pointer;font-weight:750;color:#d9c6ff}.advanced-inner{padding-top:10px}.prompt-preview textarea{margin-top:8px}.quick-create>.grid{margin-top:14px}.progress-wrap{display:flex;align-items:center;gap:10px;margin-top:12px}.progress-wrap progress{flex:1;accent-color:#a78bfa}
 @media(max-width:760px){.studio-sidebar{position:sticky;inset:auto;width:100%;height:auto;padding:8px;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.studio-sidebar .side-brand{display:none}.studio-sidebar a.side-link{white-space:nowrap;padding:10px 12px}header{padding:12px 14px;margin-left:0}main{margin:0 auto;padding:12px 10px 32px}.studio-sidebar .side-foot{display:none}.grid,.workflow-grid{grid-template-columns:1fr}.actions{display:grid;grid-template-columns:1fr}.actions .btn{width:100%}.panel{border-radius:16px}.timeline-scene{flex-basis:92px;min-height:72px}}
-/* Director workspace */.mode-switch{display:flex;gap:8px;margin:14px 0 18px;flex-wrap:wrap}.mode-switch button{border:1px solid #49365e;border-radius:12px;background:#171321;color:#e9def7;padding:11px 18px;font:inherit;font-weight:800;cursor:pointer}.mode-switch button.active{background:linear-gradient(100deg,#8b5cf6,#c084fc);color:#100b19;border-color:transparent}.director-shell{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start}.director-rail{position:sticky;top:14px;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:16px;background:#0c0b12}.director-rail button{display:flex;align-items:center;gap:9px;text-align:left;border:1px solid transparent;border-radius:10px;background:#171321;color:#e9def7;padding:12px;font:inherit;font-weight:750;cursor:pointer}.director-rail button:hover,.director-rail button.active{background:#292039;border-color:#74559a;color:#fff}.director-main{min-width:0}.director-tool-panel{display:none;border:1px solid #49365e;background:#100e17;border-radius:14px;padding:14px;margin:12px 0}.director-tool-panel.open{display:block}.director-tool-panel .tool-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.director-tool-panel .tool-options button{border:1px solid #514066;background:#211a2c;color:#f3eaff;border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit}.director-prompt{min-height:140px!important;font-size:1rem}.director-selection-chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.director-selection-chips button{border:1px solid #74559a;background:#292039;color:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:.82rem;cursor:pointer}.director-selection-chips button::after{content:' ×';color:#d8b4fe;font-weight:900}.tool-options button.selected{border-color:#c084fc;background:#392653;box-shadow:inset 0 0 0 1px #c084fc}.director-summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.director-summary span{border:1px solid #49365e;background:#171321;border-radius:999px;padding:6px 10px;color:#d9c6ff;font-size:.82rem}.director-scene-editor{display:grid;grid-template-columns:1fr 130px;gap:12px;align-items:end}@media(max-width:760px){.director-shell{grid-template-columns:1fr}.director-rail{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}.director-rail button{justify-content:center;flex-direction:column;gap:4px;padding:9px 5px;font-size:.78rem;text-align:center}.director-scene-editor{grid-template-columns:1fr}.mode-switch button{flex:1}}</style></head><body>
+/* OpenArt-inspired Mlimani creator workspace: original Mlimani styling, not a copy of OpenArt assets. */
+.studio-sidebar{width:236px;padding:24px 16px;background:linear-gradient(180deg,#0b0a12 0%,#090910 100%);border-right-color:#292536}
+.studio-sidebar .side-brand{font-size:1.02rem;letter-spacing:.13em;padding:10px 12px 26px;line-height:1.45}
+.studio-sidebar a.side-link{min-height:46px;border-radius:11px;color:#bdb5ca;font-size:.91rem}
+.studio-sidebar a.side-link.active{background:#211a30;border-color:#594271;box-shadow:inset 3px 0 #b78cff;color:#fff}
+header{padding-left:260px;min-height:68px;background:#090910e8;backdrop-filter:blur(16px);position:sticky;top:0;z-index:15}
+main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60px}
+.intro{padding:4px 0 18px}.intro .pill{background:#211a30;border:1px solid #49365e;color:#d8c2ff;letter-spacing:.04em}
+.intro h1{font-size:clamp(30px,3.5vw,44px);letter-spacing:-.035em;margin:10px 0 6px}
+#ai.panel,#film.panel{padding:0;background:transparent;border:0;box-shadow:none}
+#ai>h2{font-size:1.3rem}#ai>.muted{max-width:820px}
+.quick-create{max-width:1240px}
+.quick-create>label{font-size:1rem;letter-spacing:-.01em}
+.quick-create textarea#videoKeyMessage{min-height:136px;background:linear-gradient(145deg,#11101a,#0c0b12);border-color:#4b3b60;border-radius:15px;font-size:1.02rem;line-height:1.55;padding:16px}
+.quick-create textarea:focus,.quick-create input:focus,.quick-create select:focus{outline:2px solid #a78bfa;outline-offset:1px;border-color:#a78bfa}
+.pika-mode-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:760px;margin:16px 0 20px}
+.pika-mode-card{display:flex;align-items:center;gap:12px;text-align:left;min-height:76px;padding:13px 16px;border:1px solid #393346;border-radius:14px;background:#111019;color:#f7f4ff;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.pika-mode-card:hover{border-color:#8063a5;transform:translateY(-1px)}
+.pika-mode-card.active{border-color:#a78bfa;background:linear-gradient(110deg,#211a30,#171321);box-shadow:inset 0 0 0 1px #a78bfa55}
+.pika-mode-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:#2b2140;color:#d9c2ff;font-size:1.2rem}
+.pika-mode-card strong,.pika-mode-card small{display:block}.pika-mode-card strong{font-size:.94rem}.pika-mode-card small{margin-top:4px;color:#aaa2b5;font-size:.78rem;font-weight:500}
+.pika-image-panel{max-width:100%;border-color:#4b3b60!important;background:linear-gradient(145deg,#15121f,#100e17)!important}
+.scene-library{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.scene-card{border-radius:13px;background:#12111a;border-color:#353044}
+.scene-art{height:104px}.scene-card strong{padding:9px 10px 0}.scene-card small{padding:3px 10px 10px}
+.panel{box-shadow:0 14px 34px #0004}
+.director-shell{grid-template-columns:220px minmax(0,1fr);gap:16px}
+.director-rail{background:#0d0c14;border-color:#302a3b;border-radius:15px;padding:10px}
+.director-rail button{min-height:48px;border-radius:10px;background:#15131e;color:#cfc6dc}
+.director-rail button.active{background:#282038;border-color:#795ca0;color:#fff}
+.director-main>.panel,.director-tool-panel{border-radius:15px}
+.timeline-wrap{background:#0d0c14;border-color:#383044}
+@media(max-width:760px){
+ .studio-sidebar{position:sticky;inset:auto;width:100%;height:auto;padding:8px 10px;flex-direction:row;overflow-x:auto;gap:5px;border-right:0;border-bottom:1px solid var(--line)}
+ .studio-sidebar .side-brand{display:none}.studio-sidebar a.side-link{white-space:nowrap;min-height:40px;padding:9px 12px}
+ header{padding:10px 14px;position:static}.studio-sidebar .side-foot{display:none}
+ main{margin:0 auto;padding:16px 12px 34px}
+ .pika-mode-switch{grid-template-columns:1fr;gap:8px}.pika-mode-card{min-height:66px}
+ .scene-library{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .director-shell{grid-template-columns:1fr}
+}
+/* Director workspace */.mode-switch{display:flex;gap:8px;margin:14px 0 18px;flex-wrap:wrap}.mode-switch button{border:1px solid #49365e;border-radius:12px;background:#171321;color:#e9def7;padding:11px 18px;font:inherit;font-weight:800;cursor:pointer}.mode-switch button.active{background:linear-gradient(100deg,#8b5cf6,#c084fc);color:#100b19;border-color:transparent}.director-shell{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start}.director-rail{position:sticky;top:14px;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:16px;background:#0c0b12}.director-rail button{display:flex;align-items:center;gap:9px;text-align:left;border:1px solid transparent;border-radius:10px;background:#171321;color:#e9def7;padding:12px;font:inherit;font-weight:750;cursor:pointer}.director-rail button:hover,.director-rail button.active{background:#292039;border-color:#74559a;color:#fff}.director-main{min-width:0}.director-tool-panel{display:none;border:1px solid #49365e;background:#100e17;border-radius:14px;padding:14px;margin:12px 0}.director-tool-panel.open{display:block}.director-tool-panel .tool-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.director-tool-panel .tool-options button{border:1px solid #514066;background:#211a2c;color:#f3eaff;border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit}.director-prompt{min-height:140px!important;font-size:1rem}.director-selection-chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.director-selection-chips button{border:1px solid #74559a;background:#292039;color:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:.82rem;cursor:pointer}.director-selection-chips button::after{content:' ×';color:#d8b4fe;font-weight:900}.tool-options button.selected{border-color:#c084fc;background:#392653;box-shadow:inset 0 0 0 1px #c084fc}.director-summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.director-summary span{border:1px solid #49365e;background:#171321;border-radius:999px;padding:6px 10px;color:#d9c6ff;font-size:.82rem}.director-scene-editor{display:grid;grid-template-columns:1fr 130px;gap:12px;align-items:end}@media(max-width:760px){.director-shell{grid-template-columns:1fr}.director-rail{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}.director-rail button{justify-content:center;flex-direction:column;gap:4px;padding:9px 5px;font-size:.78rem;text-align:center}.director-scene-editor{grid-template-columns:1fr}.mode-switch button{flex:1}}
+/* Final Director workspace overrides (kept after the base Director rules). */
+.director-shell{grid-template-columns:220px minmax(0,1fr);gap:16px}
+.director-rail{background:#0d0c14;border-color:#302a3b;border-radius:15px;padding:10px}
+.director-rail button{min-height:48px;border-radius:10px;background:#15131e;color:#cfc6dc}
+.director-rail button.active{background:#282038;border-color:#795ca0;color:#fff}
+.director-main>.panel,.director-tool-panel{border-radius:15px}
+.timeline-wrap{background:#0d0c14;border-color:#383044}
+@media(max-width:760px){.director-shell{grid-template-columns:1fr}.director-rail{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}.director-rail button{justify-content:center;flex-direction:column;gap:4px;padding:9px 5px;font-size:.78rem;text-align:center}}
+</style></head><body>
 <aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LABS STUDIO</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><div class="side-foot">Mlimani Labs Studio</div></aside>
 <header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Labs Studio">MLIMANI LABS STUDIO</a><nav><a href="/">← Rudi Studio</a></nav></header>
 <main><div class="intro"><span class="pill">MLIMANI LABS STUDIO</span><h1>Create Video</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
@@ -38,6 +88,10 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
 </section>
 <section id="projects" class="panel hidden"><h2>My Projects</h2><p class="help">Angalia na pakua video ulizohifadhi kwenye kifaa hiki na browser hii. Miradi haitasawazishwa kwenye vifaa vingine.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua miradi yako...</div><div id="projectList"></div></section>
 <section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Tengeneza video za AI zenye mwendo na sauti kupitia Mlimani Labs Studio. Chagua ubora wa 480p, 768p au 1080p, muda wa video na mtindo unaopendelea. Unaweza kuongeza voice-over ya Kiswahili kwa Rehema au Daudi. Kagua gharama kabla ya kuthibitisha.</p><div class="mode-switch" role="tablist" aria-label="Chagua aina ya utengenezaji"><button type="button" id="chatModeButton" class="active" aria-selected="true">Chat Mode · Video fupi</button><button type="button" id="directorModeButton" aria-selected="false">Director Mode · Filamu ndefu</button></div>
+<div class="pika-mode-switch" role="group" aria-label="Video generation mode">
+ <button type="button" class="pika-mode-card active" id="pikaTextMode" data-pika-mode="text-to-video" aria-pressed="true"><span class="pika-mode-icon">✦</span><span><strong>Text to Video</strong><small>Turn a prompt into a new video</small></span></button>
+ <button type="button" class="pika-mode-card" id="pikaImageMode" data-pika-mode="image-to-video" aria-pressed="false"><span class="pika-mode-icon">▧</span><span><strong>Image to Video</strong><small>Animate an image or Mlimani avatar</small></span></button>
+</div>
 <div class="quick-create">
  <label for="videoKeyMessage">Prompt / maelezo ya video</label>
  <textarea id="videoKeyMessage" rows="4" maxlength="1200" placeholder="Mfano: Tengeneza tangazo la sekunde 8 la Mlimani Instant Coffee. Mwanamke Mtanzania akiwa jikoni asubuhi anatengeneza kahawa, kisha anaonyesha kikombe kwa kamera. Tumia Kiswahili kwenye sauti."></textarea>
@@ -84,8 +138,8 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
   <p class="scene-selected-note" id="sceneSelectedNote">Hakuna mazingira yaliyochaguliwa. AI inaweza kuchagua yenyewe.</p>
  </section>
  <div class="actions"><button type="button" id="prepareVideoPrompt" class="btn soft">✨ Boresha prompt kwa AI (hiari)</button></div>
- <div class="panel" style="margin:14px 0;padding:14px;background:#100e17">
-  <strong>Picha ya kuanzia (hiari)</strong>
+ <div id="pikaImagePanel" class="panel pika-image-panel hidden" style="margin:14px 0;padding:14px;background:#100e17">
+  <strong>Picha ya kuanzia</strong>
   <p class="help">Chagua Ngina au Ethan, au pakia picha yako ya mazingira, bidhaa au mhusika. Picha hiyo itatumika kama fremu ya kwanza ya video.</p>
   <div class="grid">
    <div class="avatar-picker" id="avatarPicker">
@@ -192,6 +246,23 @@ main{max-width:1060px;margin:0 auto 0 220px;padding:22px 24px 50px}
 const $=id=>document.getElementById(id);let cameraStream=null,recorder=null,recordedBlob=null,recordedUrl=null,uploadUrl=null,recordChunks=[],recordStart=0,tick=null,aiJob=null;
 function showTab(name){const active=['record','ai','projects','film'].includes(name)?name:'ai';['record','ai','projects','film'].forEach(id=>$(id).classList.toggle('hidden',id!==active));['music'].forEach(id=>$(id).classList.add('hidden'));document.querySelectorAll('.studio-sidebar .side-link').forEach(link=>link.classList.remove('active'));const activeLink=active==='projects'?document.querySelector('.studio-sidebar a[href*="mode=projects"]'):document.querySelector('.studio-sidebar a[href*="mode=video"]'+(location.hash==='#videoPricing'?'[href*="videoPricing"]':'[href*="creator"]'));if(activeLink)activeLink.classList.add('active');const heading=document.querySelector('.intro h1'),description=document.querySelector('.intro p');if(heading&&description){heading.textContent=active==='projects'?'My Projects':active==='record'?'Video Recorder':active==='film'?'Director Mode':'Create Video';description.textContent=active==='projects'?'Angalia, pakua au futa video ulizohifadhi kwenye miradi yako.':active==='record'?'Rekodi video au pakia video kutoka kwenye kifaa chako.':active==='film'?'Panga filamu yako kwa mini-clips, storyboard na zana za hiari.':'Tengeneza video fupi kwa prompt yako; zana za ziada ni hiari.';}const chat=$('chatModeButton'),director=$('directorModeButton');if(chat&&director){chat.classList.toggle('active',active==='ai');director.classList.toggle('active',active==='film');chat.setAttribute('aria-selected',String(active==='ai'));director.setAttribute('aria-selected',String(active==='film'));}}
 $('chatModeButton').onclick=()=>showTab('ai');$('directorModeButton').onclick=()=>showTab('film');$('directorBackChatButton').onclick=()=>showTab('ai');
+let pikaCreationMode='text-to-video';
+function setPikaCreationMode(mode){
+ pikaCreationMode=mode==='image-to-video'?'image-to-video':'text-to-video';
+ $('pikaTextMode').classList.toggle('active',pikaCreationMode==='text-to-video');
+ $('pikaImageMode').classList.toggle('active',pikaCreationMode==='image-to-video');
+ $('pikaTextMode').setAttribute('aria-pressed',String(pikaCreationMode==='text-to-video'));
+ $('pikaImageMode').setAttribute('aria-pressed',String(pikaCreationMode==='image-to-video'));
+ $('pikaImagePanel').classList.toggle('hidden',pikaCreationMode!=='image-to-video');
+ if(pikaCreationMode==='text-to-video'){
+  $('ltxAvatar').value='';$('ltxImageUpload').value='';ltxImageDataUrl=null;
+  if(ltxImageObjectUrl)URL.revokeObjectURL(ltxImageObjectUrl);
+  $('ltxImagePreviewWrap').classList.add('hidden');
+ }
+}
+$('pikaTextMode').onclick=()=>setPikaCreationMode('text-to-video');
+$('pikaImageMode').onclick=()=>setPikaCreationMode('image-to-video');
+
 document.querySelectorAll('[data-director-panel]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-director-panel]').forEach(b=>b.classList.toggle('active',b===button));document.querySelectorAll('.director-tool-panel').forEach(panel=>panel.classList.remove('open'));const panel=$('directorPanel'+button.dataset.directorPanel[0].toUpperCase()+button.dataset.directorPanel.slice(1));if(panel)panel.classList.add('open')}));
 const selectedDirectorOptions=new Map();function renderDirectorSelections(){const wrap=$('directorSelectionChips');wrap.replaceChildren();for(const [value,label] of selectedDirectorOptions){const chip=document.createElement('button');chip.type='button';chip.textContent=label;chip.title='Ondoa '+label;chip.setAttribute('aria-label','Ondoa '+label);chip.addEventListener('click',()=>{selectedDirectorOptions.delete(value);const notes=$('filmNotes');notes.value=notes.value.split('\\n').filter(line=>line!==value).join('\\n');document.querySelectorAll('[data-director-insert]').forEach(b=>{if(b.dataset.directorInsert===value)b.classList.remove('selected')});renderDirectorSelections()});wrap.appendChild(chip)}}document.querySelectorAll('[data-director-insert]').forEach(button=>button.addEventListener('click',()=>{const notes=$('filmNotes'),value=button.dataset.directorInsert;if(selectedDirectorOptions.has(value)){selectedDirectorOptions.delete(value);notes.value=notes.value.split('\\n').filter(line=>line!==value).join('\\n');button.classList.remove('selected')}else{selectedDirectorOptions.set(value,button.textContent.trim());notes.value=(notes.value.trim()?notes.value.trim()+'\\n':'')+value;button.classList.add('selected')}renderDirectorSelections()}));
 let directorReferenceImage='';
@@ -338,6 +409,7 @@ $('studioVoice').addEventListener('change',refreshVideoEstimate);
 $('studioVoiceText').addEventListener('input',refreshVideoEstimate);
 $('aspectRatio').addEventListener('change',refreshVideoEstimate);
 refreshVoiceLimit();
+setPikaCreationMode('text-to-video');
 document.querySelectorAll('#sceneLibrary .scene-card').forEach(card=>card.addEventListener('click',()=>{const label=card.dataset.envLabel;const option=[...$('ltxEnvironment').options].find(o=>o.textContent.trim()===label);if(option)$('ltxEnvironment').value=option.value;document.querySelectorAll('#sceneLibrary .scene-card').forEach(c=>c.setAttribute('aria-pressed',String(c===card)));$('sceneSelectedNote').textContent='Umechagua mazingira: '+label+'.';}));
 document.querySelectorAll('#avatarPicker .avatar-card').forEach(card=>card.addEventListener('click',()=>{$('ltxAvatar').value=card.dataset.avatar;$('ltxAvatar').dispatchEvent(new Event('change'));document.querySelectorAll('#avatarPicker .avatar-card').forEach(c=>c.setAttribute('aria-pressed',String(c===card)));}));
 $('ltxEnvironment').addEventListener('change',()=>{const label=$('ltxEnvironment').selectedOptions[0]?.textContent.trim()||'';document.querySelectorAll('#sceneLibrary .scene-card').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.envLabel===label)));$('sceneSelectedNote').textContent=label?'Umechagua mazingira: '+label+'.':'Hakuna mazingira yaliyochaguliwa. AI inaweza kuchagua yenyewe.';});
@@ -372,6 +444,7 @@ $('clearLtxImage').onclick=()=>{
 async function generateAiVideo({skipConfirm=false}={}){
  const token=auth();
  if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
+ if(pikaCreationMode==='image-to-video'&&!ltxImageDataUrl&&!$('ltxAvatar').value){setStatus('aiVideoStatus','Chagua Ngina/Ethan au pakia picha ya kuanzia kwa Image-to-Video.');return}
  const basePrompt=$('videoPrompt').value.trim()||$('videoKeyMessage').value.trim(),environment=$('ltxEnvironment').value,environmentName=$('ltxEnvironment').selectedOptions[0]?.textContent||'',prompt=environment?basePrompt+'\\n\\nSetting / environment: '+environmentName+'. '+environment:basePrompt,durationSeconds=Number($('aiDuration').value),resolution=$('aiResolution').value,aspectRatio=$('aspectRatio').value;
  if(environment.includes('Mazingira yangu')&&!ltxImageDataUrl){setStatus('aiVideoStatus','Umechagua Mazingira yangu. Tafadhali pakia picha ya mazingira kwenye sehemu ya picha ya kuanzia.');return}if(prompt.length<8){setStatus('aiVideoStatus','Andika maelezo ya video kwanza.');return}
  $('generateVideo').disabled=true;$('aiVideoOutput').classList.add('hidden');$('saveAiVideoCloud').classList.add('hidden');$('aiVideoPreview').classList.add('hidden');$('downloadAiVideo').classList.add('hidden');$('videoFeedbackPanel').classList.add('hidden');
