@@ -20,7 +20,7 @@ export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup =
     throw new Error('Muda, ubora au viwango vya bei vya Pika si sahihi.');
   }
   const providerCostTzs = rateUsd * fx;
-  const customerPricePerSecondTzs = Math.ceil(providerCostTzs * multiplier);
+  const customerPricePerSecondTzs = Math.ceil(providerCostTzs * multiplier - 1e-9);
   return {
     providerCostUsdPerSecond: rateUsd,
     providerCostTzsPerSecond: providerCostTzs,
