@@ -60,7 +60,7 @@ test('Labs test is restricted to the internal account and does not touch Wallet 
     assert.equal(walletCalls, 0);
     const insert = db.rows.find(row => row.sql.includes('INSERT INTO studio_pika_jobs'));
     assert.ok(insert);
-    assert.match(insert.sql, /VALUES\\(\\?,\\?,\\?,\\?,\\?,\\?,0,NULL,NULL,0,'internal_test'/);
+    assert.ok(insert.sql.includes("VALUES(?,?,?,?,?,?,0,NULL,NULL,0,'internal_test'"));
   } finally { globalThis.fetch = originalFetch; }
 });
 
