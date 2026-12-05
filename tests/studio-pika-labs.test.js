@@ -76,3 +76,24 @@ test('Customer Pika generation stays disabled unless the explicit environment fl
   assert.equal(res.statusCode, 503);
   assert.match(res.body.error, /wateja bado umezimwa/);
 });
+
+test('Labs status is restricted and reports readiness without exposing credentials', async () => {
+  const app = makeApp(), db = makeDb();
+  registerStudioPikaRoutes(app, {
+    db, need: (_req, _res, next) => next(), env: { PIKA_API_KEY: 'test-secret' },
+    cashWalletBalance() {}, consumeWalletCredits() {}, creditCashWallet() {},
+    studioS3: {}, R2_BUCKET: 'test-bucket', pluginTestAllowed: user => user.email === 'francrichy@gmail.com'
+  });
+  const handler = app.routes.get('GET /api/studio/pika/labs/status');
+  const denied = response();
+  handler({ user: { email: 'customer@example.com' } }, denied);
+  assert.equal(denied.statusCode, 403);
+  const allowed = response();
+  handler({ user: { email: 'francrichy@gmail.com' } }, allowed);
+  assert.equal(allowed.statusCode, 200);
+  assert.equal(allowed.body.ready, true);
+  assert.equal(allowed.body.durationSeconds, 5);
+  assert.equal(allowed.body.resolution, '480p');
+  assert.equal(allowed.body.walletChargedTzs, 0);
+  assert.equal(JSON.stringify(allowed.body).includes('test-secret'), false);
+});
