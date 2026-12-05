@@ -190,9 +190,12 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
     if (!existingColumns.has(name)) db.exec('ALTER TABLE studio_pika_jobs ADD COLUMN ' + name + ' ' + definition);
   }
 
-  const failAndRefund = (job, reason) => {
+  const failAndRefund = async (job, reason) => {
     if (job.billing_status === 'charged') {
       creditCashWallet(db, job.user_id, Number(job.charge_tzs), 'studio-pika-refund:' + job.id, 'Refund ya Pika iliyoshindwa ' + job.id);
+    }
+    if (job.speech_storage_key && studioS3 && R2_BUCKET) {
+      await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key })).catch(() => {});
     }
     db.prepare("UPDATE studio_pika_jobs SET status='failed',billing_status=CASE WHEN billing_status='charged' THEN 'refunded' ELSE billing_status END,error=?,updated_at=? WHERE id=?")
       .run(String(reason || 'Pika generation failed').slice(0, 500), Date.now(), job.id);
@@ -284,11 +287,11 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
     } catch (error) {
       const job = db.prepare('SELECT * FROM studio_pika_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
       if (job?.billing_status === 'charged' && !pikaSubmissionAttempted) {
-        failAndRefund(job, 'Azure Speech au maandalizi ya video yameshindwa: ' + error.message);
+        await failAndRefund(job, 'Azure Speech au maandalizi ya video yameshindwa: ' + error.message);
         return res.status(502).json({ error: 'Maandalizi ya sauti yameshindwa. Salio limerudishwa; hakuna video iliyotumwa kwa Pika.' });
       }
       if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
-        failAndRefund(job, 'Pika imekataa ombi: ' + error.message);
+        await failAndRefund(job, 'Pika imekataa ombi: ' + error.message);
         return res.status(error.status).json({ error: 'Pika imekataa kuanza video. Salio limerudishwa.' });
       }
       if (job?.billing_status === 'charged') {
@@ -321,7 +324,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       if (status === 'completed') {
         const mediaUrl = remote.output?.video?.url || remote.output?.media_url || remote.output?.url;
         if (!mediaUrl || !/^https:\/\//i.test(mediaUrl)) {
-          failAndRefund(job, 'Pika haikurudisha kiungo salama cha video.');
+          await failAndRefund(job, 'Pika haikurudisha kiungo salama cha video.');
           return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: 'Matokeo ya video hayakupatikana.' });
         }
         const safeMediaUrl = parsePikaUrl(mediaUrl);
@@ -347,7 +350,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
         return res.json({ jobId: job.id, status: 'completed', customerStatus: 'Imekamilika', durationSeconds: job.duration_seconds, resolution: job.resolution, audio: 'included', speechVoice: voiceResult });
       }
       if (['failed','cancelled'].includes(status)) {
-        failAndRefund(job, remote.error?.message || remote.error || 'Pika job ' + status);
+        await failAndRefund(job, remote.error?.message || remote.error || 'Pika job ' + status);
         job = db.prepare('SELECT * FROM studio_pika_jobs WHERE id=?').get(job.id);
         return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: job.error, billingStatus: job.billing_status });
       }
