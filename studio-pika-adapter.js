@@ -153,7 +153,7 @@ function markupMultiplier(db) {
   return Number.isFinite(configured) && configured >= 1 ? configured : 4;
 }
 
-export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET }) {
+export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET, pluginTestAllowed = () => false }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_pika_jobs (
       id TEXT PRIMARY KEY,
@@ -201,6 +201,48 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       .run(String(reason || 'Pika generation failed').slice(0, 500), Date.now(), job.id);
   };
 
+  // Internal Labs test: fixed five-second 480p request. It never reads or changes customer Wallet balances.
+  app.post('/api/studio/pika/labs/test', need, async (req, res) => {
+    if (!pluginTestAllowed(req.user)) return res.status(403).json({ error: 'Jaribio la Pika linaruhusiwa kwa akaunti ya Mlimani Labs pekee.' });
+    const config = pikaConfig(env);
+    if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Pika API au Cloudflare R2 haijaunganishwa.' });
+    let input;
+    try {
+      input = validatePikaRequest({ ...(req.body || {}), durationSeconds: 5, resolution: '480p', voiceText: '', voice: null });
+    } catch (error) {
+      return res.status(error.status || 400).json({ error: error.message });
+    }
+    const id = randomUUID(), now = Date.now();
+    db.prepare(`INSERT INTO studio_pika_jobs
+      (id,user_id,prompt,duration_seconds,resolution,aspect_ratio,charge_tzs,voice_id,voice_text,speech_charge_tzs,billing_status,status,created_at,updated_at)
+      VALUES(?,?,?,?,?,?,0,NULL,NULL,0,'internal_test','submitting',?,?)`)
+      .run(id, req.user.id, input.prompt, 5, '480p', input.aspectRatio, now, now);
+    let submissionAttempted = false;
+    try {
+      const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
+      const payload = {
+        prompt: input.prompt, duration: 5, resolution: '480p',
+        aspect_ratio: input.aspectRatio, rewrite: true, output_mode: 'video', channel_mode: 'stereo'
+      };
+      const route = imageUrl ? MODEL_PATH + '/image-to-video' : MODEL_PATH + '/text-to-video';
+      if (imageUrl) payload.image = imageUrl;
+      submissionAttempted = true;
+      const submitted = await pikaFetch(config, route, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': id },
+        body: JSON.stringify(payload)
+      });
+      if (!submitted.id) throw new Error('Pika haikurudisha job ID.');
+      db.prepare("UPDATE studio_pika_jobs SET provider_job_id=?,status='queued',updated_at=? WHERE id=?")
+        .run(String(submitted.id), Date.now(), id);
+      return res.status(202).json({ jobId: id, status: 'queued', internalTest: true, walletChargedTzs: 0, durationSeconds: 5, resolution: '480p', mode: imageUrl ? 'image-to-video' : 'text-to-video' });
+    } catch (error) {
+      const status = submissionAttempted && !(Number(error.status) >= 400 && Number(error.status) < 500) ? 'refund_review' : 'failed';
+      db.prepare('UPDATE studio_pika_jobs SET status=?,error=?,updated_at=? WHERE id=?')
+        .run(status, 'Internal Pika test failed: ' + String(error.message || 'unknown error').slice(0, 400), Date.now(), id);
+      return res.status(status === 'refund_review' ? 202 : (error.status || 502)).json({ jobId: id, status, internalTest: true, walletChargedTzs: 0, error: status === 'refund_review' ? 'Hali ya kazi inahitaji kukaguliwa kwenye Pika dashboard; hakuna Wallet iliyokatwa.' : 'Pika haikukubali jaribio. Hakuna Wallet iliyokatwa.' });
+    }
+  });
+
   app.get('/api/studio/pika/estimate', need, (req, res) => {
     try {
       const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio, voiceText: req.query.voiceText, voice: req.query.voice });
@@ -219,8 +261,8 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
         shortfallTzs: Math.max(0, pricing.estimatedChargeTzs - walletBalanceTzs),
         endpointConfigured: configured, priceConfigured: true,
         voice: input.voice, voiceConfigured: speechConfigured,
-        enabled: Boolean(configured && speechConfigured && pricing.estimatedChargeTzs > 0 && walletBalanceTzs >= pricing.estimatedChargeTzs),
-        note: !configured ? 'Pika API key au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' :
+        enabled: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() === 'true' && Boolean(configured && speechConfigured && pricing.estimatedChargeTzs > 0 && walletBalanceTzs >= pricing.estimatedChargeTzs),
+        note: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true' ? 'Uzalishaji wa wateja bado umezimwa wakati wa majaribio ya ndani.' : !configured ? 'Pika API key au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' :
           !speechConfigured ? 'Azure Speech haijaunganishwa. Weka AZURE_SPEECH_KEY na AZURE_SPEECH_REGION au ondoa maandishi ya sauti.' :
           walletBalanceTzs < pricing.estimatedChargeTzs ? 'Salio la Wallet halitoshi.' : ''
       });
@@ -230,6 +272,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
   });
 
   app.post('/api/studio/pika/jobs', need, async (req, res) => {
+    if (String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true') return res.status(503).json({ error: 'Uzalishaji wa Pika kwa wateja bado umezimwa. Jaribio la ndani la Mlimani Labs pekee ndilo linaloruhusiwa.' });
     const config = pikaConfig(env);
     if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Pika API au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' });
     let input, pricing;
@@ -345,7 +388,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
         const expectedKey = 'studio/pika/' + String(req.user.id) + '/' + job.id + '.mp4';
         await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey, Body: bytes, ContentType: 'video/mp4' }));
         if (job.speech_storage_key) await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key })).catch(() => {});
-        db.prepare("UPDATE studio_pika_jobs SET status='completed',billing_status='captured',storage_key=?,updated_at=? WHERE id=? AND user_id=?")
+        db.prepare("UPDATE studio_pika_jobs SET status='completed',billing_status=CASE WHEN billing_status='internal_test' THEN 'internal_test' ELSE 'captured' END,storage_key=?,updated_at=? WHERE id=? AND user_id=?")
           .run(expectedKey, Date.now(), job.id, req.user.id);
         return res.json({ jobId: job.id, status: 'completed', customerStatus: 'Imekamilika', durationSeconds: job.duration_seconds, resolution: job.resolution, audio: 'included', speechVoice: voiceResult });
       }

@@ -12,26 +12,32 @@ const ltxEnv = enabled => ({
   R2_SECRET_ACCESS_KEY: 'r2-secret-secret'
 });
 
-test('LTX-2.5 is the only registered video provider and remains disabled by default', () => {
+test('Pika H3 Flex is registered but customer video remains disabled until explicitly enabled', () => {
   const catalog = buildAiProviderCatalog({
     ...ltxEnv(false),
+    PIKA_API_KEY: 'pika-secret',
     POLLINATIONS_API_KEY: 'pollinations-secret',
     OPENROUTER_API_KEY: 'openrouter-secret',
     ELEVENLABS_API_KEY: 'eleven-secret'
   });
+  const pika = catalog.providers.find(provider => provider.id === 'pika');
   const ltx = catalog.providers.find(provider => provider.id === 'ltx25');
   const video = catalog.services.find(service => service.id === 'video_generation');
+  assert.equal(pika.credentialConfigured, true);
+  assert.equal(pika.integrationStatus, 'active');
+  assert.equal(pika.ready, false);
+  assert.equal(pika.selected, false);
   assert.equal(ltx.credentialConfigured, true);
   assert.equal(ltx.ready, false);
   assert.equal(ltx.selected, false);
   assert.equal(video.available, false);
-  assert.deepEqual(video.providers.map(provider => provider.id), ['ltx25']);
+  assert.deepEqual(video.providers.map(provider => provider.id), ['pika', 'ltx25']);
   assert.equal(catalog.services.find(service => service.id === 'image_generation').available, true);
   assert.deepEqual(catalog.providers.find(provider => provider.id === 'pollinations').services, ['image_generation']);
   assert.equal(catalog.services.find(service => service.id === 'music_generation').available, true);
   assert.equal(catalog.services.find(service => service.id === 'chat').available, true);
   const serialized = JSON.stringify(catalog);
-  for (const secret of ['runpod-secret', 'r2-access-secret', 'r2-secret-secret', 'openrouter-secret', 'eleven-secret', 'pollinations-secret']) {
+  for (const secret of ['runpod-secret', 'r2-access-secret', 'r2-secret-secret', 'openrouter-secret', 'eleven-secret', 'pollinations-secret', 'pika-secret']) {
     assert.equal(serialized.includes(secret), false);
   }
 });
@@ -81,4 +87,23 @@ test('Replicate Animation is not advertised as active until its server routes ar
   assert.equal(replicate.integrationStatus, 'planned');
   assert.equal(replicate.ready, false);
   assert.equal(catalog.services.find(service => service.id === 'animation').available, false);
+});
+
+test('Pika H3 Flex becomes ready only when explicitly enabled and R2 settings exist', () => {
+  const env = {
+    PIKA_API_KEY: 'pika-secret',
+    PIKA_CUSTOMER_ENABLED: 'true',
+    R2_BUCKET: 'mlimani-ai-videos',
+    R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+    R2_ACCESS_KEY_ID: 'r2-access-secret',
+    R2_SECRET_ACCESS_KEY: 'r2-secret-secret'
+  };
+  const catalog = buildAiProviderCatalog(env);
+  const pika = catalog.providers.find(provider => provider.id === 'pika');
+  const video = catalog.services.find(service => service.id === 'video_generation');
+  assert.equal(pika.ready, true);
+  assert.equal(pika.selected, true);
+  assert.equal(video.available, true);
+  assert.ok(video.activeProviderIds.includes('pika'));
+  assert.equal(JSON.stringify(catalog).includes('pika-secret'), false);
 });

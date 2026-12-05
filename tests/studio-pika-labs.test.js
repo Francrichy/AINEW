@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { registerStudioPikaRoutes } from '../studio-pika-adapter.js';
+
+function makeDb() {
+  const rows = [];
+  return {
+    rows,
+    exec() {},
+    prepare(sql) {
+      return {
+        all: () => [],
+        run: (...args) => { rows.push({ sql, args }); return { changes: 1 }; },
+        get: () => null
+      };
+    }
+  };
+}
+function makeApp() {
+  const routes = new Map();
+  return {
+    routes,
+    get(path, ...handlers) { routes.set('GET ' + path, handlers.at(-1)); },
+    post(path, ...handlers) { routes.set('POST ' + path, handlers.at(-1)); }
+  };
+}
+function response() {
+  return { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; }, set() {} };
+}
+
+test('Labs test is restricted to the internal account and does not touch Wallet functions', async () => {
+  const app = makeApp(), db = makeDb();
+  let walletCalls = 0, requestBody;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.match(url, /pika-h3-flex\/text-to-video$/);
+    assert.equal(options.headers['X-API-Key'], 'test-secret');
+    requestBody = JSON.parse(options.body);
+    return { ok: true, status: 200, json: async () => ({ id: 'pika-job-1' }) };
+  };
+  try {
+    registerStudioPikaRoutes(app, {
+      db, need: (_req, _res, next) => next(), env: { PIKA_API_KEY: 'test-secret' },
+      cashWalletBalance: () => { walletCalls++; return 0; },
+      consumeWalletCredits: () => { walletCalls++; },
+      creditCashWallet: () => { walletCalls++; },
+      studioS3: {}, R2_BUCKET: 'test-bucket', pluginTestAllowed: user => user.email === 'francrichy@gmail.com'
+    });
+    const handler = app.routes.get('POST /api/studio/pika/labs/test');
+    const denied = response();
+    await handler({ user: { id: 2, email: 'customer@example.com' }, body: { prompt: 'A sunrise over the ocean' } }, denied);
+    assert.equal(denied.statusCode, 403);
+
+    const accepted = response();
+    await handler({ user: { id: 1, email: 'francrichy@gmail.com' }, body: { prompt: 'A sunrise over the ocean', durationSeconds: 15, resolution: '1080p' } }, accepted);
+    assert.equal(accepted.statusCode, 202);
+    assert.equal(accepted.body.walletChargedTzs, 0);
+    assert.equal(requestBody.duration, 5);
+    assert.equal(requestBody.resolution, '480p');
+    assert.equal(walletCalls, 0);
+    const insert = db.rows.find(row => row.sql.includes('INSERT INTO studio_pika_jobs'));
+    assert.ok(insert);
+    assert.ok(insert.sql.includes("VALUES(?,?,?,?,?,?,0,NULL,NULL,0,'internal_test'"));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('Customer Pika generation stays disabled unless the explicit environment flag is true', async () => {
+  const app = makeApp(), db = makeDb();
+  registerStudioPikaRoutes(app, {
+    db, need: (_req, _res, next) => next(), env: { PIKA_API_KEY: 'test-secret' },
+    cashWalletBalance: () => 10000, consumeWalletCredits() {}, creditCashWallet() {},
+    studioS3: {}, R2_BUCKET: 'test-bucket', pluginTestAllowed: () => true
+  });
+  const res = response();
+  await app.routes.get("POST /api/studio/pika/jobs")({ user: { id: 1 }, body: {} }, res);
+  assert.equal(res.statusCode, 503);
+  assert.match(res.body.error, /wateja bado umezimwa/);
+});
