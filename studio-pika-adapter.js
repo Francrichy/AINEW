@@ -67,6 +67,48 @@ async function pikaFetch(config, route, options = {}) {
   return data;
 }
 
+
+const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+
+function parsePikaUrl(value, { upload = false } = {}) {
+  let url;
+  try { url = new URL(String(value || '')); } catch { throw new Error('Pika imerudisha kiungo kisicho sahihi.'); }
+  const host = url.hostname.toLowerCase();
+  const validHost = upload ? host === 'upload.r2.pika.art' : (host === 'pika.art' || host.endsWith('.pika.art'));
+  if (url.protocol !== 'https:' || !validHost || url.username || url.password || (url.port && url.port !== '443')) {
+    throw new Error('Kiungo cha faili hakijatoka kwenye seva salama ya Pika.');
+  }
+  return url;
+}
+
+async function readLimitedVideo(response) {
+  const contentLength = Number(response.headers.get('content-length') || 0);
+  if (contentLength > MAX_VIDEO_BYTES) throw new Error('Video ya Pika imezidi ukubwa unaoruhusiwa.');
+  if (!response.body) throw new Error('Pika haikurudisha faili la video.');
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_VIDEO_BYTES) {
+        await reader.cancel();
+        throw new Error('Video ya Pika imezidi ukubwa unaoruhusiwa.');
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = Buffer.concat(chunks, total);
+  if (bytes.length < 12 || bytes.toString('ascii', 4, 8) !== 'ftyp') {
+    throw new Error('Faili lililorudishwa na Pika si video halali ya MP4.');
+  }
+  return bytes;
+}
+
 async function uploadReferenceImage(config, dataUrl, avatar) {
   if (!dataUrl && !avatar) return null;
   if (avatar) {
@@ -87,11 +129,13 @@ async function uploadReferenceImage(config, dataUrl, avatar) {
     body: JSON.stringify({ content_type: contentType, size_bytes: bytes.length })
   });
   if (!upload.upload_url || !upload.url) throw new Error('Pika haikurudisha kiungo cha kupakia picha.');
-  const response = await fetch(upload.upload_url, {
-    method: 'PUT', headers: { 'Content-Type': contentType }, body: bytes, signal: AbortSignal.timeout(45000)
+  const uploadUrl = parsePikaUrl(upload.upload_url, { upload: true });
+  const permanentUrl = parsePikaUrl(upload.url);
+  const response = await fetch(uploadUrl, {
+    method: 'PUT', redirect: 'error', headers: { 'Content-Type': contentType }, body: bytes, signal: AbortSignal.timeout(45000)
   });
   if (!response.ok) throw Object.assign(new Error('Picha haikuweza kupakiwa kwa Pika.'), { status: 502 });
-  return upload.url;
+  return permanentUrl.toString();
 }
 
 function exchangeRate(db, env) {
@@ -247,10 +291,13 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
           failAndRefund(job, 'Pika haikurudisha kiungo salama cha video.');
           return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: 'Matokeo ya video hayakupatikana.' });
         }
-        const videoResponse = await fetch(mediaUrl, { signal: AbortSignal.timeout(90000) });
+        const safeMediaUrl = parsePikaUrl(mediaUrl);
+        if (remote.output?.media_type && remote.output.media_type !== 'video/mp4') throw new Error('Pika haikurudisha MP4 inayotarajiwa.');
+        const videoResponse = await fetch(safeMediaUrl, { redirect: 'error', signal: AbortSignal.timeout(90000) });
         if (!videoResponse.ok) throw new Error('Imeshindikana kupakua matokeo ya Pika.');
-        const bytes = Buffer.from(await videoResponse.arrayBuffer());
-        if (!bytes.length || bytes.length > 500 * 1024 * 1024) throw new Error('Ukubwa wa video ya Pika haukubaliki.');
+        const mediaType = String(videoResponse.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (mediaType && !['video/mp4','application/octet-stream','binary/octet-stream'].includes(mediaType)) throw new Error('Aina ya faili la Pika si MP4.');
+        const bytes = await readLimitedVideo(videoResponse);
         const expectedKey = 'studio/pika/' + String(req.user.id) + '/' + job.id + '.mp4';
         await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey, Body: bytes, ContentType: 'video/mp4' }));
         db.prepare("UPDATE studio_pika_jobs SET status='completed',billing_status='captured',storage_key=?,updated_at=? WHERE id=? AND user_id=?")
