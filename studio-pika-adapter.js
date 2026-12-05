@@ -201,6 +201,18 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       .run(String(reason || 'Pika generation failed').slice(0, 500), Date.now(), job.id);
   };
 
+  app.get('/api/studio/pika/labs/status', need, (req, res) => {
+    if (!pluginTestAllowed(req.user)) return res.status(403).json({ error: 'Labs access is restricted.' });
+    const providerConfigured = Boolean(pikaConfig(env));
+    const storageConfigured = Boolean(studioS3 && R2_BUCKET);
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      allowed: true, ready: providerConfigured && storageConfigured,
+      providerConfigured, storageConfigured,
+      durationSeconds: 5, resolution: '480p', walletChargedTzs: 0
+    });
+  });
+
   // Internal Labs test: fixed five-second 480p request. It never reads or changes customer Wallet balances.
   app.post('/api/studio/pika/labs/test', need, async (req, res) => {
     if (!pluginTestAllowed(req.user)) return res.status(403).json({ error: 'Jaribio la Pika linaruhusiwa kwa akaunti ya Mlimani Labs pekee.' });
