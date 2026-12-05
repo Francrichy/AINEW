@@ -257,7 +257,7 @@ async function processJob(jobId) {
  } finally { active.delete(jobId); }
 }
 app.get('/health',(_req,res)=>res.json({ok:true,provider:'ltx-2.5-runpod',configured:Boolean(RUNPOD_API_KEY&&RUNPOD_ENDPOINT_ID&&LTX25_ENABLED),model:MODEL,storage:s3?'cloudflare-r2':'missing'}));
-app.post('/jobs',auth,async(req,res)=>{
+app.post('/jobs',auth,asyncRoute(async(req,res)=>{
  if(!RUNPOD_API_KEY || !RUNPOD_ENDPOINT_ID || !LTX25_ENABLED) return res.status(503).json({error:'RunPod LTX-2.5 haijawezeshwa kwenye Film Worker. Hakuna job mpya iliyoanzishwa.'});
  if(!s3 || !bucket) return res.status(503).json({error:'Cloudflare R2 haijaunganishwa kwenye Film Worker. Hakuna job mpya iliyoanzishwa.'});
  const ownerId=String(req.body?.ownerId||'').slice(0,80), externalJobId=String(req.body?.externalJobId||'').slice(0,80), title=String(req.body?.title||'Mlimani Film').slice(0,120);
@@ -295,17 +295,17 @@ app.post('/jobs',auth,async(req,res)=>{
  setImmediate(pumpQueue);
  res.status(202).json({jobId:id,status:'queued',totalScenes:scenes.length});
 }));
-app.get('/jobs/external/:externalJobId',auth,async(req,res)=>{
+app.get('/jobs/external/:externalJobId',auth,asyncRoute(async(req,res)=>{
  const job=await db.get('SELECT id,status,total_scenes,progress,completed_scenes,title,error FROM mlimani_film_jobs WHERE external_job_id=? AND owner_id=?',[String(req.params.externalJobId||''),String(req.query.ownerId||'')]);
  if(!job) return res.status(404).json({error:'Kazi haijapatikana.'});
  res.json({jobId:job.id,status:job.status,totalScenes:job.total_scenes,progressPercent:job.progress,completedScenes:job.completed_scenes,title:job.title,error:job.error,reused:true});
 }));
-app.get('/jobs/:id',auth,async(req,res)=>{
+app.get('/jobs/:id',auth,asyncRoute(async(req,res)=>{
  const job=await db.get('SELECT * FROM mlimani_film_jobs WHERE id=? AND owner_id=?',[req.params.id,String(req.query.ownerId||'')]);
  if(!job) return res.status(404).json({error:'Kazi haipatikani.'});
  res.json({jobId:job.id,status:job.status,progressPercent:job.progress,completedScenes:job.completed_scenes,totalScenes:job.total_scenes,title:job.title,error:job.error,output:job.status==='completed'?{ready:true}:null});
 }));
-app.get('/jobs/:id/download',auth,async(req,res)=>{
+app.get('/jobs/:id/download',auth,asyncRoute(async(req,res)=>{
  const job=await db.get("SELECT * FROM mlimani_film_jobs WHERE id=? AND owner_id=? AND status='completed'",[req.params.id,String(req.query.ownerId||'')]);
  if(!job) return res.status(404).json({error:'Filamu bado haijakamilika.'});
  if(job.output_key&&s3) {
@@ -314,7 +314,7 @@ app.get('/jobs/:id/download',auth,async(req,res)=>{
  }
  return res.json({localFile:true,expiresIn:600});
 }));
-app.get('/jobs/:id/file',auth,async(req,res)=>{
+app.get('/jobs/:id/file',auth,asyncRoute(async(req,res)=>{
  const job=await db.get("SELECT * FROM mlimani_film_jobs WHERE id=? AND owner_id=? AND status='completed'",[req.params.id,String(req.query.ownerId||'')]);
  if(!job) return res.status(404).json({error:'Filamu haijakamilika.'});
  if(job.output_key&&s3) return res.status(409).json({error:'Faili hili linapatikana kupitia kiungo salama cha R2.'});
