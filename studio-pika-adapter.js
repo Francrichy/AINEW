@@ -201,7 +201,9 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
   app.get('/api/studio/pika/estimate', need, (req, res) => {
     try {
       const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio, voiceText: req.query.voiceText, voice: req.query.voice });
-      const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, env.AZURE_TTS_USD_PER_MILLION_CHARS || 15);
+      const speechRate = Number(env.AZURE_TTS_USD_PER_MILLION_CHARS);
+      if (input.voiceText && (!Number.isFinite(speechRate) || speechRate <= 0)) throw Object.assign(new Error('Bei ya Azure Speech haijawekwa. Admin anahitaji kusanidi AZURE_TTS_USD_PER_MILLION_CHARS.'), { status: 503 });
+      const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate);
       const walletBalanceTzs = cashWalletBalance(db, req.user.id);
       const configured = Boolean(pikaConfig(env) && studioS3 && R2_BUCKET);
       const speechConfigured = !input.voiceText || Boolean(azureSpeechConfig(env));
@@ -231,7 +233,9 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
     try {
       input = validatePikaRequest(req.body || {});
       if (input.voiceText && !azureSpeechConfig(env)) throw Object.assign(new Error('Azure Speech haijaunganishwa. Weka AZURE_SPEECH_KEY na AZURE_SPEECH_REGION.'), { status: 503 });
-      pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, env.AZURE_TTS_USD_PER_MILLION_CHARS || 15);
+      const speechRate = Number(env.AZURE_TTS_USD_PER_MILLION_CHARS);
+      if (input.voiceText && (!Number.isFinite(speechRate) || speechRate <= 0)) throw Object.assign(new Error('Bei ya Azure Speech haijawekwa. Admin anahitaji kusanidi AZURE_TTS_USD_PER_MILLION_CHARS.'), { status: 503 });
+      pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate);
       if (Number(req.body?.expectedChargeTzs) !== pricing.estimatedChargeTzs) throw Object.assign(new Error('Bei imebadilika. Kagua makadirio mapya kabla ya kuendelea.'), { status: 409 });
       if (cashWalletBalance(db, req.user.id) < pricing.estimatedChargeTzs) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
     } catch (error) {
@@ -244,6 +248,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       VALUES(?,?,?,?,?,?,?,?,?,?,'pending','submitting',?,?)`)
       .run(id, req.user.id, input.prompt, input.durationSeconds, input.resolution, input.aspectRatio, pricing.estimatedChargeTzs, input.voiceText ? input.voiceId : null, input.voiceText || null, pricing.speechChargeTzs, now, now);
 
+    let pikaSubmissionAttempted = false;
     try {
       const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
       const charge = db.transaction(() => {
@@ -263,6 +268,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       };
       const route = imageUrl ? MODEL_PATH + '/image-to-video' : MODEL_PATH + '/text-to-video';
       if (imageUrl) payload.image = imageUrl;
+      pikaSubmissionAttempted = true;
       const submitted = await pikaFetch(config, route, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': id },
         body: JSON.stringify(payload)
@@ -277,6 +283,10 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       });
     } catch (error) {
       const job = db.prepare('SELECT * FROM studio_pika_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
+      if (job?.billing_status === 'charged' && !pikaSubmissionAttempted) {
+        failAndRefund(job, 'Azure Speech au maandalizi ya video yameshindwa: ' + error.message);
+        return res.status(502).json({ error: 'Maandalizi ya sauti yameshindwa. Salio limerudishwa; hakuna video iliyotumwa kwa Pika.' });
+      }
       if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
         failAndRefund(job, 'Pika imekataa ombi: ' + error.message);
         return res.status(error.status).json({ error: 'Pika imekataa kuanza video. Salio limerudishwa.' });
