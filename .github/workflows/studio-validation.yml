@@ -26,6 +26,7 @@ jobs:
       - name: Validate Director film worker syntax and clip planning
         run: |
           node --check film-worker/server.js
+          node --check film-worker/postgres.js
           node --check film-worker/film-plan.js
           node --test film-worker/film-plan.test.js
       - name: Run Node test suite when test folders exist
