@@ -118,6 +118,14 @@ test('Video Creator uses Pika H3 Flex while retaining the LTX-2.5 adapter for la
   assert.match(pikaAdapter, /PIKA_API_KEY/);
   assert.match(pikaAdapter, /pika-h3-flex/);
   assert.match(pikaAdapter, /studio_pika_jobs/);
+  assert.match(pikaAdapter, /synthesizeSwahiliSpeech/);
+  assert.match(pikaAdapter, /mixVideoWithSpeech/);
+  assert.match(pikaAdapter, /AZURE_SPEECH_KEY/);
+  assert.match(html, /id="studioVoice"/);
+  assert.match(html, /id="studioVoiceText"/);
+  assert.match(html, /Rehema – Sauti ya kike/);
+  assert.match(html, /Daudi – Sauti ya kiume/);
+  assert.match(html, /speechChargeTzs/);
   assert.doesNotMatch(server, /registerStudioFalRoutes|\/api\/video\/estimate|app\.post\('\/api\/video'/);
   assert.doesNotMatch(adapter, /avatar-video|motion\/estimate/);
   assert.doesNotMatch(registry, /fal\.ai|id: 'fal'|openrouter-video|heygen|runway|luma/);
