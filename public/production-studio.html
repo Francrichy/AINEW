@@ -62,6 +62,10 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
  .director-shell{grid-template-columns:1fr}
 }
 /* Director workspace */.mode-switch{display:flex;gap:8px;margin:14px 0 18px;flex-wrap:wrap}.mode-switch button{border:1px solid #49365e;border-radius:12px;background:#171321;color:#e9def7;padding:11px 18px;font:inherit;font-weight:800;cursor:pointer}.mode-switch button.active{background:linear-gradient(100deg,#8b5cf6,#c084fc);color:#100b19;border-color:transparent}.director-shell{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start}.director-rail{position:sticky;top:14px;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:16px;background:#0c0b12}.director-rail button{display:flex;align-items:center;gap:9px;text-align:left;border:1px solid transparent;border-radius:10px;background:#171321;color:#e9def7;padding:12px;font:inherit;font-weight:750;cursor:pointer}.director-rail button:hover,.director-rail button.active{background:#292039;border-color:#74559a;color:#fff}.director-main{min-width:0}.director-tool-panel{display:none;border:1px solid #49365e;background:#100e17;border-radius:14px;padding:14px;margin:12px 0}.director-tool-panel.open{display:block}.director-tool-panel .tool-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.director-tool-panel .tool-options button{border:1px solid #514066;background:#211a2c;color:#f3eaff;border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit}.director-prompt{min-height:140px!important;font-size:1rem}.director-selection-chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.director-selection-chips button{border:1px solid #74559a;background:#292039;color:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:.82rem;cursor:pointer}.director-selection-chips button::after{content:' ×';color:#d8b4fe;font-weight:900}.tool-options button.selected{border-color:#c084fc;background:#392653;box-shadow:inset 0 0 0 1px #c084fc}.director-summary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.director-summary span{border:1px solid #49365e;background:#171321;border-radius:999px;padding:6px 10px;color:#d9c6ff;font-size:.82rem}.director-scene-editor{display:grid;grid-template-columns:1fr 130px;gap:12px;align-items:end}@media(max-width:760px){.director-shell{grid-template-columns:1fr}.director-rail{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}.director-rail button{justify-content:center;flex-direction:column;gap:4px;padding:9px 5px;font-size:.78rem;text-align:center}.director-scene-editor{grid-template-columns:1fr}.mode-switch button{flex:1}}
+.labs-test-panel{max-width:1240px;margin:16px 0 22px;border-color:#72559a;background:linear-gradient(145deg,#171321,#0f0d15)}
+.labs-test-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.labs-test-head h3{margin:9px 0 4px}.labs-test-head .help{margin:0}
+.labs-test-lock{border:1px solid #4d3c63;background:#211a30;color:#e4d5fa;border-radius:999px;padding:8px 11px;font-size:.78rem;font-weight:800}
 /* Final Director workspace overrides (kept after the base Director rules). */
 .director-shell{grid-template-columns:220px minmax(0,1fr);gap:16px}
 .director-rail{background:#0d0c14;border-color:#302a3b;border-radius:15px;padding:10px}
@@ -92,6 +96,14 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
  <button type="button" class="pika-mode-card active" id="pikaTextMode" data-pika-mode="text-to-video" aria-pressed="true"><span class="pika-mode-icon">✦</span><span><strong>Text to Video</strong><small>Turn a prompt into a new video</small></span></button>
  <button type="button" class="pika-mode-card" id="pikaImageMode" data-pika-mode="image-to-video" aria-pressed="false"><span class="pika-mode-icon">▧</span><span><strong>Image to Video</strong><small>Animate an image or Mlimani avatar</small></span></button>
 </div>
+<section id="pikaLabsTestPanel" class="panel labs-test-panel hidden" aria-label="Mlimani Labs internal Pika test">
+ <div class="labs-test-head"><div><span class="pill">INTERNAL LABS</span><h3>Pika H3 Flex · 5-second test</h3><p class="help">Internal provider test only. Fixed at 480p and five seconds. It does not deduct the customer Wallet.</p></div><span class="labs-test-lock">Wallet charge: TZS 0</span></div>
+ <label for="pikaLabsTestPrompt">Test prompt</label>
+ <textarea id="pikaLabsTestPrompt" rows="3" maxlength="1200">A cinematic five-second establishing shot of Mount Kilimanjaro at sunrise, soft golden light, natural moving clouds, realistic cinematic photography, smooth camera movement, no text.</textarea>
+ <div class="actions"><button type="button" class="btn primary" id="runPikaLabsTest" disabled>Run internal 5-second test</button></div>
+ <div id="pikaLabsTestStatus" class="status" aria-live="polite">Checking internal test access and storage readiness...</div>
+ <div id="pikaLabsTestOutput" class="hidden"><video id="pikaLabsTestVideo" controls playsinline></video><div class="actions"><button type="button" class="btn soft" id="downloadPikaLabsTest">Download test MP4</button></div></div>
+</section>
 <div class="quick-create">
  <label for="videoKeyMessage">Prompt / maelezo ya video</label>
  <textarea id="videoKeyMessage" rows="4" maxlength="1200" placeholder="Mfano: Tengeneza tangazo la sekunde 8 la Mlimani Instant Coffee. Mwanamke Mtanzania akiwa jikoni asubuhi anatengeneza kahawa, kisha anaonyesha kikombe kwa kamera. Tumia Kiswahili kwenye sauti."></textarea>
@@ -246,6 +258,53 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
 const $=id=>document.getElementById(id);let cameraStream=null,recorder=null,recordedBlob=null,recordedUrl=null,uploadUrl=null,recordChunks=[],recordStart=0,tick=null,aiJob=null;
 function showTab(name){const active=['record','ai','projects','film'].includes(name)?name:'ai';['record','ai','projects','film'].forEach(id=>$(id).classList.toggle('hidden',id!==active));['music'].forEach(id=>$(id).classList.add('hidden'));document.querySelectorAll('.studio-sidebar .side-link').forEach(link=>link.classList.remove('active'));const activeLink=active==='projects'?document.querySelector('.studio-sidebar a[href*="mode=projects"]'):document.querySelector('.studio-sidebar a[href*="mode=video"]'+(location.hash==='#videoPricing'?'[href*="videoPricing"]':'[href*="creator"]'));if(activeLink)activeLink.classList.add('active');const heading=document.querySelector('.intro h1'),description=document.querySelector('.intro p');if(heading&&description){heading.textContent=active==='projects'?'My Projects':active==='record'?'Video Recorder':active==='film'?'Director Mode':'Create Video';description.textContent=active==='projects'?'Angalia, pakua au futa video ulizohifadhi kwenye miradi yako.':active==='record'?'Rekodi video au pakia video kutoka kwenye kifaa chako.':active==='film'?'Panga filamu yako kwa mini-clips, storyboard na zana za hiari.':'Tengeneza video fupi kwa prompt yako; zana za ziada ni hiari.';}const chat=$('chatModeButton'),director=$('directorModeButton');if(chat&&director){chat.classList.toggle('active',active==='ai');director.classList.toggle('active',active==='film');chat.setAttribute('aria-selected',String(active==='ai'));director.setAttribute('aria-selected',String(active==='film'));}}
 $('chatModeButton').onclick=()=>showTab('ai');$('directorModeButton').onclick=()=>showTab('film');$('directorBackChatButton').onclick=()=>showTab('ai');
+let pikaLabsVideoUrl=null;
+async function refreshPikaLabsTestAccess(){
+ const token=auth();if(!token)return;
+ try{
+  const r=await fetch('/api/studio/pika/labs/status',{headers:{Authorization:'Bearer '+token}});
+  if(r.status===403||r.status===401)return;
+  const d=await r.json();if(!r.ok||!d.allowed)return;
+  $('pikaLabsTestPanel').classList.remove('hidden');
+  if(!d.ready){
+   $('runPikaLabsTest').disabled=true;
+   const missing=[];if(!d.providerConfigured)missing.push('Pika API key');if(!d.storageConfigured)missing.push('Cloudflare R2 storage');
+   setStatus('pikaLabsTestStatus','Internal test is locked until '+missing.join(' and ')+' are configured in Render. No Pika request or Wallet charge has been made.');
+   return;
+  }
+  $('runPikaLabsTest').disabled=false;
+  setStatus('pikaLabsTestStatus','Ready: Pika H3 Flex · 480p · 5 seconds · Wallet charge TZS 0. Clicking Run will use Pika API credits.');
+ }catch(e){$('pikaLabsTestPanel').classList.remove('hidden');setStatus('pikaLabsTestStatus','Could not verify Labs readiness: '+e.message)}
+}
+async function runPikaLabsTest(){
+ const token=auth();if(!token){setStatus('pikaLabsTestStatus','Please sign in to the authorized Labs account.');return}
+ const prompt=$('pikaLabsTestPrompt').value.trim();if(prompt.length<8){setStatus('pikaLabsTestStatus','Enter a test prompt first.');return}
+ const button=$('runPikaLabsTest');button.disabled=true;$('pikaLabsTestOutput').classList.add('hidden');
+ try{
+  setStatus('pikaLabsTestStatus','Submitting the fixed five-second 480p test to Pika. Customer Wallet charge: TZS 0.');
+  const start=await fetch('/api/studio/pika/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
+  const job=await start.json();if(!start.ok||!job.jobId)throw new Error(job.error||'Pika test could not be submitted.');
+  let state='queued',latest=job;
+  for(let i=0;i<120;i++){
+   await new Promise(resolve=>setTimeout(resolve,5000));
+   const check=await fetch('/api/studio/pika/jobs/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+token}});
+   latest=await check.json();if(!check.ok)throw new Error(latest.error||'Could not check Pika test status.');
+   state=latest.status;
+   if(state==='queued')setStatus('pikaLabsTestStatus','Pika accepted the test. Waiting for generation to start... Wallet charge: TZS 0.');
+   else if(state==='generating')setStatus('pikaLabsTestStatus','Pika is generating the five-second test... Wallet charge: TZS 0.');
+   else if(state==='completed'||state==='failed'||state==='refund_review')break;
+  }
+  if(state!=='completed')throw new Error(latest.error|| (state==='refund_review'?'Pika submission needs manual review. No customer Wallet charge was made.':'Pika test did not finish within the monitoring window.'));
+  const file=await fetch('/api/studio/pika/jobs/'+encodeURIComponent(job.jobId)+'/file',{headers:{Authorization:'Bearer '+token}});
+  if(!file.ok)throw new Error('Pika completed the job but the MP4 could not be retrieved from R2.');
+  const blob=await file.blob();if(pikaLabsVideoUrl)URL.revokeObjectURL(pikaLabsVideoUrl);
+  pikaLabsVideoUrl=URL.createObjectURL(blob);$('pikaLabsTestVideo').src=pikaLabsVideoUrl;$('pikaLabsTestOutput').classList.remove('hidden');
+  $('downloadPikaLabsTest').onclick=()=>{const a=document.createElement('a');a.href=pikaLabsVideoUrl;a.download='mlimani-pika-h3-flex-5s-test.mp4';a.click()};
+  setStatus('pikaLabsTestStatus','Test completed. Pika H3 Flex · 480p · 5 seconds. Customer Wallet charge: TZS 0. Review the MP4 below.');
+ }catch(e){setStatus('pikaLabsTestStatus',e.message||'Pika test failed.')}
+ finally{button.disabled=false}
+}
+$('runPikaLabsTest').onclick=runPikaLabsTest;
 let pikaCreationMode='text-to-video';
 function setPikaCreationMode(mode){
  pikaCreationMode=mode==='image-to-video'?'image-to-video':'text-to-video';
@@ -549,5 +608,6 @@ $('saveAiVideoCloud').onclick=()=>{if(!generatedVideoBlob)return;const title=$('
 $('useFilmScene').onclick=()=>{const scene=$('filmScenePrompt').value.trim();if(!scene){setStatus('filmStatus','Weka scene moja kutoka kwenye script kwanza.');return}$('videoTitle').value=$('filmTitle').value.trim()||'Scene ya filamu';$('videoKeyMessage').value=scene;showTab('ai');setStatus('aiVideoStatus','Scene imehamishiwa kwenye Video Creator. Bonyeza AI iandae prompt, kagua, kisha tengeneza clip.');};
 $('downloadMusic').onclick=()=>downloadText('musicResult','mlimani-music-draft.txt');$('downloadFilm').onclick=()=>downloadText('filmResult','mlimani-film-draft.txt');function downloadText(id,name){const value=$(id).value;if(!value.trim())return;const a=document.createElement('a'),u=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 window.addEventListener('beforeunload',()=>{if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());if(recordedUrl)URL.revokeObjectURL(recordedUrl);if(uploadUrl)URL.revokeObjectURL(uploadUrl)});
-const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshVideoEstimate();
+const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshPikaLabsTestAccess();
+refreshVideoEstimate();
 </script></body></html>
