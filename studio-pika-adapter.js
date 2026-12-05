@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { validateSpeechInput, calculateSpeechChargeTzs, azureSpeechConfig, synthesizeSwahiliSpeech, mixVideoWithSpeech } from './studio-speech.js';
 import { readFile } from 'node:fs/promises';
 
 const AVATAR_FILES = { ngina: 'ngina-full.jpg', ethan: 'ethan-full.jpg' };
@@ -10,7 +11,7 @@ const RESOLUTION_USD_PER_SECOND = Object.freeze({ '480p': 0.01, '768p': 0.02, '1
 const ALLOWED_DURATIONS = new Set([5, 10, 15]);
 const ALLOWED_RATIOS = new Set(['21:9','16:9','3:2','4:3','5:4','1:1','4:5','3:4','2:3','9:16','9:21']);
 
-export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup = 4) {
+export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup = 4, voiceText = '', speechRateUsdPerMillion = 15) {
   const seconds = Number(durationSeconds);
   const rateUsd = RESOLUTION_USD_PER_SECOND[resolution];
   const fx = Number(usdTzs);
@@ -21,11 +22,14 @@ export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup =
   }
   const providerCostTzs = rateUsd * fx;
   const customerPricePerSecondTzs = Math.ceil(providerCostTzs * multiplier - 1e-9);
+  const speechChargeTzs = calculateSpeechChargeTzs(voiceText, fx, multiplier, speechRateUsdPerMillion);
   return {
     providerCostUsdPerSecond: rateUsd,
     providerCostTzsPerSecond: providerCostTzs,
     customerPricePerSecondTzs,
-    estimatedChargeTzs: customerPricePerSecondTzs * seconds
+    speechChargeTzs,
+    videoChargeTzs: customerPricePerSecondTzs * seconds,
+    estimatedChargeTzs: customerPricePerSecondTzs * seconds + speechChargeTzs
   };
 }
 
@@ -39,13 +43,14 @@ export function validatePikaRequest(body = {}) {
   const aspectRatio = ALLOWED_RATIOS.has(body.aspectRatio || body.aspect_ratio) ? (body.aspectRatio || body.aspect_ratio) : '16:9';
   const avatar = body.avatar == null || body.avatar === '' ? null : String(body.avatar);
   if (avatar && !Object.hasOwn(AVATAR_FILES, avatar)) throw Object.assign(new Error('Chagua Ngina au Ethan, au pakia picha yako.'), { status: 400 });
+  const speech = validateSpeechInput({ voiceText: body.voiceText, voice: body.voice, durationSeconds });
   const imageDataUrl = body.imageDataUrl == null || body.imageDataUrl === '' ? null : body.imageDataUrl;
   if (avatar && imageDataUrl) throw Object.assign(new Error('Chagua avatar au pakia picha yako; usichague vyote kwa pamoja.'), { status: 400 });
   if (imageDataUrl !== null && (typeof imageDataUrl !== 'string' || imageDataUrl.length > 7_000_000 ||
       !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl))) {
     throw Object.assign(new Error('Pakia picha halali ya JPEG, PNG au WebP isiyozidi MB 5.'), { status: 400 });
   }
-  return { prompt, durationSeconds, resolution, aspectRatio, imageDataUrl, avatar };
+  return { prompt, durationSeconds, resolution, aspectRatio, imageDataUrl, avatar, voiceText: speech.voiceText, voice: speech.voice, voiceId: speech.voiceId };
 }
 
 function pikaConfig(env) {
@@ -162,6 +167,10 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       billing_status TEXT NOT NULL DEFAULT 'pending',
       status TEXT NOT NULL DEFAULT 'submitting',
       storage_key TEXT,
+      voice_id TEXT,
+      voice_text TEXT,
+      speech_storage_key TEXT,
+      speech_charge_tzs REAL NOT NULL DEFAULT 0,
       error TEXT,
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
@@ -176,6 +185,10 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       created_at INTEGER NOT NULL
     );
   `);
+  const existingColumns = new Set(db.prepare('PRAGMA table_info(studio_pika_jobs)').all().map(column => column.name));
+  for (const [name, definition] of [['voice_id','TEXT'],['voice_text','TEXT'],['speech_storage_key','TEXT'],['speech_charge_tzs','REAL NOT NULL DEFAULT 0']]) {
+    if (!existingColumns.has(name)) db.exec('ALTER TABLE studio_pika_jobs ADD COLUMN ' + name + ' ' + definition);
+  }
 
   const failAndRefund = (job, reason) => {
     if (job.billing_status === 'charged') {
@@ -187,20 +200,23 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
 
   app.get('/api/studio/pika/estimate', need, (req, res) => {
     try {
-      const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio });
-      const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db));
+      const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio, voiceText: req.query.voiceText, voice: req.query.voice });
+      const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, env.AZURE_TTS_USD_PER_MILLION_CHARS || 15);
       const walletBalanceTzs = cashWalletBalance(db, req.user.id);
       const configured = Boolean(pikaConfig(env) && studioS3 && R2_BUCKET);
+      const speechConfigured = !input.voiceText || Boolean(azureSpeechConfig(env));
       res.set('Cache-Control', 'no-store');
       res.json({
         provider: 'Pika H3 Flex', durationSeconds: input.durationSeconds, resolution: input.resolution,
         customerPricePerSecondTzs: pricing.customerPricePerSecondTzs,
         providerCostUsdPerSecond: pricing.providerCostUsdPerSecond,
-        estimatedChargeTzs: pricing.estimatedChargeTzs, walletBalanceTzs,
+        estimatedChargeTzs: pricing.estimatedChargeTzs, videoChargeTzs: pricing.videoChargeTzs, speechChargeTzs: pricing.speechChargeTzs, walletBalanceTzs,
         shortfallTzs: Math.max(0, pricing.estimatedChargeTzs - walletBalanceTzs),
         endpointConfigured: configured, priceConfigured: true,
-        enabled: Boolean(configured && pricing.estimatedChargeTzs > 0 && walletBalanceTzs >= pricing.estimatedChargeTzs),
+        voice: input.voice, voiceConfigured: speechConfigured,
+        enabled: Boolean(configured && speechConfigured && pricing.estimatedChargeTzs > 0 && walletBalanceTzs >= pricing.estimatedChargeTzs),
         note: !configured ? 'Pika API key au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' :
+          !speechConfigured ? 'Azure Speech haijaunganishwa. Weka AZURE_SPEECH_KEY na AZURE_SPEECH_REGION au ondoa maandishi ya sauti.' :
           walletBalanceTzs < pricing.estimatedChargeTzs ? 'Salio la Wallet halitoshi.' : ''
       });
     } catch (error) {
@@ -214,7 +230,8 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
     let input, pricing;
     try {
       input = validatePikaRequest(req.body || {});
-      pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db));
+      if (input.voiceText && !azureSpeechConfig(env)) throw Object.assign(new Error('Azure Speech haijaunganishwa. Weka AZURE_SPEECH_KEY na AZURE_SPEECH_REGION.'), { status: 503 });
+      pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, env.AZURE_TTS_USD_PER_MILLION_CHARS || 15);
       if (Number(req.body?.expectedChargeTzs) !== pricing.estimatedChargeTzs) throw Object.assign(new Error('Bei imebadilika. Kagua makadirio mapya kabla ya kuendelea.'), { status: 409 });
       if (cashWalletBalance(db, req.user.id) < pricing.estimatedChargeTzs) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
     } catch (error) {
@@ -223,9 +240,9 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
 
     const id = randomUUID(), now = Date.now();
     db.prepare(`INSERT INTO studio_pika_jobs
-      (id,user_id,prompt,duration_seconds,resolution,aspect_ratio,charge_tzs,billing_status,status,created_at,updated_at)
-      VALUES(?,?,?,?,?,?,?,'pending','submitting',?,?)`)
-      .run(id, req.user.id, input.prompt, input.durationSeconds, input.resolution, input.aspectRatio, pricing.estimatedChargeTzs, now, now);
+      (id,user_id,prompt,duration_seconds,resolution,aspect_ratio,charge_tzs,voice_id,voice_text,speech_charge_tzs,billing_status,status,created_at,updated_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,'pending','submitting',?,?)`)
+      .run(id, req.user.id, input.prompt, input.durationSeconds, input.resolution, input.aspectRatio, pricing.estimatedChargeTzs, input.voiceText ? input.voiceId : null, input.voiceText || null, pricing.speechChargeTzs, now, now);
 
     try {
       const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
@@ -234,6 +251,12 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
         db.prepare("UPDATE studio_pika_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
       });
       charge();
+      if (input.voiceText) {
+        const speechBytes = await synthesizeSwahiliSpeech({ text: input.voiceText, voiceId: input.voiceId, env });
+        const speechKey = 'studio/pika-speech/' + String(req.user.id) + '/' + id + '.mp3';
+        await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: speechKey, Body: speechBytes, ContentType: 'audio/mpeg', Metadata: { owner: String(req.user.id), job: id } }));
+        db.prepare('UPDATE studio_pika_jobs SET speech_storage_key=?,updated_at=? WHERE id=?').run(speechKey, Date.now(), id);
+      }
       const payload = {
         prompt: input.prompt, duration: input.durationSeconds, resolution: input.resolution,
         aspect_ratio: input.aspectRatio, rewrite: true, output_mode: 'video', channel_mode: 'stereo'
@@ -297,12 +320,21 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
         if (!videoResponse.ok) throw new Error('Imeshindikana kupakua matokeo ya Pika.');
         const mediaType = String(videoResponse.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
         if (mediaType && !['video/mp4','application/octet-stream','binary/octet-stream'].includes(mediaType)) throw new Error('Aina ya faili la Pika si MP4.');
-        const bytes = await readLimitedVideo(videoResponse);
+        let bytes = await readLimitedVideo(videoResponse);
+        let voiceResult = null;
+        if (job.speech_storage_key && job.voice_id) {
+          const speechObject = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key }));
+          if (!speechObject.Body) throw new Error('Sauti ya Kiswahili haipatikani kwenye R2.');
+          const speechBytes = Buffer.from(await speechObject.Body.transformToByteArray());
+          bytes = await mixVideoWithSpeech({ videoBytes: bytes, speechBytes, durationSeconds: job.duration_seconds });
+          voiceResult = job.voice_id === 'sw-TZ-RehemaNeural' ? 'Rehema' : 'Daudi';
+        }
         const expectedKey = 'studio/pika/' + String(req.user.id) + '/' + job.id + '.mp4';
         await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey, Body: bytes, ContentType: 'video/mp4' }));
+        if (job.speech_storage_key) await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key })).catch(() => {});
         db.prepare("UPDATE studio_pika_jobs SET status='completed',billing_status='captured',storage_key=?,updated_at=? WHERE id=? AND user_id=?")
           .run(expectedKey, Date.now(), job.id, req.user.id);
-        return res.json({ jobId: job.id, status: 'completed', customerStatus: 'Imekamilika', durationSeconds: job.duration_seconds, resolution: job.resolution, audio: 'included' });
+        return res.json({ jobId: job.id, status: 'completed', customerStatus: 'Imekamilika', durationSeconds: job.duration_seconds, resolution: job.resolution, audio: 'included', speechVoice: voiceResult });
       }
       if (['failed','cancelled'].includes(status)) {
         failAndRefund(job, remote.error?.message || remote.error || 'Pika job ' + status);
