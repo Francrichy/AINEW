@@ -3,7 +3,8 @@
 const providerDefinitions = [
   { id: 'liveavatar', name: 'LiveAvatar', services: ['live_avatar', 'live_call', 'avatar_library'], key: 'LIVEAVATAR_API_KEY', integration: 'active', description: 'Live avatars, real-time calls and avatar catalog.' },
   { id: 'pollinations', name: 'Pollinations', services: ['image_generation'], key: 'POLLINATIONS_API_KEY', integration: 'active', description: 'Image generation only; no longer used for video generation.' },
-  { id: 'ltx25', name: 'LTX-2.5 · RunPod', services: ['video_generation'], key: 'RUNPOD_API_KEY', serviceRequiredEnv: { video_generation: ['RUNPOD_LTX25_ENDPOINT_ID','LTX25_CUSTOMER_ENABLED','R2_BUCKET','R2_ENDPOINT','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY'] }, integration: 'active', description: 'Mlimani primary video engine. RunPod endpoint and private R2 storage must be configured; customer generation remains disabled until explicitly enabled.' },
+  { id: 'pika', name: 'Pika API', services: ['video_generation'], key: 'PIKA_API_KEY', integration: 'planned', description: 'Pika video generation adapter is being tested; customer generation stays disabled until pricing and output storage are approved.' },
+  { id: 'ltx25', name: 'LTX-2.5 · RunPod', services: ['video_generation'], key: 'RUNPOD_API_KEY', serviceRequiredEnv: { video_generation: ['RUNPOD_LTX25_ENDPOINT_ID','LTX25_CUSTOMER_ENABLED','R2_BUCKET','R2_ENDPOINT','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY'] }, integration: 'active', description: 'Director Mode video engine. RunPod endpoint and private R2 storage must be configured; customer generation remains disabled until explicitly enabled.' },
   { id: 'openrouter-chat', name: 'OpenRouter', services: ['chat', 'text_generation'], key: 'OPENROUTER_API_KEY', integration: 'active', description: 'Text and chat model routing.' },
   { id: 'elevenlabs', name: 'ElevenLabs', services: ['music_generation'], key: 'ELEVENLABS_API_KEY', integration: 'active', description: 'Music generation adapter is available in Mlimani Studio.' },
   { id: 'cartesia', name: 'Cartesia', services: ['voice_generation'], key: 'CARTESIA_API_KEY', integration: 'active', description: 'Text-to-speech adapter is available; a valid voice ID and approved price are required.' },
@@ -18,7 +19,7 @@ const serviceDefinitions = [
   { id: 'voice_generation', name: 'Voice Studio', description: 'Create spoken audio and voiceovers' },
   { id: 'music_generation', name: 'Music Studio', description: 'Generate original music and instrumental tracks' },
   { id: 'speech_to_text', name: 'Speech Recognition', description: 'Convert speech into text' },
-  { id: 'video_generation', name: 'Video Studio', description: 'Generate LTX-2.5 videos with motion and sound' },
+  { id: 'video_generation', name: 'Video Studio', description: 'Generate videos through approved providers; Pika is under internal testing and LTX-2.5 powers Director Mode.' },
   { id: 'image_generation', name: 'Image Studio', description: 'Create and edit images' },
   { id: 'animation', name: 'Animation Studio', description: 'Cartoon and animated content' },
   { id: 'chat', name: 'AI Chat', description: 'Text and assistant models' }
