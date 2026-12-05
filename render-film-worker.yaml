@@ -19,6 +19,8 @@ services:
         value: /var/data
       - key: MLIMANI_INTERNAL_TOKEN
         sync: false
+      - key: AINEW_CONFIG_DATABASE_URL
+        sync: false
       - key: APP_CALLBACK_URL
         value: https://ainew-jju3.onrender.com/api/internal/film-job-update
       - key: RUNPOD_API_KEY
