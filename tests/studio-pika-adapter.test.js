@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculatePikaPrice, validatePikaRequest } from '../studio-pika-adapter.js';
+import { calculatePikaPrice, validatePikaRequest, parsePikaUrl } from '../studio-pika-adapter.js';
 
 test('Pika pricing uses current FX and configured markup for all launch resolutions', () => {
   assert.equal(calculatePikaPrice(5, '480p', 2600, 4).estimatedChargeTzs, 520);
@@ -29,4 +29,13 @@ test('Pika request defaults to 768p and 16:9 and validates image format', () => 
   assert.equal(result.resolution, '768p');
   assert.equal(result.aspectRatio, '16:9');
   assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', imageDataUrl: 'not-an-image' }), /JPEG, PNG au WebP/);
+});
+
+test('Pika media URLs require HTTPS and an approved Pika host', () => {
+  assert.equal(parsePikaUrl('https://cdn.pika.art/video.mp4').hostname, 'cdn.pika.art');
+  assert.throws(() => parsePikaUrl('http://cdn.pika.art/video.mp4'), /seva salama ya Pika/);
+  assert.throws(() => parsePikaUrl('https://example.com/video.mp4'), /seva salama ya Pika/);
+  assert.throws(() => parsePikaUrl('https://cdn.pika.art.evil.example/video.mp4'), /seva salama ya Pika/);
+  assert.equal(parsePikaUrl('https://upload.r2.pika.art/signed', { upload: true }).hostname, 'upload.r2.pika.art');
+  assert.throws(() => parsePikaUrl('https://cdn.pika.art/signed', { upload: true }), /seva salama ya Pika/);
 });
