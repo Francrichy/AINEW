@@ -20,7 +20,7 @@ test('Pika status check uses X-API-Key and read-only billing balance endpoint', 
     const handler = app.routes.get('/api/studio/pika/status');
     const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
     await handler({ user: { id: 1 } }, response);
-    assert.equal(request.url, 'https://api.dev.pika.art/v1/billing/balance');
+    assert.equal(request.url, 'https://api.dev.pika.art/billing/balance');
     assert.equal(request.options.headers['X-API-Key'], 'test-secret');
     assert.equal(response.body.authenticated, true);
     assert.equal(response.body.balance, 12.5);
