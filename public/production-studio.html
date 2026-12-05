@@ -439,12 +439,18 @@ async function payVideoDirectPawaPay(){
   setStatus('aiVideoStatus','Tunaangalia bei na maandalizi ya malipo...');
   const estimate=await getVideoEstimate();
   if(!estimate||!estimate.endpointConfigured||!estimate.priceConfigured||Number(estimate.estimatedChargeTzs)<=0)throw new Error(estimate?.note||'Malipo ya video hayajawezeshwa kwa sasa.');
-  const amount=Math.round(Number(estimate.estimatedChargeTzs));
-  if(amount<1000||amount>2000000)throw new Error('Kiasi cha video lazima kiwe kati ya TZS 1,000 na TZS 2,000,000 kwa PawaPay.');
+  if(!estimate.voiceConfigured)throw new Error('Azure Speech haijaunganishwa. Ondoa maandishi ya sauti au subiri Admin aunganishe Azure kabla ya kulipa.');
+  const videoAmount=Math.round(Number(estimate.estimatedChargeTzs));
+  const walletBalance=Math.max(0,Math.round(Number(estimate.walletBalanceTzs)||0));
+  const shortfall=Math.max(0,videoAmount-walletBalance);
+  if(shortfall===0){setStatus('aiVideoStatus','Salio lako linatosha. Tunaanza video kutoka Wallet...');await generateAiVideo({skipConfirm:true});return}
+  const amount=Math.max(1000,shortfall);
+  if(amount>2000000)throw new Error('Kiasi cha kuongeza kwenye Wallet kimezidi kikomo cha PawaPay cha TZS 2,000,000.');
   const resolution=$('aiResolution').value,duration=Number($('aiDuration').value);
-  const confirmed=window.confirm('MLIMANI LABS STUDIO\\nLipa video: '+resolution+'\\nMuda: sekunde '+duration+'\\nJumla: TZS '+amount.toLocaleString('sw-TZ')+'\\nNamba: '+phone+'\\nPawaPay itatuma ombi la USSD. Video itaanza baada ya malipo kuthibitishwa. Endelea?');
+  const extra=amount>shortfall?'\\nKiasi cha ziada kitabaki kwenye Wallet: TZS '+(amount-shortfall).toLocaleString('sw-TZ'):'';
+  const confirmed=window.confirm('MLIMANI LABS STUDIO\\nVideo: '+resolution+' · sekunde '+duration+'\\nGharama ya video: TZS '+videoAmount.toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+walletBalance.toLocaleString('sw-TZ')+'\\nKiasi cha kuongeza kupitia PawaPay: TZS '+amount.toLocaleString('sw-TZ')+extra+'\\nNamba: '+phone+'\\nThibitisha ombi la USSD. Video itaanza baada ya malipo kuthibitishwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna ombi la malipo lililotumwa.');return}
-  setStatus('aiVideoStatus','Tunatuma ombi la malipo kwa PawaPay. Angalia simu yako na uthibitishe USSD...');
+  setStatus('aiVideoStatus','Tunatuma ombi la kuongeza salio kwa PawaPay. Angalia simu yako na uthibitishe USSD...');
   const start=await fetch('/api/pawapay/deposits',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amountTzs:amount,phone})});
   const deposit=await readStudioApiJson(start,'Kuanzisha malipo ya PawaPay');
   if(!start.ok||!deposit.depositId)throw new Error(deposit.error||'PawaPay haijakubali ombi la malipo.');
