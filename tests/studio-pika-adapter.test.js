@@ -39,3 +39,20 @@ test('Pika media URLs require HTTPS and an approved Pika host', () => {
   assert.equal(parsePikaUrl('https://upload.r2.pika.art/signed', { upload: true }).hostname, 'upload.r2.pika.art');
   assert.throws(() => parsePikaUrl('https://cdn.pika.art/signed', { upload: true }), /seva salama ya Pika/);
 });
+
+test('Pika estimate includes separately priced Tanzanian Swahili speech when requested', () => {
+  const estimate = calculatePikaPrice(5, '480p', 2600, 4, 'Habari', 15);
+  assert.equal(estimate.videoChargeTzs, 520);
+  assert.equal(estimate.speechChargeTzs, 1);
+  assert.equal(estimate.estimatedChargeTzs, 521);
+  const noSpeech = calculatePikaPrice(5, '480p', 2600, 4, '');
+  assert.equal(noSpeech.speechChargeTzs, 0);
+  assert.equal(noSpeech.estimatedChargeTzs, 520);
+});
+
+test('Pika request carries only bounded Rehema or Daudi speech text', () => {
+  const result = validatePikaRequest({ prompt: 'Product film', durationSeconds: 10, voice: 'daudi', voiceText: 'Karibu Tanzania' });
+  assert.equal(result.voiceId, 'sw-TZ-DaudiNeural');
+  assert.equal(result.voiceText, 'Karibu Tanzania');
+  assert.throws(() => validatePikaRequest({ prompt: 'Product film', durationSeconds: 5, voiceText: 'x'.repeat(91) }), /herufi 90/);
+});
