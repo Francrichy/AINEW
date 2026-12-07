@@ -8,6 +8,7 @@ const AVATAR_FILES = { ngina: 'ngina-full.jpg', ethan: 'ethan-full.jpg' };
 const PIKA_API = 'https://api.dev.pika.art';
 const MODEL_PATH = '/v1/media/pika/pika-h3-flex';
 const RESOLUTION_USD_PER_SECOND = Object.freeze({ '480p': 0.01, '768p': 0.02, '1080p': 0.035 });
+const CUSTOMER_PRICE_TZS_PER_SECOND = Object.freeze({ '480p': 160 });
 const ALLOWED_DURATIONS = new Set([5, 10, 15]);
 const ALLOWED_RATIOS = new Set(['21:9','16:9','3:2','4:3','5:4','1:1','4:5','3:4','2:3','9:16','9:21']);
 
@@ -21,7 +22,7 @@ export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup =
     throw new Error('Muda, ubora au viwango vya bei vya Mlimani Lab 2.0 si sahihi.');
   }
   const providerCostTzs = rateUsd * fx;
-  const customerPricePerSecondTzs = Math.ceil(providerCostTzs * multiplier - 1e-9);
+  const customerPricePerSecondTzs = CUSTOMER_PRICE_TZS_PER_SECOND[resolution] ?? Math.ceil(providerCostTzs * multiplier - 1e-9);
   const speechChargeTzs = calculateSpeechChargeTzs(voiceText, fx, multiplier, speechRateUsdPerMillion);
   return {
     providerCostUsdPerSecond: rateUsd,
