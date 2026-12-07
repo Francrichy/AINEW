@@ -41,6 +41,12 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 @media(max-width:900px){.page{padding:0 22px}.hero{grid-template-columns:1fr;gap:28px;padding-top:42px}.hero-copy{max-width:760px}.showreel{min-height:390px}.modes,.benefits{grid-template-columns:1fr 1fr}nav{gap:15px}}
 @media(max-width:620px){.page{padding:0 15px}header{height:auto;min-height:66px;flex-wrap:wrap;padding:10px 0}.brand{font-size:.85rem}.brand-mark{width:34px;height:34px}.brand small{font-size:.55rem}nav{display:flex;order:3;width:100%;gap:7px;overflow-x:auto;padding:2px 0 5px}nav .nav-action{flex:1;min-width:0;white-space:nowrap;padding:9px 8px;font-size:.73rem}.actions{gap:6px}.action{font-size:.73rem;padding:9px 11px}.actions .help-link{display:none}.hero{padding:35px 0 20px;gap:22px}h1{font-size:clamp(2.55rem,12vw,3.7rem);margin:18px 0 13px}.lead{font-size:.94rem}.hero-actions{margin:20px 0 16px}.hero-actions .action{flex:1}.trust{gap:10px;font-size:.68rem}.showreel{min-height:270px;border-radius:19px}.reel-caption{left:16px;right:16px;bottom:17px}.reel-caption strong{font-size:1.15rem}.reel-play{width:55px;height:55px}.section{padding:34px 0}.section-head h2{font-size:1.3rem}.modes,.benefits{grid-template-columns:1fr}.mode{padding:16px}.prompt-card{display:grid;grid-template-columns:1fr}.prompt-card input{padding:12px 10px}.prompt-card button{width:100%}footer{font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+.account-state{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;color:#f5d49a;font-size:.82rem}
+.account-state .account-label{border:1px solid #65421b;background:#21180e;border-radius:999px;padding:8px 10px;font-weight:750}
+.account-state .action{border:1px solid #65421b;background:#21180e;color:#ffd27a;border-radius:9px;padding:8px 10px;cursor:pointer}
+@media(max-width:720px){.account-state{justify-content:flex-start}.account-state .account-label{padding:6px 8px}}
+
 </style>
 </head>
 <body>
@@ -48,7 +54,7 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <header>
 <a class="brand" href="/"><span class="brand-mark">▶</span><span>MLIMANI <small>LABS STUDIO</small></span></a>
 <nav aria-label="Main navigation"><a class="nav-action" href="/">Home</a><a class="nav-action" href="/production-studio.html?mode=video">Create Video</a><a class="nav-action" href="/pricing.html">Bei</a></nav>
-<div class="actions"><a class="action" href="/login">Log in</a></div>
+<div class="account-state" id="homeAccountStatus"><span class="account-label">Inakagua akaunti...</span></div>
 </header>
 <main>
 <section class="hero">
@@ -96,6 +102,22 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 </div>
 <script>
 document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/production-studio.html?mode=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});
+</script>
+
+<script>
+(async function refreshHomeAccountStatus(){
+ const box=document.getElementById('homeAccountStatus');if(!box)return;
+ const token=localStorage.getItem('t')||'';
+ if(!token){box.innerHTML='<a class="action" href="/login">Log in</a> <a class="action" href="/register">Jisajili</a>';return}
+ try{
+  const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401||!d.loggedIn){localStorage.removeItem('t');box.innerHTML='<a class="action" href="/login">Log in</a> <a class="action" href="/register">Jisajili</a>';return}
+  const label=String(d.name||d.email||'Akaunti').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  box.innerHTML='<span class="account-label">Umeingia: '+label+'</span> <a class="action" href="/production-studio.html?mode=projects">My Projects</a> <button class="action" id="homeLogout" type="button">Log out</button>';
+  document.getElementById('homeLogout').onclick=()=>{localStorage.removeItem('t');location.reload()};
+ }catch(e){box.innerHTML='<a class="action" href="/login">Log in</a>'}
+})();
 </script>
 </body>
 </html>
