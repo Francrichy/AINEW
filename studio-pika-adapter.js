@@ -201,8 +201,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
         payload JSONB NOT NULL
       )
     `);
-    CREATE INDEX IF NOT EXISTS ainew_studio_pika_jobs_user_created
-      ON ainew_studio_pika_jobs(user_id, created_at DESC);
+    await pool.query('CREATE INDEX IF NOT EXISTS ainew_studio_pika_jobs_user_created ON ainew_studio_pika_jobs(user_id, created_at DESC)');
     return true;
   })();
 
