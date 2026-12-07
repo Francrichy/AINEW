@@ -384,7 +384,9 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
           return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: 'Matokeo ya video hayakupatikana.' });
         }
         const safeMediaUrl = parsePikaUrl(mediaUrl);
-        if (remote.output?.media_type && remote.output.media_type !== 'video/mp4') throw new Error('Huduma haikurudisha MP4 inayotarajiwa.');
+        // Provider metadata can label an MP4 as generic "video" or include codec parameters.
+        // Verify the actual HTTP content-type and MP4 ftyp signature below instead of
+        // rejecting a valid MP4 solely because the optional metadata string differs.
         const videoResponse = await fetch(safeMediaUrl, { redirect: 'error', signal: AbortSignal.timeout(90000) });
         if (!videoResponse.ok) throw new Error('Imeshindikana kupakua matokeo ya video.');
         const mediaType = String(videoResponse.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
