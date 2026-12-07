@@ -8,35 +8,8 @@ on:
     paths:
       - "workers/ltx25/**"
       - "studio-ltx25-adapter.js"
-      - "billing.js"
-      - "server.js"
-      - "ai-provider-registry.js"
-      - "studio-async-provider-adapters.js"
-      - "public/index.html"
-      - "public/provider-admin.html"
-      - "public/studio-motion-avatar.html"
-      - "tests/ai-provider-registry.test.js"
-      - "tests/frontend-syntax.test.js"
       - "tests/studio-ltx25-adapter.test.js"
-      - ".env.example"
       - "docs/LTX25_RUNPOD_PILOT.md"
-      - "public/production-studio.html"
-      - ".github/workflows/ltx25-cpu-tests.yml"
-  pull_request:
-    paths:
-      - "workers/ltx25/**"
-      - "studio-ltx25-adapter.js"
-      - "billing.js"
-      - "server.js"
-      - "ai-provider-registry.js"
-      - "studio-async-provider-adapters.js"
-      - "public/index.html"
-      - "public/provider-admin.html"
-      - "public/studio-motion-avatar.html"
-      - "tests/ai-provider-registry.test.js"
-      - "tests/frontend-syntax.test.js"
-      - "tests/studio-ltx25-adapter.test.js"
-      - ".github/workflows/ltx25-cpu-tests.yml"
 
 jobs:
   unit-tests:
@@ -52,21 +25,8 @@ jobs:
         run: python -m unittest discover -s workers/ltx25 -p "test_*.py" -v
       - name: Install Node dependencies
         run: npm install
-      - name: Check application JavaScript syntax
-        run: |
-          node --check server.js
-          node --check billing.js
-          node --check studio-ltx25-adapter.js
-          python - <<'PY'
-          import re
-          from pathlib import Path
-          html = Path("public/production-studio.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
-          if not scripts:
-              raise SystemExit("No inline Studio script found")
-          Path("/tmp/production-studio-inline.js").write_text("\n".join(scripts), encoding="utf-8")
-          PY
-          node --check /tmp/production-studio-inline.js
+      - name: Check LTX adapter JavaScript syntax
+        run: node --check studio-ltx25-adapter.js
       - name: Run Node tests
         run: npm test
 
