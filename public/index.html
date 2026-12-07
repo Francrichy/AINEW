@@ -48,7 +48,7 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <header>
 <a class="brand" href="/"><span class="brand-mark">▶</span><span>MLIMANI <small>LABS STUDIO</small></span></a>
 <nav aria-label="Main navigation"><a class="nav-action" href="/">Home</a><a class="nav-action" href="/production-studio.html?mode=video">Create Video</a><a class="nav-action" href="/pricing.html">Bei</a></nav>
-<div class="actions"><a class="action" href="/login">Log in</a></div>
+<div class="account-state" id="homeAccountStatus"><span class="account-label">Inakagua akaunti...</span></div>
 </header>
 <main>
 <section class="hero">
@@ -96,6 +96,22 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 </div>
 <script>
 document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/production-studio.html?mode=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});
+</script>
+
+<script>
+(async function refreshHomeAccountStatus(){
+ const box=document.getElementById('homeAccountStatus');if(!box)return;
+ const token=localStorage.getItem('t')||'';
+ if(!token){box.innerHTML='<a class="action" href="/login">Log in</a> <a class="action" href="/register">Jisajili</a>';return}
+ try{
+  const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401||!d.loggedIn){localStorage.removeItem('t');box.innerHTML='<a class="action" href="/login">Log in</a> <a class="action" href="/register">Jisajili</a>';return}
+  const label=String(d.name||d.email||'Akaunti').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  box.innerHTML='<span class="account-label">Umeingia: '+label+'</span> <a class="action" href="/production-studio.html?mode=projects">My Projects</a> <button class="action" id="homeLogout" type="button">Log out</button>';
+  document.getElementById('homeLogout').onclick=()=>{localStorage.removeItem('t');location.reload()};
+ }catch(e){box.innerHTML='<a class="action" href="/login">Log in</a>'}
+})();
 </script>
 </body>
 </html>
