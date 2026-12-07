@@ -75,7 +75,7 @@ test('legacy studio route opens the authenticated production workspace', () => {
   const studio = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   assert.ok(legacy.includes('content="0;url=/production-studio.html'));
   assert.match(legacy, /location\.replace\(['"]\/production-studio\.html\?mode=video#creator['"]\)/);
-  assert.match(studio, /Mlimani Labs Studio/);
+  assert.match(studio, /Mlimani Lab 2\.0/);
 });
 
 test('registration and login return users to their signed-in account', () => {
@@ -92,7 +92,7 @@ test('registration and login return users to their signed-in account', () => {
   assert.match(store, /AINEW_CONFIG_DATABASE_URL/);
 });
 
-test('Video Creator uses Pika H3 Flex while retaining the LTX-2.5 adapter for later', () => {
+test('Video Creator uses provider-neutral Mlimani Lab 2.0 routes while retaining the LTX-2.5 adapter for later', () => {
   const html = readFileSync(path.join('public', 'production-studio.html'), 'utf8');
   const landing = readFileSync(path.join('public', 'index.html'), 'utf8');
   const server = readFileSync('server.js', 'utf8');
@@ -110,12 +110,12 @@ test('Video Creator uses Pika H3 Flex while retaining the LTX-2.5 adapter for la
   assert.match(html, /value="15"/);
   assert.match(html, /getVideoEstimate\(\)/);
   assert.match(html, /expectedChargeTzs:estimate\.estimatedChargeTzs/);
-  assert.match(html, /\/api\/studio\/pika\/estimate/);
-  assert.match(html, /\/api\/studio\/pika\/jobs/);
+  assert.match(html, /\/api\/studio\/video\/estimate/);
+  assert.match(html, /\/api\/studio\/video\/jobs/);
   assert.doesNotMatch(html, /\/api\/studio\/ltx25\//);
   assert.doesNotMatch(html, /videoAvatarQuality|adPurpose|fetch\('\/api\/video/);
   assert.match(server, /registerStudioLtx25Routes/);
-  assert.match(server, /registerStudioPikaRoutes/);
+  assert.match(server, /registerStudioPikaRoutes/);\n  assert.match(server, /req\.url\.startsWith\('\/api\/studio\/video\/'\)/);\n  assert.doesNotMatch(html, /Pika|pika|H3 Flex/);\n  assert.match(html, /Mlimani Lab 2\.0/);
   assert.match(pikaAdapter, /PIKA_API_KEY/);
   assert.match(pikaAdapter, /pika-h3-flex/);
   assert.match(pikaAdapter, /studio_pika_jobs/);
