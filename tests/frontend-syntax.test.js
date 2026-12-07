@@ -115,7 +115,10 @@ test('Video Creator uses provider-neutral Mlimani Lab 2.0 routes while retaining
   assert.doesNotMatch(html, /\/api\/studio\/ltx25\//);
   assert.doesNotMatch(html, /videoAvatarQuality|adPurpose|fetch\('\/api\/video/);
   assert.match(server, /registerStudioLtx25Routes/);
-  assert.match(server, /registerStudioPikaRoutes/);\n  assert.match(server, /req\.url\.startsWith\('\/api\/studio\/video\/'\)/);\n  assert.doesNotMatch(html, /Pika|pika|H3 Flex/);\n  assert.match(html, /Mlimani Lab 2\.0/);
+  assert.match(server, /registerStudioPikaRoutes/);
+  assert.match(server, /req\.url\.startsWith\('\/api\/studio\/video\/'\)/);
+  assert.doesNotMatch(html, /Pika|pika|H3 Flex/);
+  assert.match(html, /Mlimani Lab 2\.0/);
   assert.match(pikaAdapter, /PIKA_API_KEY/);
   assert.match(pikaAdapter, /pika-h3-flex/);
   assert.match(pikaAdapter, /studio_pika_jobs/);
