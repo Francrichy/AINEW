@@ -335,7 +335,7 @@ async function refreshMl2LabsTestAccess(){
  const button=$('runMl2LabsTest'),token=auth();
  if(!token){button.disabled=true;setStatus('ml2LabsTestStatus','Ingia kwenye akaunti iliyoidhinishwa ya majaribio ili kuwezesha kitufe.');return}
  try{
-  const r=await fetch('/api/studio/pika/labs/status',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const r=await fetch('/api/studio/video/labs/status',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   const d=await r.json().catch(()=>({}));
   if(r.status===403||r.status===401||!d.allowed){button.disabled=true;setStatus('ml2LabsTestStatus','Akaunti hii haina ruhusa ya kufanya jaribio la ndani. Hakuna ombi la video lililotumwa.');return}
   if(!r.ok)throw new Error(d.error||'Imeshindikana kuthibitisha ruhusa za jaribio.');
@@ -356,7 +356,7 @@ async function runMl2LabsTest(){
  const button=$('runMl2LabsTest');button.disabled=true;button.textContent='Inatuma ombi la video...';button.setAttribute('aria-busy','true');$('ml2LabsTestOutput').classList.add('hidden');
  try{
   setStatus('ml2LabsTestStatus','Tunatuma jaribio la sekunde 5 katika 480p. Gharama ya Wallet ya mteja: TZS 0.');
-  const start=await fetch('/api/studio/pika/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
+  const start=await fetch('/api/studio/video/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
   const job=await start.json().catch(()=>({}));if(!start.ok||!job.jobId)throw new Error(job.error||'Jaribio halikuweza kuanzishwa.');
   button.textContent='Inakagua video...';
   let state='queued',latest=job;
