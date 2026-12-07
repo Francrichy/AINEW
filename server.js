@@ -695,7 +695,7 @@ app.use((req, _res, next) => {
   if (req.url.startsWith('/api/studio/video/')) req.url = req.url.replace('/api/studio/video/', '/api/studio/pika/');
   next();
 });
-registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET, pluginTestAllowed });
+registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET, pluginTestAllowed, persistentStore: persistentUsers });
 const studioPrefix = userId => 'mlimani-studio/users/' + userId + '/';
 const studioSafeName = value => String(value || 'media').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0,100) || 'media';
 registerStudioLibraryRoutes(app, { need, pluginTestAllowed, studioS3, R2_BUCKET, studioSafeName, randomUUID });
