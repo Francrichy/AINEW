@@ -22,13 +22,14 @@ main{padding:64px 0}
 .eyebrow{color:#dfc8ff;font-size:.76rem;font-weight:850;letter-spacing:.14em}
 h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
 .lead{color:var(--muted);line-height:1.65;margin:0 0 32px}
-.prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .price-card{padding:30px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#171422,#100f17);box-shadow:0 18px 50px #0005}
 .price-card h2{font-size:1.05rem;margin:0 0 22px;color:#e6dafa}
 .amount{font-size:clamp(2rem,5vw,3.4rem);font-weight:900;letter-spacing:-.055em;margin:0}
 .amount small{font-size:.95rem;font-weight:650;letter-spacing:0;color:#b9b2c6}
 .version{color:#aaa2b7;font-size:.8rem;margin-top:12px}
 .bottom{margin-top:28px}
+@media(max-width:900px){.prices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.page{padding:0 16px}header{height:68px}.brand{font-size:.83rem}.brand-mark{width:34px;height:34px}nav{gap:6px}.action{font-size:.73rem;padding:9px 11px}main{padding:44px 0}.prices{grid-template-columns:1fr}.price-card{padding:23px}}
 </style>
 </head>
@@ -43,8 +44,9 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
 <h1>Bei za Video</h1>
 <p class="lead">Chagua ubora wa video unaotaka kutengeneza.</p>
 <div class="prices">
-<article class="price-card"><h2>MLIMANI LABS 2.0 · 720p</h2><p class="amount">TZS 345 <small>/ sekunde</small></p><div class="version">720p</div></article>
-<article class="price-card"><h2>MLIMANI LABS 2.1 · 1080p</h2><p class="amount">TZS 480 <small>/ sekunde</small></p><div class="version">1080p</div></article>
+<article class="price-card"><h2>MLIMANI LABS 2.0 · 480p</h2><p class="amount">TZS 160 <small>/ sekunde</small></p><div class="version">480p · Ubora wa kuanzia</div></article>
+<article class="price-card"><h2>MLIMANI LABS 2.0 · 720p</h2><p class="amount">TZS 345 <small>/ sekunde</small></p><div class="version">720p · Standard</div></article>
+<article class="price-card"><h2>MLIMANI LABS 2.1 · 1080p</h2><p class="amount">TZS 480 <small>/ sekunde</small></p><div class="version">1080p · High Quality</div></article>
 </div>
 <div class="bottom"><a class="action primary" href="/production-studio.html?mode=video">Anza Kutengeneza Video ↗</a></div>
 </main>
