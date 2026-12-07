@@ -274,7 +274,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
         endpointConfigured: configured, priceConfigured: true,
         voice: input.voice, voiceConfigured: speechConfigured,
         enabled: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() === 'true' && Boolean(configured && speechConfigured && pricing.estimatedChargeTzs > 0 && walletBalanceTzs >= pricing.estimatedChargeTzs),
-        note: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true' ? 'Uzalishaji wa wateja bado umezimwa wakati wa majaribio ya ndani.' : !configured ? 'Pika API key au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' :
+        note: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true' ? 'Uzalishaji wa wateja bado umezimwa wakati wa majaribio ya ndani.' : !configured ? 'Huduma ya video au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' :
           !speechConfigured ? 'Azure Speech haijaunganishwa. Weka AZURE_SPEECH_KEY na AZURE_SPEECH_REGION au ondoa maandishi ya sauti.' :
           walletBalanceTzs < pricing.estimatedChargeTzs ? 'Salio la Wallet halitoshi.' : ''
       });
@@ -441,7 +441,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
     try {
       const object = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey }));
       res.set('Content-Type', 'video/mp4');
-      res.set('Content-Disposition', 'inline; filename="mlimani-pika-video.mp4"');
+      res.set('Content-Disposition', 'inline; filename="mlimani-lab-2-video.mp4"');
       res.set('Cache-Control', 'private, no-store');
       if (object.ContentLength) res.set('Content-Length', String(object.ContentLength));
       if (object.Body && typeof object.Body.pipe === 'function') return object.Body.pipe(res);
