@@ -714,7 +714,23 @@ async function readStudioProject(userId, projectId) {
     throw Object.assign(new Error('Project haijapatikana.'), { status: 404 });
   }
 }
-app.get('/api/studio/storage/status', need, (_req, res) => res.json({ configured: Boolean(studioS3), provider: studioS3 ? 'Cloudflare R2 / S3' : null, maxUploadBytes: 1024 * 1024 * 1024 }));
+app.get('/api/studio/storage/status', need, async (_req, res) => {
+  if (!studioS3 || !R2_BUCKET) return res.status(503).json({ configured: false, connected: false, writable: false });
+  const key = 'studio/health-check/' + randomUUID() + '.txt';
+  const probe = Buffer.from('mlimani-r2-health-check');
+  try {
+    await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: key, Body: probe, ContentType: 'text/plain' }));
+    const object = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+    const bytes = Buffer.from(await object.Body.transformToByteArray());
+    if (!bytes.equals(probe)) throw new Error('R2 health-check content mismatch');
+    await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+    return res.json({ configured: true, connected: true, writable: true, readable: true, cleanup: true, provider: 'Cloudflare R2 / S3', maxUploadBytes: 1024 * 1024 * 1024 });
+  } catch (error) {
+    await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key })).catch(() => {});
+    console.error('[Studio R2 health-check] Failed:', String(error.message || error).slice(0, 300));
+    return res.status(502).json({ configured: true, connected: false, writable: false, readable: false, cleanup: false });
+  }
+});
 app.post('/api/studio/uploads/presign', need, async (req, res) => {
   if (!studioS3) return res.status(503).json({ error: 'Cloud storage haijaunganishwa. Admin anahitaji kusanidi Cloudflare R2.' });
   const filename = studioSafeName(req.body?.filename);
