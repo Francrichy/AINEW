@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173b2c"><title>Mlimani Lab 2.0</title>
+<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173b2c"><title>Mlimani Lab Studio</title>
 <style>
 :root{color-scheme:dark;--bg:#07070b;--panel:#101017;--panel2:#171321;--line:#30283d;--muted:#a5a1b5;--text:#f7f4ff;--violet:#a78bfa;--pink:#e879f9;--cyan:#67e8f9;--gold:#f2b544}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#35205b 0,transparent 42%),var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
@@ -143,10 +143,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 #labs .labs-test-panel{display:block!important}
 @media(max-width:760px){header .account-state{justify-content:flex-end}#ai .quick-create>.grid{grid-template-columns:1fr}}
 </style></head><body>
-<aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB 2.0</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab 2.0</div></aside>
-<header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab 2.0">MLIMANI LAB 2.0</a><nav><a href="/">← Home</a></nav><div class="account-state"><button type="button" id="openWallet">Wallet</button><span id="walletBalanceTop" class="account-label">Salio: —</span><span id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></span></div></header>
+<aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB STUDIO</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab Studio</div></aside>
+<header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab Studio">MLIMANI LAB STUDIO</a><nav><a href="/">← Home</a></nav><div class="account-state"><button type="button" id="openWallet">Wallet</button><span id="walletBalanceTop" class="account-label">Salio: —</span><span id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></span></div></header>
 <div id="walletDialog" class="wallet-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="walletTitle"><div class="wallet-card"><div class="wallet-head"><h2 id="walletTitle">Wallet ya Mlimani</h2><button type="button" id="closeWallet" aria-label="Funga">×</button></div><p id="walletBalanceDetail" class="status">Inakagua salio...</p><label for="walletTopupAmount">Kiasi cha kuongeza (TZS)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><label for="walletTopupPhone">Namba ya simu ya malipo</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><p class="help">Utaombwa kuthibitisha malipo kupitia USSD kwenye simu yako. Hakuna malipo yatakayotumwa bila uthibitisho wako.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Ongeza salio kwa PawaPay</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Chagua kiasi na namba ya simu.</div></div></div>
-<main><div class="intro"><span class="pill">MLIMANI LAB 2.0</span><h1>Create Video</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
+<main><div class="intro"><span class="pill">MLIMANI LAB STUDIO</span><h1>Mlimani Lab Studio</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
 
 <section id="record" class="panel">
 <div class="launch-hidden" aria-hidden="true"><h2>Video yako mwenyewe</h2><p class="muted">Tumia kamera ya simu/kompyuta au chagua video iliyopo kwenye kifaa chako.</p>
@@ -250,7 +250,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
    <details class="prompt-preview"><summary>Prompt iliyoboreshwa na AI (hiari kuhariri)</summary><p class="help">Usipotumia AI kuboresha prompt, maelezo yako ya mwanzo ndiyo yatatumika moja kwa moja.</p><textarea id="videoPrompt" maxlength="1600" placeholder="Baada ya kuboresha prompt kwa AI, unaweza kuikagua na kuhariri hapa."></textarea></details>
   </details>
  <div class="grid">
-  <div><label for="aiResolution">Ubora</label><select id="aiResolution"><option value="480p">480P – Basic</option><option value="768p" selected>720P – Standard</option><option value="1080p">1080P – High Quality</option></select></div>
+  <div><label for="aiResolution">Ubora</label><select id="aiResolution"><option value="480p">Mlimani 2.0 · 480p</option><option value="768p" selected>Mlimani Labs · 768p</option><option value="1080p">Mlimani Labs · 1080p</option></select></div>
   <div><label for="aiDuration">Muda wa video</label><select id="aiDuration"><option value="5">Sekunde 5</option><option value="10">Sekunde 10</option><option value="15">Sekunde 15</option></select></div>
   <div><label for="aspectRatio">Muundo wa video</label><select id="aspectRatio"><option value="9:16">Wima – TikTok / Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div>
  </div>
