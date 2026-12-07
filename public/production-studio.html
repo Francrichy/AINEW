@@ -66,6 +66,13 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
 .labs-test-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .labs-test-head h3{margin:9px 0 4px}.labs-test-head .help{margin:0}
 .labs-test-lock{border:1px solid #4d3c63;background:#211a30;color:#e4d5fa;border-radius:999px;padding:8px 11px;font-size:.78rem;font-weight:800}.labs-test-panel .btn:disabled{opacity:.88;cursor:wait;filter:saturate(.75)}.labs-test-panel .btn[aria-busy=true]{box-shadow:0 0 0 2px #f5a52455}
+.labs-preview-stage{margin-top:14px;min-height:230px;border:1px solid #383044;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,#211a30,#09090b 72%);overflow:hidden;display:grid;place-items:center}
+.labs-preview-placeholder{min-height:230px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:24px;text-align:center;color:#d8d2df}
+.labs-preview-placeholder p{max-width:440px;margin:0;color:#96909f;font-size:.88rem}
+.labs-preview-icon{width:48px;height:48px;border:1px solid #765b98;border-radius:50%;display:grid;place-items:center;color:#ffd27a;background:#211a30;font-size:20px}
+#ml2LabsTestOutput{width:100%;padding:12px}
+#ml2LabsTestVideo{display:block;width:100%;max-height:560px;min-height:220px;object-fit:contain;background:#000;border-radius:10px}
+
 /* Final Director workspace overrides (kept after the base Director rules). */
 .director-shell{grid-template-columns:220px minmax(0,1fr);gap:16px}
 .director-rail{background:#0d0c14;border-color:#302a3b;border-radius:15px;padding:10px}
@@ -171,7 +178,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
  <textarea id="ml2LabsTestPrompt" rows="3" maxlength="1200">A cinematic five-second establishing shot of Mount Kilimanjaro at sunrise, soft golden light, natural moving clouds, realistic cinematic photography, smooth camera movement, no text.</textarea>
  <div class="actions"><button type="button" class="btn primary" id="runMl2LabsTest" disabled>Anza jaribio la sekunde 5</button></div>
  <div id="ml2LabsTestStatus" class="status" aria-live="polite">Inakagua ruhusa ya majaribio na hifadhi...</div>
- <div id="ml2LabsTestOutput" class="hidden"><video id="ml2LabsTestVideo" controls playsinline></video><div class="actions"><button type="button" class="btn soft" id="downloadMl2LabsTest">Pakua video ya majaribio</button></div></div>
+ <div class="labs-preview-stage" aria-label="Eneo la preview ya video">
+  <div id="ml2LabsPreviewPlaceholder" class="labs-preview-placeholder"><span class="labs-preview-icon">▶</span><strong>Video Preview</strong><p>Video ya jaribio itaonekana hapa ikikamilika. Ukiwa unasubiri, hali ya uzalishaji itaonekana juu.</p></div>
+  <div id="ml2LabsTestOutput" class="hidden"><video id="ml2LabsTestVideo" controls playsinline preload="metadata"></video><div class="actions"><button type="button" class="btn soft" id="downloadMl2LabsTest">Pakua video ya majaribio</button></div></div>
+ </div>
 </section>
 <div class="quick-create">
  <label for="videoKeyMessage">Prompt / maelezo ya video</label>
@@ -384,7 +394,7 @@ async function monitorMl2LabsTest(jobId){
   const file=await fetch('/api/studio/video/jobs/'+encodeURIComponent(jobId)+'/file',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   if(!file.ok)throw new Error('Video imeripotiwa kukamilika lakini MP4 haikuweza kupatikana kwenye R2.');
   const blob=await file.blob();if(ml2LabsVideoUrl)URL.revokeObjectURL(ml2LabsVideoUrl);
-  ml2LabsVideoUrl=URL.createObjectURL(blob);$('ml2LabsTestVideo').src=ml2LabsVideoUrl;$('ml2LabsTestOutput').classList.remove('hidden');
+  ml2LabsVideoUrl=URL.createObjectURL(blob);$('ml2LabsTestVideo').src=ml2LabsVideoUrl;$('ml2LabsPreviewPlaceholder').classList.add('hidden');$('ml2LabsTestOutput').classList.remove('hidden');
   $('downloadMl2LabsTest').onclick=()=>{const link=document.createElement('a');link.href=ml2LabsVideoUrl;link.download='mlimani-lab-2-5s-test.mp4';link.click()};
   setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 5 · Wallet TZS 0. Kagua MP4 hapa chini.');
   $('ml2LabsNav').classList.add('hidden');
@@ -730,7 +740,7 @@ function setupCreatorToolDrawer(){
 }
 
 $('labs').append($('ml2LabsTestPanel'));refreshStudioAccountStatus();
-const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess();
+const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());
 document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aiResolution').closest('div').classList.add('hidden');$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
 
 async function refreshTopWallet(){
