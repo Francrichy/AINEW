@@ -526,7 +526,7 @@ async function refreshVideoEstimate(){
  }
  try{
   const d=await getVideoEstimate();
-  const lines='Makadirio: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ');
+  const speechChargeTzs=Number(d.speechChargeTzs||0);const lines='Makadirio: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ');
    setStatus('videoPriceEstimate',lines);
   $('generateVideo').disabled=!d.enabled;
  }catch(e){
