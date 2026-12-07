@@ -684,7 +684,7 @@ function setupCreatorToolDrawer(){
  move(scene,'scene');move(avatar,'avatar');move(voice,'audio');move(settings,'settings');
  const titles={scene:'Chagua mazingira',avatar:'Avatar na picha ya kuanzia',audio:'Sauti na voice-over',settings:'Mipangilio ya video'};
  const buttons=[...rail.querySelectorAll('button')];
- function openTool(name){const section=content.querySelector('[data-drawer-section="'+name+'"]');if(!section)return;drawer.classList.add('open');$('creatorToolTitle').textContent=titles[name];buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===name)));[...content.children].forEach(el=>el.hidden=el!==section)}
+ function openTool(name){const section=content.querySelector('[data-drawer-section="'+name+'"]');if(!section)return;if(name==='avatar')section.querySelector('#ml2ImagePanel')?.classList.remove('hidden');drawer.classList.add('open');$('creatorToolTitle').textContent=titles[name];buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===name)));[...content.children].forEach(el=>el.hidden=el!==section)}
  buttons.forEach(b=>b.addEventListener('click',()=>openTool(b.dataset.tool)));
  $('closeCreatorTools').addEventListener('click',()=>{drawer.classList.remove('open');buttons.forEach(b=>b.setAttribute('aria-pressed','false'))});
 }
