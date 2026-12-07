@@ -214,6 +214,15 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
     });
   });
 
+  // Return the latest internal test for the signed-in user so the Studio can resume after refresh.
+  app.get('/api/studio/pika/labs/latest', need, (req, res) => {
+    if (!pluginTestAllowed(req.user)) return res.status(403).json({ error: 'Labs access is restricted.' });
+    const job = db.prepare("SELECT id,status,error,updated_at FROM studio_pika_jobs WHERE user_id=? AND billing_status='internal_test' ORDER BY created_at DESC LIMIT 1").get(req.user.id);
+    res.set('Cache-Control', 'no-store');
+    if (!job) return res.json({ job: null });
+    return res.json({ job: { jobId: job.id, status: job.status, error: job.error || null, updatedAt: job.updated_at } });
+  });
+
   // Internal Labs test: fixed five-second 480p request. It never reads or changes customer Wallet balances.
   app.post('/api/studio/pika/labs/test', need, async (req, res) => {
     if (!pluginTestAllowed(req.user)) return res.status(403).json({ error: 'Jaribio hili linaruhusiwa kwa akaunti ya ndani ya Mlimani pekee.' });
