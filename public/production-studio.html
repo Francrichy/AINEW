@@ -316,7 +316,7 @@ async function refreshMl2LabsTestAccess(){
   const r=await fetch('/api/studio/video/labs/status',{headers:{Authorization:'Bearer '+token}});
   if(r.status===403||r.status===401)return;
   const d=await r.json();if(!r.ok||!d.allowed)return;
-  $('ml2LabsNav').classList.remove('hidden');
+  $('ml2LabsTestPanel').classList.remove('hidden');$('ml2LabsNav').classList.remove('hidden');
   if(!d.ready){
    $('runMl2LabsTest').disabled=true;
    const missing=[];if(!d.providerConfigured)missing.push('video service configuration');if(!d.storageConfigured)missing.push('Cloudflare R2 storage');
@@ -351,7 +351,7 @@ async function runMl2LabsTest(){
   const blob=await file.blob();if(ml2LabsVideoUrl)URL.revokeObjectURL(ml2LabsVideoUrl);
   ml2LabsVideoUrl=URL.createObjectURL(blob);$('ml2LabsTestVideo').src=ml2LabsVideoUrl;$('ml2LabsTestOutput').classList.remove('hidden');
   $('downloadMl2LabsTest').onclick=()=>{const a=document.createElement('a');a.href=ml2LabsVideoUrl;a.download='mlimani-lab-2-5s-test.mp4';a.click()};
-  setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 5. Gharama ya Wallet ya mteja: TZS 0. Kagua MP4 hapa chini.');
+  setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 5. Gharama ya Wallet ya mteja: TZS 0. Kagua MP4 hapa chini.');$('ml2LabsNav').classList.add('hidden');
  }catch(e){setStatus('ml2LabsTestStatus',e.message||'Jaribio la video limeshindwa.')}
  finally{button.disabled=false}
 }
@@ -698,7 +698,7 @@ function setupCreatorToolDrawer(){
 }
 
 $('labs').append($('ml2LabsTestPanel'));refreshStudioAccountStatus();
-const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess();
+const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess();
 refreshVideoEstimate();refreshTopWallet();
 
 async function refreshTopWallet(){
