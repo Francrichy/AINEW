@@ -249,8 +249,12 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
    <p class="help">Jina hili ni kwa ajili ya kuhifadhi na kupakua video tu; halibadilishi prompt.</p>
    <details class="prompt-preview"><summary>Prompt iliyoboreshwa na AI (hiari kuhariri)</summary><p class="help">Usipotumia AI kuboresha prompt, maelezo yako ya mwanzo ndiyo yatatumika moja kwa moja.</p><textarea id="videoPrompt" maxlength="1600" placeholder="Baada ya kuboresha prompt kwa AI, unaweza kuikagua na kuhariri hapa."></textarea></details>
   </details>
+ <div class="panel" style="margin:12px 0;padding:14px;background:#100e17;border-color:#594271">
+  <label for="aiResolution" style="margin-top:0">1. Chagua ubora wa video</label>
+  <select id="aiResolution"><option value="480p">480P – Basic</option><option value="768p" selected>720P – Standard</option><option value="1080p">1080P – High Quality</option></select>
+  <p class="help">Chagua ubora kwanza, kisha andika maelezo ya video yako.</p>
+ </div>
  <div class="grid">
-  <div><label for="aiResolution">Ubora</label><select id="aiResolution"><option value="480p">480P – Basic</option><option value="768p" selected>720P – Standard</option><option value="1080p">1080P – High Quality</option></select></div>
   <div><label for="aiDuration">Muda wa video</label><select id="aiDuration"><option value="5">Sekunde 5</option><option value="10">Sekunde 10</option><option value="15">Sekunde 15</option></select></div>
   <div><label for="aspectRatio">Muundo wa video</label><select id="aspectRatio"><option value="9:16">Wima – TikTok / Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div>
  </div>
