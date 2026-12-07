@@ -117,9 +117,23 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 .creator-tool-main{min-width:0}
 @media(max-width:760px){.creator-tool-workspace{grid-template-columns:54px minmax(0,1fr);gap:8px}.creator-tool-rail{top:8px;padding:5px}.creator-tool-rail button{min-height:54px;font-size:.65rem}.creator-tool-drawer{top:72px;right:8px;bottom:8px;width:min(390px,calc(100vw - 16px))}.account-state{gap:5px}.account-state .account-label{padding:6px 8px}}
 
+
+/* Final simplified creator layout */
+.wallet-dialog{position:fixed;z-index:1000;inset:0;background:#000c;display:grid;place-items:center;padding:16px}
+.wallet-dialog.hidden{display:none!important}.wallet-card{width:min(480px,100%);max-height:90vh;overflow:auto;padding:22px;background:#111;border:1px solid #72501e;border-radius:18px;box-shadow:0 24px 90px #000b}
+.wallet-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.wallet-head h2{margin:0;color:#ffd27a}.wallet-head button{font-size:1.5rem;background:#21180e;border:1px solid #65421b;color:#ffd27a;border-radius:9px;padding:3px 12px;cursor:pointer}
+#ai .quick-create> .panel:not(#ml2ImagePanel),#ai .quick-create>section.panel,#ai #prepareVideoPrompt,#ai .prompt-preview{display:none!important}
+#ai .quick-create>.grid{grid-template-columns:minmax(180px,320px);margin-top:16px}
+#ai .quick-create>.grid>div:has(#aiResolution),#ai .quick-create>.grid>div:has(#aspectRatio){display:none!important}
+#ai .creator-tool-rail,#ai .creator-tool-drawer{display:none!important}
+#film .director-rail{display:none!important}#film .director-shell{grid-template-columns:minmax(0,1fr)!important}
+#film .director-tool-panel{display:block!important;margin:10px 0!important}
+#labs .labs-test-panel{display:block!important}
+@media(max-width:760px){header .account-state{justify-content:flex-end}#ai .quick-create>.grid{grid-template-columns:1fr}}
 </style></head><body>
 <aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB 2.0</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab 2.0</div></aside>
-<header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab 2.0">MLIMANI LAB 2.0</a><nav><a href="/">← Home</a></nav><div class="account-state" id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></div></header>
+<header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab 2.0">MLIMANI LAB 2.0</a><nav><a href="/">← Home</a></nav><div class="account-state"><button type="button" id="openWallet">Wallet</button><span id="walletBalanceTop" class="account-label">Salio: —</span><span id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></span></div></header>
+<div id="walletDialog" class="wallet-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="walletTitle"><div class="wallet-card"><div class="wallet-head"><h2 id="walletTitle">Wallet ya Mlimani</h2><button type="button" id="closeWallet" aria-label="Funga">×</button></div><p id="walletBalanceDetail" class="status">Inakagua salio...</p><label for="walletTopupAmount">Kiasi cha kuongeza (TZS)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><label for="walletTopupPhone">Namba ya simu ya malipo</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><p class="help">Utaombwa kuthibitisha malipo kupitia USSD kwenye simu yako. Hakuna malipo yatakayotumwa bila uthibitisho wako.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Ongeza salio kwa PawaPay</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Chagua kiasi na namba ya simu.</div></div></div>
 <main><div class="intro"><span class="pill">MLIMANI LAB 2.0</span><h1>Create Video</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
 
 <section id="record" class="panel">
@@ -134,7 +148,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <p class="help">Miradi yako ya kurekodi na kupakia video inapatikana kwenye ukurasa tofauti wa miradi.</p>
 </section>
 <section id="projects" class="panel hidden"><h2>My Projects</h2><p class="help">Angalia na pakua video ulizohifadhi kwenye kifaa hiki na browser hii. Miradi haitasawazishwa kwenye vifaa vingine.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua miradi yako...</div><div id="projectList"></div></section>
-<section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Tengeneza video za AI zenye mwendo na sauti kupitia Mlimani Lab 2.0. Chagua ubora wa 480p, 768p au 1080p, muda wa video na mtindo unaopendelea. Unaweza kuongeza voice-over ya Kiswahili kwa Rehema au Daudi. Kagua gharama kabla ya kuthibitisha.</p><div class="mode-switch" role="tablist" aria-label="Chagua aina ya utengenezaji"><button type="button" id="chatModeButton" class="active" aria-selected="true">Chat Mode · Video fupi</button><button type="button" id="directorModeButton" aria-selected="false">Director Mode · Filamu ndefu</button></div>
+<section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Tengeneza video za AI zenye mwendo na sauti kupitia Mlimani Lab 2.0. Chagua ubora wa 480p, 768p au 1080p, muda wa video na mtindo unaopendelea. Unaweza kuongeza voice-over ya Kiswahili kwa Rehema au Daudi. Kagua gharama kabla ya kuthibitisha.</p><div class="mode-switch" role="tablist" aria-label="Chagua aina ya utengenezaji"><button type="button" id="chatModeButton" class="active" aria-selected="true">Chat Mode</button><button type="button" id="directorModeButton" aria-selected="false">Director Mode · Filamu ndefu</button></div>
 <div class="ml2-mode-switch" role="group" aria-label="Video generation mode">
  <button type="button" class="ml2-mode-card active" id="ml2TextMode" data-ml2-mode="text-to-video" aria-pressed="true"><span class="ml2-mode-icon">✦</span><span><strong>Text to Video</strong><small>Turn a prompt into a new video</small></span></button>
  <button type="button" class="ml2-mode-card" id="ml2ImageMode" data-ml2-mode="image-to-video" aria-pressed="false"><span class="ml2-mode-icon">▧</span><span><strong>Image to Video</strong><small>Animate an image or Mlimani avatar</small></span></button>
@@ -150,7 +164,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <div class="quick-create">
  <label for="videoKeyMessage">Prompt / maelezo ya video</label>
  <textarea id="videoKeyMessage" rows="4" maxlength="1200" placeholder="Mfano: Tengeneza tangazo la sekunde 8 la Mlimani Instant Coffee. Mwanamke Mtanzania akiwa jikoni asubuhi anatengeneza kahawa, kisha anaonyesha kikombe kwa kamera. Tumia Kiswahili kwenye sauti."></textarea>
- <p class="help">Eleza unachotaka kionekane, kinachotokea, eneo na maneno ya kusemwa. Andika kwa Kiswahili au Kiingereza. Unaweza kutengeneza video moja kwa moja au kutumia AI kuboresha prompt kwanza.</p>
+ <p class="help">Eleza kwa kifupi video unayotaka. Andika kwa Kiswahili au Kiingereza.</p>
  <div class="panel" style="margin:14px 0;padding:14px;background:#100e17">
   <strong>Mazingira ya video</strong><p class="help">Chagua eneo ambalo tukio litafanyika. Mazingira yataongezwa kwenye maelezo ya video.</p>
   <label class="scene-select-fallback" for="ltxEnvironment">Chagua mazingira</label>
@@ -239,14 +253,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 </div>
 <div id="videoPriceEstimate" class="status">Chagua ubora na muda kuona makadirio ya gharama.</div>
  <div class="actions"><button class="btn primary" id="generateVideo">Tengeneza Video kwa Wallet</button></div>
- <div class="panel" style="margin-top:12px">
-  <h3>Lipa video moja kwa moja</h3>
-  <p class="help">PawaPay itaongeza salio linalohitajika kwenye Wallet kupitia USSD. Ikiwa salio lako linatosha, video itaanza moja kwa moja bila malipo mapya. Kiasi chochote cha ziada kitabaki kwenye Wallet.</p>
-  <label for="videoPawapayPhone">Namba ya simu ya malipo</label>
-  <input id="videoPawapayPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mfano: 0712345678">
-  <div class="actions"><button type="button" class="btn gold" id="payVideoPawapay">Ongeza salio kwa PawaPay (USSD)</button></div>
-  <p class="help">Ikiwa utaondoka baada ya malipo kuthibitishwa kabla video haijaanza, fedha zitaonekana kwenye Wallet yako.</p>
- </div>
  <div id="aiVideoStatus" class="status">Kagua bei kabla ya kuthibitisha. Hakuna malipo yatakayofanyika bila uthibitisho wako.</div>
  <div id="aiVideoOutput" class="panel hidden" style="margin-top:14px">
   <h3>Video yako imekamilika</h3>
@@ -307,7 +313,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 </main>
 <script>
 const $=id=>document.getElementById(id);let cameraStream=null,recorder=null,recordedBlob=null,recordedUrl=null,uploadUrl=null,recordChunks=[],recordStart=0,tick=null,aiJob=null;
-function showTab(name){const active=['record','ai','projects','film'].includes(name)?name:'ai';['record','ai','projects','film'].forEach(id=>$(id).classList.toggle('hidden',id!==active));['music'].forEach(id=>$(id).classList.add('hidden'));document.querySelectorAll('.studio-sidebar .side-link').forEach(link=>link.classList.remove('active'));const activeLink=active==='projects'?document.querySelector('.studio-sidebar a[href*="mode=projects"]'):document.querySelector('.studio-sidebar a[href*="mode=video"]'+(location.hash==='#videoPricing'?'[href*="videoPricing"]':'[href*="creator"]'));if(activeLink)activeLink.classList.add('active');const heading=document.querySelector('.intro h1'),description=document.querySelector('.intro p');if(heading&&description){heading.textContent=active==='projects'?'My Projects':active==='record'?'Video Recorder':active==='film'?'Director Mode':'Create Video';description.textContent=active==='projects'?'Angalia, pakua au futa video ulizohifadhi kwenye miradi yako.':active==='record'?'Rekodi video au pakia video kutoka kwenye kifaa chako.':active==='film'?'Panga filamu yako kwa mini-clips, storyboard na zana za hiari.':'Tengeneza video fupi kwa prompt yako; zana za ziada ni hiari.';}const chat=$('chatModeButton'),director=$('directorModeButton');if(chat&&director){chat.classList.toggle('active',active==='ai');director.classList.toggle('active',active==='film');chat.setAttribute('aria-selected',String(active==='ai'));director.setAttribute('aria-selected',String(active==='film'));}}
+function showTab(name){const active=['record','ai','projects','film','labs'].includes(name)?name:'ai';['record','ai','projects','film','labs'].forEach(id=>{const el=$(id);if(el)el.classList.toggle('hidden',id!==active)});['music'].forEach(id=>$(id).classList.add('hidden'));document.querySelectorAll('.studio-sidebar .side-link').forEach(link=>link.classList.remove('active'));const activeLink=active==='projects'?document.querySelector('.studio-sidebar a[href*="mode=projects"]'):active==='labs'?$('ml2LabsNav'):document.querySelector('.studio-sidebar a[href*="mode=video"]'+(location.hash==='#videoPricing'?'[href*="videoPricing"]':'[href*="creator"]'));if(activeLink)activeLink.classList.add('active');const heading=document.querySelector('.intro h1'),description=document.querySelector('.intro p');if(heading&&description){heading.textContent=active==='projects'?'My Projects':active==='record'?'Video Recorder':active==='film'?'Director Mode':active==='labs'?'Mlimani Lab 2.0 · Internal Test':'Create Video';description.textContent=active==='projects'?'Angalia, pakua au futa video ulizohifadhi kwenye miradi yako.':active==='record'?'Rekodi video au pakia video kutoka kwenye kifaa chako.':active==='film'?'Panga filamu yako kwa mini-clips, storyboard na zana za hiari.':active==='labs'?'Jaribio la kiufundi la ndani la Mlimani Lab 2.0.':'Tengeneza video kwa prompt au picha yako. Chagua aina ya video na muda unaotaka.';}const chat=$('chatModeButton'),director=$('directorModeButton');if(chat&&director){chat.classList.toggle('active',active==='ai');director.classList.toggle('active',active==='film');chat.setAttribute('aria-selected',String(active==='ai'));director.setAttribute('aria-selected',String(active==='film'));}}
 $('chatModeButton').onclick=()=>showTab('ai');$('directorModeButton').onclick=()=>showTab('film');$('directorBackChatButton').onclick=()=>showTab('ai');
 let ml2LabsVideoUrl=null;
 async function refreshMl2LabsTestAccess(){
@@ -325,7 +331,7 @@ async function refreshMl2LabsTestAccess(){
   }
   $('runMl2LabsTest').disabled=false;
   setStatus('ml2LabsTestStatus','Tayari: Mlimani Lab 2.0 · 480p · sekunde 5 · Gharama ya Wallet TZS 0. Kubonyeza Anza kutatumia credits za majaribio.');
- }catch(e){$('ml2LabsTestPanel').classList.remove('hidden');setStatus('ml2LabsTestStatus','Could not verify Labs readiness: '+e.message)}
+ }catch(e){setStatus('ml2LabsTestStatus','Could not verify Labs readiness: '+e.message)}
 }
 async function runMl2LabsTest(){
  const token=auth();if(!token){setStatus('ml2LabsTestStatus','Please sign in to the authorized Labs account.');return}
@@ -351,12 +357,12 @@ async function runMl2LabsTest(){
   const blob=await file.blob();if(ml2LabsVideoUrl)URL.revokeObjectURL(ml2LabsVideoUrl);
   ml2LabsVideoUrl=URL.createObjectURL(blob);$('ml2LabsTestVideo').src=ml2LabsVideoUrl;$('ml2LabsTestOutput').classList.remove('hidden');
   $('downloadMl2LabsTest').onclick=()=>{const a=document.createElement('a');a.href=ml2LabsVideoUrl;a.download='mlimani-lab-2-5s-test.mp4';a.click()};
-  setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 5. Gharama ya Wallet ya mteja: TZS 0. Kagua MP4 hapa chini.');
+  setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 5. Gharama ya Wallet ya mteja: TZS 0. Kagua MP4 hapa chini.');$('ml2LabsNav').classList.add('hidden');
  }catch(e){setStatus('ml2LabsTestStatus',e.message||'Jaribio la video limeshindwa.')}
  finally{button.disabled=false}
 }
 $('runMl2LabsTest').onclick=runMl2LabsTest;
-$('ml2LabsNav').onclick=(event)=>{event.preventDefault();showTab('ai');setTimeout(()=>$('ml2LabsTestPanel').scrollIntoView({behavior:'smooth',block:'start'}),120)};
+$('ml2LabsNav').onclick=(event)=>{event.preventDefault();showTab('labs')};
 let ml2CreationMode='text-to-video';
 function setMl2CreationMode(mode){
  ml2CreationMode=mode==='image-to-video'?'image-to-video':'text-to-video';
@@ -610,51 +616,7 @@ $('sendVideoFeedback').onclick=async()=>{
 };
 $('generateVideo').onclick=generateAiVideo;
 
-async function payVideoDirectPawaPay(){
- const token=auth();
- if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
- const phone=$('videoPawapayPhone').value.trim();
- if(!phone){setStatus('aiVideoStatus','Weka namba ya simu itakayopokea ombi la USSD.');$('videoPawapayPhone').focus();return}
- const button=$('payVideoPawapay');
- const lockedControls=Array.from(document.querySelectorAll('.quick-create input,.quick-create select,.quick-create textarea,.quick-create button'));
- const previousDisabled=lockedControls.map(control=>control.disabled);
- button.disabled=true;$('generateVideo').disabled=true;lockedControls.forEach(control=>control.disabled=true);
- try{
-  setStatus('aiVideoStatus','Tunaangalia bei na maandalizi ya malipo...');
-  const estimate=await getVideoEstimate();
-  if(!estimate||!estimate.endpointConfigured||!estimate.priceConfigured||Number(estimate.estimatedChargeTzs)<=0)throw new Error(estimate?.note||'Malipo ya video hayajawezeshwa kwa sasa.');
-  if(!estimate.voiceConfigured)throw new Error('Azure Speech haijaunganishwa. Ondoa maandishi ya sauti au subiri Admin aunganishe Azure kabla ya kulipa.');
-  const videoAmount=Math.round(Number(estimate.estimatedChargeTzs));
-  const walletBalance=Math.max(0,Math.round(Number(estimate.walletBalanceTzs)||0));
-  const shortfall=Math.max(0,videoAmount-walletBalance);
-  if(shortfall===0){setStatus('aiVideoStatus','Salio lako linatosha. Tunaanza video kutoka Wallet...');await generateAiVideo({skipConfirm:true});return}
-  const amount=Math.max(1000,shortfall);
-  if(amount>2000000)throw new Error('Kiasi cha kuongeza kwenye Wallet kimezidi kikomo cha PawaPay cha TZS 2,000,000.');
-  const resolution=$('aiResolution').value,duration=Number($('aiDuration').value);
-  const extra=amount>shortfall?'\\nKiasi cha ziada kitabaki kwenye Wallet: TZS '+(amount-shortfall).toLocaleString('sw-TZ'):'';
-  const confirmed=window.confirm('MLIMANI LAB 2.0\\nVideo: '+resolution+' · sekunde '+duration+'\\nGharama ya video: TZS '+videoAmount.toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+walletBalance.toLocaleString('sw-TZ')+'\\nKiasi cha kuongeza kupitia PawaPay: TZS '+amount.toLocaleString('sw-TZ')+extra+'\\nNamba: '+phone+'\\nThibitisha ombi la USSD. Video itaanza baada ya malipo kuthibitishwa. Endelea?');
-  if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna ombi la malipo lililotumwa.');return}
-  setStatus('aiVideoStatus','Tunatuma ombi la kuongeza salio kwa PawaPay. Angalia simu yako na uthibitishe USSD...');
-  const start=await fetch('/api/pawapay/deposits',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amountTzs:amount,phone})});
-  const deposit=await readStudioApiJson(start,'Kuanzisha malipo ya PawaPay');
-  if(!start.ok||!deposit.depositId)throw new Error(deposit.error||'PawaPay haijakubali ombi la malipo.');
-  let paid=false;
-  for(let i=0;i<90;i++){
-   await new Promise(ok=>setTimeout(ok,4000));
-   const check=await fetch('/api/pawapay/deposits/'+encodeURIComponent(deposit.depositId),{headers:{Authorization:'Bearer '+token}});
-   const state=await readStudioApiJson(check,'Kuthibitisha malipo');
-   if(!check.ok)throw new Error(state.error||'Imeshindikana kuthibitisha malipo ya PawaPay.');
-   if(String(state.status||'').toUpperCase()==='COMPLETED'&&state.credited){paid=true;break}
-   if(['REJECTED','FAILED','CANCELLED','EXPIRED'].includes(String(state.status||'').toUpperCase()))throw new Error('Malipo hayajakamilika: '+state.status+'. Hakuna video iliyoanzishwa.');
-   setStatus('aiVideoStatus','Subiri kidogo: thibitisha ombi la USSD kwenye simu yako. Tunakagua hali ya malipo...');
-  }
-  if(!paid){setStatus('aiVideoStatus','Malipo bado hayajathibitishwa. Usirudie kulipa. Fungua Wallet kukagua hali ya salio; deposit ID: '+deposit.depositId);return}
-  setStatus('aiVideoStatus','Malipo yamethibitishwa. Tunaandaa video yako sasa...');
-  await generateAiVideo({skipConfirm:true});
- }catch(error){setStatus('aiVideoStatus',error.message||'Malipo hayakukamilika.')}
- finally{lockedControls.forEach((control,index)=>control.disabled=previousDisabled[index]);button.disabled=false;$('generateVideo').disabled=false}
-}
-$('payVideoPawapay').onclick=payVideoDirectPawaPay;
+
 
 $('saveAiVideoCloud').onclick=()=>{if(!generatedVideoBlob)return;const title=$('videoTitle').value.trim()||'AI Video';const file=new File([generatedVideoBlob],'mlimani-ai-video.mp4',{type:generatedVideoBlob.type||'video/mp4'});$('saveAiVideoCloud').disabled=true;saveStudioLocal(file,'video',title,Number($('aiDuration').value),'aiVideoStatus').finally(()=>$('saveAiVideoCloud').disabled=false)};
 $('useFilmScene').onclick=()=>{const scene=$('filmScenePrompt').value.trim();if(!scene){setStatus('filmStatus','Weka scene moja kutoka kwenye script kwanza.');return}$('videoTitle').value=$('filmTitle').value.trim()||'Scene ya filamu';$('videoKeyMessage').value=scene;showTab('ai');setStatus('aiVideoStatus','Scene imehamishiwa kwenye Video Creator. Bonyeza AI iandae prompt, kagua, kisha tengeneza clip.');};
@@ -697,7 +659,39 @@ function setupCreatorToolDrawer(){
  $('closeCreatorTools').addEventListener('click',()=>{drawer.classList.remove('open');buttons.forEach(b=>b.setAttribute('aria-pressed','false'))});
 }
 
-setupCreatorToolDrawer();refreshStudioAccountStatus();
-const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess();
-refreshVideoEstimate();
+$('labs').append($('ml2LabsTestPanel'));refreshStudioAccountStatus();
+const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess();
+document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
+
+async function refreshTopWallet(){
+ const token=auth();if(!token){$('walletBalanceTop').textContent='Wallet: Ingia';return}
+ try{const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.loggedIn)throw new Error('Ingia tena');const bal=Number(d.cashBalanceTzs??d.walletBalanceTzs??0);$('walletBalanceTop').textContent='Salio: TZS '+bal.toLocaleString('sw-TZ');$('walletBalanceDetail').textContent='Salio lako la Wallet: TZS '+bal.toLocaleString('sw-TZ')}
+ catch(e){$('walletBalanceTop').textContent='Wallet';$('walletBalanceDetail').textContent='Imeshindikana kuthibitisha salio. '+e.message}
+}
+$('openWallet').onclick=()=>{$('walletDialog').classList.remove('hidden');refreshTopWallet()};
+$('closeWallet').onclick=()=> $('walletDialog').classList.add('hidden');
+$('walletDialog').addEventListener('click',e=>{if(e.target===$('walletDialog'))$('walletDialog').classList.add('hidden')});
+$('walletTopupButton').onclick=async()=>{
+ const token=auth();if(!token){setStatus('walletTopupStatus','Tafadhali ingia kwanza.');return}
+ const amount=Math.round(Number($('walletTopupAmount').value)),phone=$('walletTopupPhone').value.trim();
+ if(!Number.isFinite(amount)||amount<1000||amount>2000000){setStatus('walletTopupStatus','Kiasi kiwe kati ya TZS 1,000 na 2,000,000.');return}
+ if(!phone){setStatus('walletTopupStatus','Weka namba ya simu itakayopokea ombi la USSD.');return}
+ if(!window.confirm('Thibitisha kuongeza TZS '+amount.toLocaleString('sw-TZ')+' kwenye Wallet kupitia PawaPay kwa namba '+phone+'?'))return;
+ const button=$('walletTopupButton');button.disabled=true;
+ try{
+  setStatus('walletTopupStatus','Tunatuma ombi la USSD. Angalia simu yako...');
+  const start=await fetch('/api/pawapay/deposits',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amountTzs:amount,phone})});
+  const dep=await readStudioApiJson(start,'Kuanzisha malipo ya Wallet');if(!start.ok||!dep.depositId)throw new Error(dep.error||'PawaPay haijakubali ombi.');
+  for(let i=0;i<90;i++){
+   await new Promise(ok=>setTimeout(ok,4000));
+   const check=await fetch('/api/pawapay/deposits/'+encodeURIComponent(dep.depositId),{headers:{Authorization:'Bearer '+token}});
+   const state=await readStudioApiJson(check,'Kuthibitisha malipo');if(!check.ok)throw new Error(state.error||'Imeshindikana kuthibitisha malipo.');
+   if(String(state.status||'').toUpperCase()==='COMPLETED'&&state.credited){setStatus('walletTopupStatus','Malipo yamethibitishwa. Wallet imeongezwa.');await refreshTopWallet();return}
+   if(['REJECTED','FAILED','CANCELLED','EXPIRED'].includes(String(state.status||'').toUpperCase()))throw new Error('Malipo hayajakamilika: '+state.status);
+   setStatus('walletTopupStatus','Thibitisha ombi la USSD kwenye simu yako. Tunakagua hali ya malipo...');
+  }
+  setStatus('walletTopupStatus','Malipo bado hayajathibitishwa. Usirudie kulipa; angalia Wallet tena baadaye.');
+ }catch(e){setStatus('walletTopupStatus',e.message||'Malipo hayakukamilika.')}
+ finally{button.disabled=false}
+};
 </script></body></html>
