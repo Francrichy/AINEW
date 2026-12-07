@@ -412,7 +412,17 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       }
       return res.json({ jobId: job.id, status: 'preparing', customerStatus: 'Video inatayarishwa' });
     } catch (error) {
-      return res.status(error.status || 502).json({ error: 'Imeshindikana kupata hali ya video kwa sasa.' });
+      // Keep provider details in server logs for diagnosis; never expose provider names or credentials to customers.
+      console.error('[Mlimani Lab 2.0] Video status check failed', {
+        jobId: job?.id || req.params.id,
+        providerJobId: job?.provider_job_id || null,
+        httpStatus: Number(error.status) || 502,
+        message: String(error.message || 'Unknown status-check error').slice(0, 500)
+      });
+      return res.status(error.status || 502).json({
+        error: 'Seva imeshindwa kuthibitisha maendeleo ya video. Jaribu tena baada ya muda mfupi.',
+        retryable: !(Number(error.status) >= 400 && Number(error.status) < 500)
+      });
     }
   });
 
