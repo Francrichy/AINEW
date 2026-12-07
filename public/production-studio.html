@@ -172,6 +172,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
  <textarea id="ml2LabsTestPrompt" rows="3" maxlength="1200">A cinematic five-second establishing shot of Mount Kilimanjaro at sunrise, soft golden light, natural moving clouds, realistic cinematic photography, smooth camera movement, no text.</textarea>
  <div class="actions"><button type="button" class="btn primary" id="runMl2LabsTest" disabled>Anza jaribio la sekunde 5</button></div>
  <div id="ml2LabsTestStatus" class="status" aria-live="polite">Inakagua ruhusa ya majaribio na hifadhi...</div>
+ <div class="status" id="ml2R2HealthStatus" aria-live="polite">Hali ya hifadhi ya video haijakaguliwa.</div>
+ <div class="actions"><button type="button" class="btn soft" id="checkMl2R2Health">Kagua hifadhi ya video (R2)</button></div>
  <div class="ml2-preview-shell" id="ml2LabsPreviewShell">
   <div class="ml2-preview-head"><strong>VIDEO PREVIEW</strong><span class="pill">Mlimani Lab Studio</span></div>
   <div class="ml2-preview-empty" id="ml2LabsPreviewEmpty"><div class="preview-icon">▶</div><strong>Video yako itaonekana hapa</strong><p>Baada ya jaribio kukamilika, video itaonyeshwa hapa moja kwa moja. Unaweza kuacha ukurasa na kurudi; Studio itajaribu kurejesha jaribio lilelile.</p></div>
@@ -336,6 +338,24 @@ const $=id=>document.getElementById(id);let cameraStream=null,recorder=null,reco
 function showTab(name){const active=['record','ai','projects','film','labs'].includes(name)?name:'ai';['record','ai','projects','film','labs'].forEach(id=>{const el=$(id);if(el)el.classList.toggle('hidden',id!==active)});['music'].forEach(id=>$(id).classList.add('hidden'));document.querySelectorAll('.studio-sidebar .side-link').forEach(link=>link.classList.remove('active'));const activeLink=active==='projects'?document.querySelector('.studio-sidebar a[href*="mode=projects"]'):active==='labs'?$('ml2LabsNav'):document.querySelector('.studio-sidebar a[href*="mode=video"]'+(location.hash==='#videoPricing'?'[href*="videoPricing"]':'[href*="creator"]'));if(activeLink)activeLink.classList.add('active');const heading=document.querySelector('.intro h1'),description=document.querySelector('.intro p');if(heading&&description){heading.textContent=active==='projects'?'My Projects':active==='record'?'Video Recorder':active==='film'?'Director Mode':active==='labs'?'Mlimani Lab 2.0 · Internal Test':'Create Video';description.textContent=active==='projects'?'Angalia, pakua au futa video ulizohifadhi kwenye miradi yako.':active==='record'?'Rekodi video au pakia video kutoka kwenye kifaa chako.':active==='film'?'Panga filamu yako kwa mini-clips, storyboard na zana za hiari.':active==='labs'?'Jaribio la kiufundi la ndani la Mlimani Lab 2.0.':'Tengeneza video kwa prompt au picha yako. Chagua aina ya video na muda unaotaka.';}const chat=$('chatModeButton'),director=$('directorModeButton');if(chat&&director){chat.classList.toggle('active',active==='ai');director.classList.toggle('active',active==='film');chat.setAttribute('aria-selected',String(active==='ai'));director.setAttribute('aria-selected',String(active==='film'));}}
 $('chatModeButton').onclick=()=>showTab('ai');$('directorModeButton').onclick=()=>showTab('film');$('directorBackChatButton').onclick=()=>showTab('ai');
 let ml2LabsVideoUrl=null;
+async function checkMl2R2Health(){
+ const button=$('checkMl2R2Health'), token=auth(), status=$('ml2R2HealthStatus');
+ if(!token){status.textContent='Ingia kwenye akaunti kwanza ili kukagua hifadhi.';return}
+ button.disabled=true;button.textContent='Inakagua hifadhi...';
+ status.textContent='Inafanya jaribio dogo la kuandika, kusoma na kufuta faili ya ukaguzi. Hakuna video inayotengenezwa wala API credit ya video inayotumika.';
+ try{
+  const response=await fetch('/api/studio/storage/status',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.connected||!data.writable||!data.readable){
+   const reason=data.error||data.message||'Hifadhi haijathibitishwa. Kagua majina na thamani za R2 kwenye Render.';
+   throw new Error(reason);
+  }
+  status.textContent='IMEFAULU: R2 imeunganishwa. Kuandika: sawa · Kusoma: sawa · Kusafisha faili ya ukaguzi: '+(data.cleanup?'sawa':'haijathibitishwa')+'. Hakuna video iliyotengenezwa wala API credit ya video iliyotumika.';
+ }catch(error){
+  status.textContent='HAIJAFAULU: '+(error.message||'Imeshindikana kukagua R2.')+' Hakuna ombi la video lililotumwa.';
+ }finally{button.disabled=false;button.textContent='Kagua tena hifadhi ya video (R2)'}
+}
+$('checkMl2R2Health').onclick=checkMl2R2Health;
 async function refreshMl2LabsTestAccess(){
  const button=$('runMl2LabsTest'),token=auth();
  if(!token){button.disabled=true;setStatus('ml2LabsTestStatus','Ingia kwenye akaunti iliyoidhinishwa ya majaribio ili kuwezesha kitufe.');return}
