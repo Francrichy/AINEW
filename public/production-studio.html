@@ -65,7 +65,7 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
 .labs-test-panel{max-width:1240px;margin:16px 0 22px;border-color:#72559a;background:linear-gradient(145deg,#171321,#0f0d15)}
 .labs-test-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .labs-test-head h3{margin:9px 0 4px}.labs-test-head .help{margin:0}
-.labs-test-lock{border:1px solid #4d3c63;background:#211a30;color:#e4d5fa;border-radius:999px;padding:8px 11px;font-size:.78rem;font-weight:800}
+.labs-test-lock{border:1px solid #4d3c63;background:#211a30;color:#e4d5fa;border-radius:999px;padding:8px 11px;font-size:.78rem;font-weight:800}.labs-test-panel .btn:disabled{opacity:.88;cursor:wait;filter:saturate(.75)}.labs-test-panel .btn[aria-busy=true]{box-shadow:0 0 0 2px #f5a52455}
 /* Final Director workspace overrides (kept after the base Director rules). */
 .director-shell{grid-template-columns:220px minmax(0,1fr);gap:16px}
 .director-rail{background:#0d0c14;border-color:#302a3b;border-radius:15px;padding:10px}
@@ -332,37 +332,47 @@ function showTab(name){const active=['record','ai','projects','film','labs'].inc
 $('chatModeButton').onclick=()=>showTab('ai');$('directorModeButton').onclick=()=>showTab('film');$('directorBackChatButton').onclick=()=>showTab('ai');
 let ml2LabsVideoUrl=null;
 async function refreshMl2LabsTestAccess(){
- const token=auth();if(!token)return;
+ const button=$('runMl2LabsTest'),token=auth();
+ if(!token){button.disabled=true;setStatus('ml2LabsTestStatus','Ingia kwenye akaunti iliyoidhinishwa ya majaribio ili kuwezesha kitufe.');return}
  try{
-  const r=await fetch('/api/studio/pika/labs/status',{headers:{Authorization:'Bearer '+token}});
-  if(r.status===403||r.status===401)return;
-  const d=await r.json();if(!r.ok||!d.allowed)return;
+  const r=await fetch('/api/studio/video/labs/status',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===403||r.status===401||!d.allowed){button.disabled=true;setStatus('ml2LabsTestStatus','Akaunti hii haina ruhusa ya kufanya jaribio la ndani. Hakuna ombi la video lililotumwa.');return}
+  if(!r.ok)throw new Error(d.error||'Imeshindikana kuthibitisha ruhusa za jaribio.');
   $('ml2LabsTestPanel').classList.remove('hidden');$('ml2LabsNav').classList.remove('hidden');
   if(!d.ready){
-   $('runMl2LabsTest').disabled=true;
-   const missing=[];if(!d.providerConfigured)missing.push('video service configuration');if(!d.storageConfigured)missing.push('Cloudflare R2 storage');
-   setStatus('ml2LabsTestStatus','Jaribio limefungwa hadi '+missing.join(' and ')+' viunganishwe kwenye seva. Hakuna ombi lililotumwa wala salio la Wallet lililokatwa.');
+   button.disabled=true;button.textContent='Jaribio halijawa tayari';
+   const missing=[];if(!d.providerConfigured)missing.push('muunganisho wa video');if(!d.storageConfigured)missing.push('hifadhi ya video');
+   setStatus('ml2LabsTestStatus','Jaribio limefungwa hadi '+missing.join(' na ')+' viunganishwe kwenye seva. Hakuna ombi lililotumwa wala salio la Wallet lililokatwa.');
    return;
   }
-  $('runMl2LabsTest').disabled=false;
+  button.disabled=false;button.textContent='Anza jaribio la sekunde 5';
   setStatus('ml2LabsTestStatus','Tayari: Mlimani Lab 2.0 · 480p · sekunde 5 · Gharama ya Wallet TZS 0. Kubonyeza Anza kutatumia credits za majaribio.');
- }catch(e){setStatus('ml2LabsTestStatus','Could not verify Labs readiness: '+e.message)}
+ }catch(e){button.disabled=true;setStatus('ml2LabsTestStatus','Imeshindikana kuthibitisha kama jaribio liko tayari: '+e.message)}
 }
 async function runMl2LabsTest(){
  const token=auth();if(!token){setStatus('ml2LabsTestStatus','Please sign in to the authorized Labs account.');return}
  const prompt=$('ml2LabsTestPrompt').value.trim();if(prompt.length<8){setStatus('ml2LabsTestStatus','Enter a test prompt first.');return}
- const button=$('runMl2LabsTest');button.disabled=true;$('ml2LabsTestOutput').classList.add('hidden');
+ const button=$('runMl2LabsTest');button.disabled=true;button.textContent='Inatuma ombi la video...';button.setAttribute('aria-busy','true');$('ml2LabsTestOutput').classList.add('hidden');
  try{
   setStatus('ml2LabsTestStatus','Tunatuma jaribio la sekunde 5 katika 480p. Gharama ya Wallet ya mteja: TZS 0.');
-  const start=await fetch('/api/studio/pika/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
-  const job=await start.json();if(!start.ok||!job.jobId)throw new Error(job.error||'Jaribio halikuweza kuanzishwa.');
+  const start=await fetch('/api/studio/video/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
+  const job=await start.json().catch(()=>({}));if(!start.ok||!job.jobId)throw new Error(job.error||'Jaribio halikuweza kuanzishwa.');
+  button.textContent='Inakagua video...';
   let state='queued',latest=job;
   for(let i=0;i<120;i++){
    await new Promise(resolve=>setTimeout(resolve,5000));
-   const check=await fetch('/api/studio/video/jobs/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+token}});
-   latest=await check.json();if(!check.ok)throw new Error(latest.error||'Could not check hali ya jaribio la video.');
+   const check=await fetch('/api/studio/video/jobs/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+   latest=await check.json().catch(()=>({}));
+   if(!check.ok){
+    if(check.status>=500&&latest.retryable!==false){
+     setStatus('ml2LabsTestStatus','Ombi la video limepokelewa. Mfumo unajaribu tena kuthibitisha matokeo... Gharama ya Wallet: TZS 0.');
+     continue;
+    }
+    throw new Error(latest.error||'Imeshindikana kukagua hali ya video.');
+   }
    state=latest.status;
-   if(state==='queued')setStatus('ml2LabsTestStatus','Ombi limepokelewa. Linasubiri kuanza... Gharama ya Wallet: TZS 0.');
+   if(state==='queued'||state==='preparing')setStatus('ml2LabsTestStatus','Ombi limepokelewa. Video inatayarishwa... Gharama ya Wallet: TZS 0.');
    else if(state==='generating')setStatus('ml2LabsTestStatus','Video ya majaribio inatengenezwa... Gharama ya Wallet: TZS 0.');
    else if(state==='completed'||state==='failed'||state==='refund_review')break;
   }
@@ -374,7 +384,7 @@ async function runMl2LabsTest(){
   $('downloadMl2LabsTest').onclick=()=>{const a=document.createElement('a');a.href=ml2LabsVideoUrl;a.download='mlimani-lab-2-5s-test.mp4';a.click()};
   setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 5. Gharama ya Wallet ya mteja: TZS 0. Kagua MP4 hapa chini.');$('ml2LabsNav').classList.add('hidden');
  }catch(e){setStatus('ml2LabsTestStatus',e.message||'Jaribio la video limeshindwa.')}
- finally{button.disabled=false}
+ finally{button.disabled=false;button.textContent='Anza jaribio la sekunde 5';button.removeAttribute('aria-busy')}
 }
 $('runMl2LabsTest').onclick=runMl2LabsTest;
 $('ml2LabsNav').onclick=(event)=>{event.preventDefault();showTab('labs')};
