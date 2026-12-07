@@ -616,51 +616,7 @@ $('sendVideoFeedback').onclick=async()=>{
 };
 $('generateVideo').onclick=generateAiVideo;
 
-async function payVideoDirectPawaPay(){
- const token=auth();
- if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
- const phone=$('videoPawapayPhone').value.trim();
- if(!phone){setStatus('aiVideoStatus','Weka namba ya simu itakayopokea ombi la USSD.');$('videoPawapayPhone').focus();return}
- const button=$('payVideoPawapay');
- const lockedControls=Array.from(document.querySelectorAll('.quick-create input,.quick-create select,.quick-create textarea,.quick-create button'));
- const previousDisabled=lockedControls.map(control=>control.disabled);
- button.disabled=true;$('generateVideo').disabled=true;lockedControls.forEach(control=>control.disabled=true);
- try{
-  setStatus('aiVideoStatus','Tunaangalia bei na maandalizi ya malipo...');
-  const estimate=await getVideoEstimate();
-  if(!estimate||!estimate.endpointConfigured||!estimate.priceConfigured||Number(estimate.estimatedChargeTzs)<=0)throw new Error(estimate?.note||'Malipo ya video hayajawezeshwa kwa sasa.');
-  if(!estimate.voiceConfigured)throw new Error('Azure Speech haijaunganishwa. Ondoa maandishi ya sauti au subiri Admin aunganishe Azure kabla ya kulipa.');
-  const videoAmount=Math.round(Number(estimate.estimatedChargeTzs));
-  const walletBalance=Math.max(0,Math.round(Number(estimate.walletBalanceTzs)||0));
-  const shortfall=Math.max(0,videoAmount-walletBalance);
-  if(shortfall===0){setStatus('aiVideoStatus','Salio lako linatosha. Tunaanza video kutoka Wallet...');await generateAiVideo({skipConfirm:true});return}
-  const amount=Math.max(1000,shortfall);
-  if(amount>2000000)throw new Error('Kiasi cha kuongeza kwenye Wallet kimezidi kikomo cha PawaPay cha TZS 2,000,000.');
-  const resolution=$('aiResolution').value,duration=Number($('aiDuration').value);
-  const extra=amount>shortfall?'\\nKiasi cha ziada kitabaki kwenye Wallet: TZS '+(amount-shortfall).toLocaleString('sw-TZ'):'';
-  const confirmed=window.confirm('MLIMANI LAB 2.0\\nVideo: '+resolution+' · sekunde '+duration+'\\nGharama ya video: TZS '+videoAmount.toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+walletBalance.toLocaleString('sw-TZ')+'\\nKiasi cha kuongeza kupitia PawaPay: TZS '+amount.toLocaleString('sw-TZ')+extra+'\\nNamba: '+phone+'\\nThibitisha ombi la USSD. Video itaanza baada ya malipo kuthibitishwa. Endelea?');
-  if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna ombi la malipo lililotumwa.');return}
-  setStatus('aiVideoStatus','Tunatuma ombi la kuongeza salio kwa PawaPay. Angalia simu yako na uthibitishe USSD...');
-  const start=await fetch('/api/pawapay/deposits',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amountTzs:amount,phone})});
-  const deposit=await readStudioApiJson(start,'Kuanzisha malipo ya PawaPay');
-  if(!start.ok||!deposit.depositId)throw new Error(deposit.error||'PawaPay haijakubali ombi la malipo.');
-  let paid=false;
-  for(let i=0;i<90;i++){
-   await new Promise(ok=>setTimeout(ok,4000));
-   const check=await fetch('/api/pawapay/deposits/'+encodeURIComponent(deposit.depositId),{headers:{Authorization:'Bearer '+token}});
-   const state=await readStudioApiJson(check,'Kuthibitisha malipo');
-   if(!check.ok)throw new Error(state.error||'Imeshindikana kuthibitisha malipo ya PawaPay.');
-   if(String(state.status||'').toUpperCase()==='COMPLETED'&&state.credited){paid=true;break}
-   if(['REJECTED','FAILED','CANCELLED','EXPIRED'].includes(String(state.status||'').toUpperCase()))throw new Error('Malipo hayajakamilika: '+state.status+'. Hakuna video iliyoanzishwa.');
-   setStatus('aiVideoStatus','Subiri kidogo: thibitisha ombi la USSD kwenye simu yako. Tunakagua hali ya malipo...');
-  }
-  if(!paid){setStatus('aiVideoStatus','Malipo bado hayajathibitishwa. Usirudie kulipa. Fungua Wallet kukagua hali ya salio; deposit ID: '+deposit.depositId);return}
-  setStatus('aiVideoStatus','Malipo yamethibitishwa. Tunaandaa video yako sasa...');
-  await generateAiVideo({skipConfirm:true});
- }catch(error){setStatus('aiVideoStatus',error.message||'Malipo hayakukamilika.')}
- finally{lockedControls.forEach((control,index)=>control.disabled=previousDisabled[index]);button.disabled=false;$('generateVideo').disabled=false}
-}
-$('payVideoPawapay').onclick=payVideoDirectPawaPay;
+
 
 $('saveAiVideoCloud').onclick=()=>{if(!generatedVideoBlob)return;const title=$('videoTitle').value.trim()||'AI Video';const file=new File([generatedVideoBlob],'mlimani-ai-video.mp4',{type:generatedVideoBlob.type||'video/mp4'});$('saveAiVideoCloud').disabled=true;saveStudioLocal(file,'video',title,Number($('aiDuration').value),'aiVideoStatus').finally(()=>$('saveAiVideoCloud').disabled=false)};
 $('useFilmScene').onclick=()=>{const scene=$('filmScenePrompt').value.trim();if(!scene){setStatus('filmStatus','Weka scene moja kutoka kwenye script kwanza.');return}$('videoTitle').value=$('filmTitle').value.trim()||'Scene ya filamu';$('videoKeyMessage').value=scene;showTab('ai');setStatus('aiVideoStatus','Scene imehamishiwa kwenye Video Creator. Bonyeza AI iandae prompt, kagua, kisha tengeneza clip.');};
