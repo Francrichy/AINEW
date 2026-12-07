@@ -46,7 +46,7 @@ test('Pika estimate includes separately priced Tanzanian Swahili speech when req
   const estimate = calculatePikaPrice(5, '480p', 2600, 4, 'Habari', 15);
   assert.equal(estimate.videoChargeTzs, 800);
   assert.equal(estimate.speechChargeTzs, 1);
-  assert.equal(estimate.estimatedChargeTzs, 521);
+  assert.equal(estimate.estimatedChargeTzs, 801);
   const noSpeech = calculatePikaPrice(5, '480p', 2600, 4, '');
   assert.equal(noSpeech.speechChargeTzs, 0);
   assert.equal(noSpeech.estimatedChargeTzs, 800);
