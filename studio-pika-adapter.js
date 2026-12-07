@@ -154,7 +154,7 @@ function markupMultiplier(db) {
   return Number.isFinite(configured) && configured >= 1 ? configured : 4;
 }
 
-export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET, pluginTestAllowed = () => false }) {
+export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET, pluginTestAllowed = () => false, persistentStore = null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_pika_jobs (
       id TEXT PRIMARY KEY,
@@ -186,6 +186,64 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       created_at INTEGER NOT NULL
     );
   `);
+  // Persist internal Labs job metadata in the existing Render Postgres database.
+  // SQLite remains the fast local cache; R2 continues to hold the MP4 objects.
+  const persistentLabsReady = (async () => {
+    const pool = persistentStore?.pool;
+    if (!pool) return false;
+    await persistentStore.ready;
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS ainew_studio_pika_jobs (
+        id TEXT PRIMARY KEY,
+        user_id BIGINT NOT NULL,
+        created_at BIGINT NOT NULL,
+        updated_at BIGINT NOT NULL,
+        payload JSONB NOT NULL
+      )
+    `);
+    CREATE INDEX IF NOT EXISTS ainew_studio_pika_jobs_user_created
+      ON ainew_studio_pika_jobs(user_id, created_at DESC);
+    return true;
+  })();
+
+  async function persistLabsJob(jobId) {
+    const pool = persistentStore?.pool;
+    if (!pool || !(await persistentLabsReady)) return;
+    const job = db.prepare('SELECT * FROM studio_pika_jobs WHERE id=?').get(jobId);
+    if (!job || job.billing_status !== 'internal_test') return;
+    await pool.query(`
+      INSERT INTO ainew_studio_pika_jobs (id,user_id,created_at,updated_at,payload)
+      VALUES ($1,$2,$3,$4,$5::jsonb)
+      ON CONFLICT (id) DO UPDATE SET
+        user_id=EXCLUDED.user_id, created_at=EXCLUDED.created_at,
+        updated_at=EXCLUDED.updated_at, payload=EXCLUDED.payload
+    `, [job.id, job.user_id, job.created_at, job.updated_at, JSON.stringify(job)]);
+  }
+
+  async function restoreLabsJob(jobId, userId) {
+    const pool = persistentStore?.pool;
+    if (!pool || !(await persistentLabsReady)) return null;
+    const result = await pool.query(
+      'SELECT payload FROM ainew_studio_pika_jobs WHERE id=$1 AND user_id=$2 LIMIT 1',
+      [jobId, userId]
+    );
+    const job = result.rows[0]?.payload;
+    if (!job) return null;
+    db.prepare(`
+      INSERT OR REPLACE INTO studio_pika_jobs
+      (id,user_id,provider_job_id,prompt,duration_seconds,resolution,aspect_ratio,charge_tzs,
+       billing_status,status,storage_key,voice_id,voice_text,speech_storage_key,
+       speech_charge_tzs,error,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    `).run(
+      job.id, job.user_id, job.provider_job_id, job.prompt, job.duration_seconds,
+      job.resolution, job.aspect_ratio, job.charge_tzs, job.billing_status, job.status,
+      job.storage_key, job.voice_id, job.voice_text, job.speech_storage_key,
+      job.speech_charge_tzs, job.error, job.created_at, job.updated_at
+    );
+    return db.prepare('SELECT * FROM studio_pika_jobs WHERE id=? AND user_id=?').get(jobId, userId);
+  }
+
   const existingColumns = new Set(db.prepare('PRAGMA table_info(studio_pika_jobs)').all().map(column => column.name));
   for (const [name, definition] of [['voice_id','TEXT'],['voice_text','TEXT'],['speech_storage_key','TEXT'],['speech_charge_tzs','REAL NOT NULL DEFAULT 0']]) {
     if (!existingColumns.has(name)) db.exec('ALTER TABLE studio_pika_jobs ADD COLUMN ' + name + ' ' + definition);
@@ -200,6 +258,9 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
     }
     db.prepare("UPDATE studio_pika_jobs SET status='failed',billing_status=CASE WHEN billing_status='charged' THEN 'refunded' ELSE billing_status END,error=?,updated_at=? WHERE id=?")
       .run(String(reason || 'Video generation failed').slice(0, 500), Date.now(), job.id);
+    if (job.billing_status === 'internal_test') {
+      await persistLabsJob(job.id).catch(persistError => console.error('[Mlimani Labs] Could not persist failed test:', persistError.message));
+    }
   };
 
   app.get('/api/studio/pika/labs/status', need, (req, res) => {
@@ -215,9 +276,22 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
   });
 
   // Return the latest internal test for the signed-in user so the Studio can resume after refresh.
-  app.get('/api/studio/pika/labs/latest', need, (req, res) => {
+  app.get('/api/studio/pika/labs/latest', need, async (req, res) => {
     if (!pluginTestAllowed(req.user)) return res.status(403).json({ error: 'Labs access is restricted.' });
-    const job = db.prepare("SELECT id,status,error,updated_at FROM studio_pika_jobs WHERE user_id=? AND billing_status='internal_test' ORDER BY created_at DESC LIMIT 1").get(req.user.id);
+    let job = null;
+    try {
+      if (persistentStore?.pool && await persistentLabsReady) {
+        const saved = await persistentStore.pool.query(
+          "SELECT payload FROM ainew_studio_pika_jobs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+          [req.user.id]
+        );
+        const payload = saved.rows[0]?.payload;
+        if (payload) job = await restoreLabsJob(payload.id, req.user.id);
+      }
+    } catch (error) {
+      console.error('[Mlimani Labs] Persistent job lookup failed:', String(error.message || error).slice(0,300));
+    }
+    if (!job) job = db.prepare("SELECT id,status,error,updated_at FROM studio_pika_jobs WHERE user_id=? AND billing_status='internal_test' ORDER BY created_at DESC LIMIT 1").get(req.user.id);
     res.set('Cache-Control', 'no-store');
     if (!job) return res.json({ job: null });
     return res.json({ job: { jobId: job.id, status: job.status, error: job.error || null, updatedAt: job.updated_at } });
@@ -241,6 +315,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       .run(id, req.user.id, input.prompt, 5, '480p', input.aspectRatio, now, now);
     let submissionAttempted = false;
     try {
+      await persistLabsJob(id);
       const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
       const payload = {
         prompt: input.prompt, duration: 5, resolution: '480p',
@@ -256,11 +331,13 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
       if (!submitted.id) throw new Error('Huduma haikurudisha kitambulisho cha kazi.');
       db.prepare("UPDATE studio_pika_jobs SET provider_job_id=?,status='queued',updated_at=? WHERE id=?")
         .run(String(submitted.id), Date.now(), id);
+      await persistLabsJob(id);
       return res.status(202).json({ jobId: id, status: 'queued', internalTest: true, walletChargedTzs: 0, durationSeconds: 5, resolution: '480p', mode: imageUrl ? 'image-to-video' : 'text-to-video' });
     } catch (error) {
       const status = submissionAttempted && !(Number(error.status) >= 400 && Number(error.status) < 500) ? 'refund_review' : 'failed';
       db.prepare('UPDATE studio_pika_jobs SET status=?,error=?,updated_at=? WHERE id=?')
         .run(status, 'Internal Mlimani Lab 2.0 test failed: ' + String(error.message || 'unknown error').slice(0, 400), Date.now(), id);
+      await persistLabsJob(id).catch(persistError => console.error('[Mlimani Labs] Could not persist failed test:', persistError.message));
       return res.status(status === 'refund_review' ? 202 : (error.status || 502)).json({ jobId: id, status, internalTest: true, walletChargedTzs: 0, error: status === 'refund_review' ? 'Hali ya kazi inahitaji ukaguzi wa kiutawala; hakuna Wallet iliyokatwa.' : 'Jaribio halikukubaliwa. Hakuna Wallet iliyokatwa.' });
     }
   });
@@ -375,6 +452,10 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
 
   app.get('/api/studio/pika/jobs/:id', need, async (req, res) => {
     let job = db.prepare('SELECT * FROM studio_pika_jobs WHERE id=? AND user_id=?').get(req.params.id, req.user.id);
+    if (!job) {
+      try { job = await restoreLabsJob(req.params.id, req.user.id); }
+      catch (restoreError) { console.error('[Mlimani Labs] Job restore failed:', restoreError.message); }
+    }
     if (!job) return res.status(404).json({ error: 'Video haijapatikana.' });
     if (['completed','failed','refund_review'].includes(job.status)) {
       return res.json({ jobId: job.id, status: job.status, customerStatus: job.status === 'completed' ? 'Imekamilika' : job.status === 'refund_review' ? 'Ombi linakaguliwa' : 'Imeshindwa', error: job.error || null });
@@ -414,6 +495,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
         if (job.speech_storage_key) await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key })).catch(() => {});
         db.prepare("UPDATE studio_pika_jobs SET status='completed',billing_status=CASE WHEN billing_status='internal_test' THEN 'internal_test' ELSE 'captured' END,storage_key=?,updated_at=? WHERE id=? AND user_id=?")
           .run(expectedKey, Date.now(), job.id, req.user.id);
+        if (job.billing_status === 'internal_test') await persistLabsJob(job.id);
         return res.json({ jobId: job.id, status: 'completed', customerStatus: 'Imekamilika', durationSeconds: job.duration_seconds, resolution: job.resolution, audio: 'included', speechVoice: voiceResult });
       }
       if (['failed','cancelled'].includes(status)) {
