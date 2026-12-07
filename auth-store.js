@@ -82,5 +82,5 @@ export function createPersistentUserStore({ db, env }) {
     );
   }
 
-  return { ready, save };
+  return { ready, save, pool };
 }
