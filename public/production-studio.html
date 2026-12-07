@@ -124,7 +124,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 .wallet-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.wallet-head h2{margin:0;color:#ffd27a}.wallet-head button{font-size:1.5rem;background:#21180e;border:1px solid #65421b;color:#ffd27a;border-radius:9px;padding:3px 12px;cursor:pointer}
 #ai .quick-create> .panel:not(#ml2ImagePanel),#ai .quick-create>section.panel,#ai #prepareVideoPrompt,#ai .prompt-preview{display:none!important}
 #ai .quick-create>.grid{grid-template-columns:minmax(180px,320px);margin-top:16px}
-#ai .quick-create>.grid>div:has(#aiResolution),#ai .quick-create>.grid>div:has(#aspectRatio){display:none!important}
+#ai .quick-create>.grid>div:has(#aspectRatio){display:none!important}
 #ai .creator-tool-rail,#ai .creator-tool-drawer{display:none!important}
 #film .director-shell{grid-template-columns:minmax(0,1fr)!important}
 #film .director-rail{position:static;display:flex!important;flex-direction:row;flex-wrap:wrap;gap:6px;padding:0;border:0;background:transparent}
@@ -250,7 +250,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
    <details class="prompt-preview"><summary>Prompt iliyoboreshwa na AI (hiari kuhariri)</summary><p class="help">Usipotumia AI kuboresha prompt, maelezo yako ya mwanzo ndiyo yatatumika moja kwa moja.</p><textarea id="videoPrompt" maxlength="1600" placeholder="Baada ya kuboresha prompt kwa AI, unaweza kuikagua na kuhariri hapa."></textarea></details>
   </details>
  <div class="grid">
-  <div><label for="aiResolution">Ubora</label><select id="aiResolution"><option value="480p">480P – Trial</option><option value="768p" selected>768P – Standard</option><option value="1080p">1080P – High Quality</option></select></div>
+  <div><label for="aiResolution">Ubora</label><select id="aiResolution"><option value="480p">480P – Basic</option><option value="768p" selected>720P – Standard</option><option value="1080p">1080P – High Quality</option></select></div>
   <div><label for="aiDuration">Muda wa video</label><select id="aiDuration"><option value="5">Sekunde 5</option><option value="10">Sekunde 10</option><option value="15">Sekunde 15</option></select></div>
   <div><label for="aspectRatio">Muundo wa video</label><select id="aspectRatio"><option value="9:16">Wima – TikTok / Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div>
  </div>
