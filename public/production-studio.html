@@ -126,8 +126,20 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 #ai .quick-create>.grid{grid-template-columns:minmax(180px,320px);margin-top:16px}
 #ai .quick-create>.grid>div:has(#aiResolution),#ai .quick-create>.grid>div:has(#aspectRatio){display:none!important}
 #ai .creator-tool-rail,#ai .creator-tool-drawer{display:none!important}
-#film .director-rail{display:none!important}#film .director-shell{grid-template-columns:minmax(0,1fr)!important}
-#film .director-tool-panel{display:block!important;margin:10px 0!important}
+#film .director-shell{grid-template-columns:minmax(0,1fr)!important}
+#film .director-rail{position:static;display:flex!important;flex-direction:row;flex-wrap:wrap;gap:6px;padding:0;border:0;background:transparent}
+#film .director-rail button{min-height:36px;padding:8px 11px;font-size:.82rem}
+#film .director-tool-panel{display:none;margin:8px 0!important}
+#film .director-tool-panel.open{display:block!important}
+#film .director-extras,#film .director-settings{margin:10px 0;border:1px solid #302a3b;border-radius:13px;background:#0d0c14;padding:10px}
+#film .director-extras>summary,#film .director-settings>summary,#film .director-storyboard>summary{cursor:pointer;font-weight:800;color:#ffd27a;padding:5px}
+#film .director-storyboard{margin-top:12px}
+#film .director-storyboard[open]>.panel{margin-top:10px!important}
+#film .director-prompt{min-height:100px!important}
+#film .director-summary{gap:6px;margin:8px 0}
+#film .director-summary span{font-size:.76rem;padding:5px 8px}
+#film .director-main>.panel{padding:14px!important}
+
 #labs .labs-test-panel{display:block!important}
 @media(max-width:760px){header .account-state{justify-content:flex-end}#ai .quick-create>.grid{grid-template-columns:1fr}}
 </style></head><body>
@@ -252,8 +264,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
  <p class="help" id="studioVoiceLimit">Hiari. Usiweke maandishi kama hutaki mazungumzo ya ziada. Urefu unaoruhusiwa hutegemea muda wa video.</p>
 </div>
 <div id="videoPriceEstimate" class="status">Chagua ubora na muda kuona makadirio ya gharama.</div>
- <div class="actions"><button class="btn primary" id="generateVideo">Tengeneza Video kwa Wallet</button></div>
- <div id="aiVideoStatus" class="status">Kagua bei kabla ya kuthibitisha. Hakuna malipo yatakayofanyika bila uthibitisho wako.</div>
+ <div class="actions"><button class="btn primary" id="generateVideo">Tengeneza Video</button></div>
+ <div id="aiVideoStatus" class="status" aria-live="polite"></div>
  <div id="aiVideoOutput" class="panel hidden" style="margin-top:14px">
   <h3>Video yako imekamilika</h3>
   <video id="aiVideoPreview" class="hidden" controls playsinline></video>
@@ -291,25 +303,27 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <div class="mode-switch"><button type="button" id="directorBackChatButton">← Rudi Chat Mode</button><button type="button" class="active" aria-selected="true">Director Mode · Filamu ndefu</button></div>
 <h2>Director Mode</h2><p class="muted">Tengeneza filamu ndefu kwa kuunganisha mini-clips za sekunde 5, 10 au 15. Panga matukio na storyboard; kisha kagua kabla ya kuanza. Unaweza kuandika prompt pekee bila kuchagua zana yoyote.</p>
 <div class="director-summary"><span>Mini-clips: 5s · 10s · 15s</span><span>Urefu wa mwisho: hadi dakika 30</span><span>Storyboard inayoharirika</span></div>
-<div class="director-shell"><nav class="director-rail" aria-label="Zana za Director">
+<div class="director-shell"><div class="director-main"><details class="director-extras"><summary>Zana za ziada (hiari)</summary><nav class="director-rail" aria-label="Zana za Director">
 <button type="button" class="active" data-director-panel="avatars">👤<span>Avatars</span></button><button type="button" data-director-panel="scenes">🌄<span>Mandhari</span></button><button type="button" data-director-panel="upload">🖼️<span>Picha Zangu</span></button><button type="button" data-director-panel="templates">▤<span>Templates</span></button><button type="button" data-director-panel="audio">♫<span>Audio</span></button></nav>
-<div class="director-main">
+<div id="directorPanelAvatars" class="director-tool-panel open"><strong>Avatars (hiari)</strong><div class="tool-options"><button type="button" data-director-insert="Mhusika mkuu ni Ngina; hifadhi mwonekano na mavazi yake katika scenes zote.">Ngina</button><button type="button" data-director-insert="Mhusika mkuu ni Ethan; hifadhi mwonekano na mavazi yake katika scenes zote.">Ethan</button></div></div></details>
 <div class="panel" style="margin:0 0 12px"><label for="filmIdea">Wazo / Prompt ya filamu</label><textarea id="filmIdea" class="director-prompt" placeholder="Eleza filamu unayotaka kutengeneza. Unaweza kuandika prompt pekee na kuendelea."></textarea><p class="help">Zana za pembeni ni za hiari. Chagua tu unachohitaji.</p>
 <div class="grid"><div><label for="filmTitle">Jina la filamu</label><input id="filmTitle" placeholder="Jina la filamu"></div><div><label for="filmDuration">Urefu wa filamu</label><select id="filmDuration"><option value="1">Dakika 1</option><option value="5">Dakika 5</option><option value="10">Dakika 10</option><option value="15">Dakika 15</option><option value="20">Dakika 20</option><option value="30">Dakika 30</option></select></div></div>
-<div class="grid"><div><label for="filmGenre">Aina</label><select id="filmGenre"><option>Drama</option><option>Comedy</option><option>Action</option><option>Romance</option><option>Documentary</option><option>Family</option><option>Thriller</option></select></div><div><label for="filmLang">Lugha</label><select id="filmLang"><option>Kiswahili</option><option>English</option><option>Kiswahili and English</option></select></div></div><label for="filmNotes">Maelezo ya ziada (hiari)</label><textarea id="filmNotes" rows="2" placeholder="Wahusika, mavazi, mwendelezo wa hadithi au mtindo wa picha..."></textarea><div class="actions"><button class="btn primary" id="makeFilm">Andaa script na storyboard</button></div></div>
-<div id="directorPanelAvatars" class="director-tool-panel open"><strong>Avatars (hiari)</strong><p class="help">Ongeza mhusika kwenye maelezo ya filamu.</p><div class="tool-options"><button type="button" data-director-insert="Mhusika mkuu ni Ngina; hifadhi mwonekano na mavazi yake katika scenes zote.">Ngina</button><button type="button" data-director-insert="Mhusika mkuu ni Ethan; hifadhi mwonekano na mavazi yake katika scenes zote.">Ethan</button></div></div>
+<details class="director-settings"><summary>Mipangilio ya ziada (aina, lugha na maelezo)</summary><details class="director-settings"><summary>Mipangilio ya ziada (aina, lugha na maelezo)</summary><div class="grid"><div><label for="filmGenre">Aina</label><select id="filmGenre"><option>Drama</option><option>Comedy</option><option>Action</option><option>Romance</option><option>Documentary</option><option>Family</option><option>Thriller</option></select></div><div><label for="filmLang">Lugha</label><select id="filmLang"><option>Kiswahili</option><option>English</option><option>Kiswahili and English</option></select></div></div><label for="filmNotes">Maelezo ya ziada (hiari)</label><textarea id="filmNotes" rows="2" placeholder="Wahusika, mavazi, mwendelezo wa hadithi au mtindo wa picha..."></textarea></details></details><div class="actions"><button class="btn primary" id="makeFilm">Andaa script na storyboard</button></div></div>
+
+<details class="director-extras"><summary>Mandhari, picha, templates na audio (hiari)</summary>
 <div id="directorPanelScenes" class="director-tool-panel"><strong>Mandhari (hiari)</strong><div class="tool-options"><button type="button" data-director-insert="Mandhari: Mjini. Dumisha mwendelezo wa eneo katika scenes husika.">Mjini</button><button type="button" data-director-insert="Mandhari: Ufukweni. Dumisha mwendelezo wa eneo katika scenes husika.">Ufukweni</button><button type="button" data-director-insert="Mandhari: Hotelini. Dumisha mwendelezo wa eneo katika scenes husika.">Hotelini</button><button type="button" data-director-insert="Mandhari: Shuleni. Dumisha mwendelezo wa eneo katika scenes husika.">Shuleni</button><button type="button" data-director-insert="Mandhari: Shambani. Dumisha mwendelezo wa eneo katika scenes husika.">Shambani</button><button type="button" data-director-insert="Mandhari: Ofisini. Dumisha mwendelezo wa eneo katika scenes husika.">Ofisini</button><button type="button" data-director-insert="Mandhari: Kiwandani. Dumisha mwendelezo wa eneo katika scenes husika.">Kiwandani</button><button type="button" data-director-insert="Mandhari: Kijijini. Dumisha mwendelezo wa eneo katika scenes husika.">Kijijini</button><button type="button" data-director-insert="Mandhari: Hospitalini. Dumisha mwendelezo wa eneo katika scenes husika.">Hospitalini</button><button type="button" data-director-insert="Mandhari: Mgahawani. Dumisha mwendelezo wa eneo katika scenes husika.">Mgahawani</button><button type="button" data-director-insert="Mandhari: Nyumbani. Dumisha mwendelezo wa eneo katika scenes husika.">Nyumbani</button><button type="button" data-director-insert="Mandhari: Dukani. Dumisha mwendelezo wa eneo katika scenes husika.">Dukani</button><button type="button" data-director-insert="Mandhari: Studio. Dumisha mwendelezo wa eneo katika scenes husika.">Studio</button></div></div>
 <div id="directorPanelUpload" class="director-tool-panel"><strong>Picha Zangu</strong><p class="help">Pakia picha ya rejea. Itatumika kuongoza mwonekano wa mini-clip ya kwanza ya filamu.</p><input id="directorImageUpload" type="file" accept="image/jpeg,image/png,image/webp"><div id="directorImagePreviewWrap" class="hidden"><img id="directorImagePreview" alt="Picha ya rejea" style="max-width:180px;max-height:150px;object-fit:contain;border-radius:10px;margin-top:10px"><div class="actions"><button type="button" class="btn soft" id="removeDirectorImage">Ondoa picha</button></div></div></div>
 <div id="directorPanelTemplates" class="director-tool-panel"><strong>Templates</strong><div class="tool-options"><button type="button" data-director-insert="Muundo: tangazo lenye utangulizi, faida kuu, matumizi na mwito wa kuchukua hatua.">Tangazo la bidhaa</button><button type="button" data-director-insert="Muundo: documentary yenye utangulizi, ushahidi, mahojiano na hitimisho.">Documentary</button><button type="button" data-director-insert="Muundo: drama yenye mwanzo, changamoto, kilele na suluhisho.">Drama</button><button type="button" data-director-insert="Muundo: mafunzo yenye hatua zilizo wazi na mifano ya vitendo.">Mafunzo</button></div></div>
 <div id="directorPanelAudio" class="director-tool-panel"><strong>Audio</strong><div class="tool-options"><button type="button" data-director-insert="Sauti: mazungumzo ya Kiswahili yaliyo wazi na ya kawaida.">Mazungumzo</button><button type="button" data-director-insert="Sauti: muziki wa nyuma wa cinematic unaoendana na hisia za tukio.">Muziki wa nyuma</button><button type="button" data-director-insert="Sauti: mazingira halisi na sound effects zinazolingana na vitendo.">Sauti za mazingira</button><button type="button" data-director-insert="Sauti: voice-over ya Kiswahili inayoeleza hadithi.">Voice-over</button></div></div>
+</details>
 <div id="directorSelectionChips" class="director-selection-chips" aria-live="polite" aria-label="Chaguo ulizoongeza"></div>
-<div class="panel" style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong>Script na storyboard</strong><span class="pill" id="filmTimelineSummary">Bado hakuna scenes</span></div><label for="filmResult">Rasimu ya script</label><textarea id="filmResult" class="output" placeholder="Script na muhtasari wa hadithi vitaonekana hapa..."></textarea><div class="actions"><button class="btn soft" id="prepareFilmScenes">Gawa script kuwa mini-clips</button></div>
+<details class="director-storyboard"><summary>Script, storyboard na uhariri wa clips</summary><div class="panel" style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong>Script na storyboard</strong><span class="pill" id="filmTimelineSummary">Bado hakuna scenes</span></div><label for="filmResult">Rasimu ya script</label><textarea id="filmResult" class="output" placeholder="Script na muhtasari wa hadithi vitaonekana hapa..."></textarea><div class="actions"><button class="btn soft" id="prepareFilmScenes">Gawa script kuwa mini-clips</button></div>
 <div class="timeline-wrap"><div class="timeline-head"><strong>Storyboard / Timeline</strong></div><div class="timeline-track" id="filmTimelineTrack"><span class="timeline-note">Mini-clips zako zitaonekana hapa.</span></div></div>
 <div class="director-scene-editor"><div><label for="filmSceneSelect">Chagua mini-clip</label><select id="filmSceneSelect" disabled><option value="">Andaa scenes kwanza</option></select></div><div><label for="filmSceneDuration">Muda wa mini-clip</label><p class="help">Chagua hapa kabla ya kuandaa storyboard; unaweza kubadilisha muda wa kila clip baadaye.</p><select id="filmSceneDuration"><option value="5">Sekunde 5</option><option value="10">Sekunde 10</option><option value="15" selected>Sekunde 15</option></select></div></div>
 <label for="filmSceneEditorPrompt">Maelezo ya mini-clip</label><textarea id="filmSceneEditorPrompt" rows="4" placeholder="Chagua clip ili kuhariri..." disabled></textarea><div class="actions"><button class="btn soft" id="saveFilmScene" type="button" disabled>Hifadhi mabadiliko</button><button class="btn soft" id="regenerateFilmScene" type="button" disabled>AI iboreshe clip</button></div>
 <details class="prompt-preview"><summary>Hariri JSON ya scenes (chaguo la ziada)</summary><textarea id="filmScenesJson" rows="8" class="output" placeholder='{"scenes":[]}'></textarea></details>
 <div class="actions"><button class="btn primary" id="startFilmRender">Tengeneza filamu yote</button><button class="btn gold hidden" id="downloadFilmOutput">Pakua filamu (MP4)</button></div><div class="status" id="filmRenderStatus">Kagua storyboard na gharama kabla ya kuanza. Hakuna malipo yatakayofanyika bila uthibitisho wako.</div><div class="progress-wrap"><progress id="filmProgress" max="100" value="0"></progress><span id="filmProgressText">0%</span></div>
-<label for="filmScenePrompt">Hamisha mini-clip kwenda Chat Mode</label><textarea id="filmScenePrompt" rows="2" placeholder="Chagua clip unayotaka kuendeleza kama video fupi..."></textarea><div class="actions"><button class="btn soft" id="useFilmScene">Tumia kwenye Chat Mode</button><button class="btn soft" id="downloadFilm">Pakua script</button></div><div class="status" id="filmStatus">Unaweza kuandaa script na storyboard, kisha kuhariri clips moja moja.</div></div>
+<label for="filmScenePrompt">Hamisha mini-clip kwenda Chat Mode</label><textarea id="filmScenePrompt" rows="2" placeholder="Chagua clip unayotaka kuendeleza kama video fupi..."></textarea><div class="actions"><button class="btn soft" id="useFilmScene">Tumia kwenye Chat Mode</button><button class="btn soft" id="downloadFilm">Pakua script</button></div><div class="status" id="filmStatus">Unaweza kuandaa script na storyboard, kisha kuhariri clips moja moja.</div></div></details>
 </div></div></section>
 </main>
 <script>
@@ -381,7 +395,7 @@ function setMl2CreationMode(mode){
 $('ml2TextMode').onclick=()=>setMl2CreationMode('text-to-video');
 $('ml2ImageMode').onclick=()=>setMl2CreationMode('image-to-video');
 
-document.querySelectorAll('[data-director-panel]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-director-panel]').forEach(b=>b.classList.toggle('active',b===button));document.querySelectorAll('.director-tool-panel').forEach(panel=>panel.classList.remove('open'));const panel=$('directorPanel'+button.dataset.directorPanel[0].toUpperCase()+button.dataset.directorPanel.slice(1));if(panel)panel.classList.add('open')}));
+document.querySelectorAll('[data-director-panel]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-director-panel]').forEach(b=>b.classList.toggle('active',b===button));document.querySelectorAll('.director-tool-panel').forEach(panel=>panel.classList.remove('open'));const panel=$('directorPanel'+button.dataset.directorPanel[0].toUpperCase()+button.dataset.directorPanel.slice(1));if(panel){panel.classList.add('open');const owner=panel.closest('details');if(owner)owner.open=true;document.querySelectorAll('.director-extras').forEach(d=>{if(d!==owner)d.open=false})}}));
 const selectedDirectorOptions=new Map();function renderDirectorSelections(){const wrap=$('directorSelectionChips');wrap.replaceChildren();for(const [value,label] of selectedDirectorOptions){const chip=document.createElement('button');chip.type='button';chip.textContent=label;chip.title='Ondoa '+label;chip.setAttribute('aria-label','Ondoa '+label);chip.addEventListener('click',()=>{selectedDirectorOptions.delete(value);const notes=$('filmNotes');notes.value=notes.value.split('\\n').filter(line=>line!==value).join('\\n');document.querySelectorAll('[data-director-insert]').forEach(b=>{if(b.dataset.directorInsert===value)b.classList.remove('selected')});renderDirectorSelections()});wrap.appendChild(chip)}}document.querySelectorAll('[data-director-insert]').forEach(button=>button.addEventListener('click',()=>{const notes=$('filmNotes'),value=button.dataset.directorInsert;if(selectedDirectorOptions.has(value)){selectedDirectorOptions.delete(value);notes.value=notes.value.split('\\n').filter(line=>line!==value).join('\\n');button.classList.remove('selected')}else{selectedDirectorOptions.set(value,button.textContent.trim());notes.value=(notes.value.trim()?notes.value.trim()+'\\n':'')+value;button.classList.add('selected')}renderDirectorSelections()}));
 let directorReferenceImage='';
 $('directorImageUpload').addEventListener('change',()=>{const file=$('directorImageUpload').files?.[0];if(!file){$('directorImagePreviewWrap').classList.add('hidden');return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){$('directorImageUpload').value='';setStatus('filmStatus','Pakia JPEG, PNG au WebP isiyozidi MB 5.');return}const reader=new FileReader();reader.onload=()=>{directorReferenceImage=String(reader.result||'');$('directorImagePreview').src=directorReferenceImage;$('directorImagePreviewWrap').classList.remove('hidden')};reader.readAsDataURL(file)});
@@ -507,16 +521,16 @@ async function getVideoEstimate(){
 }
 async function refreshVideoEstimate(){
  if(!auth()){
-  setStatus('videoPriceEstimate','Ingia kwenye akaunti ili kuona bei ya Mlimani Lab 2.0 na salio la Wallet.');
+  setStatus('videoPriceEstimate','Ingia ili kuona makadirio ya bei.');
   $('generateVideo').disabled=true;return;
  }
  try{
   const d=await getVideoEstimate();
-  const lines='Mlimani Lab 2.0 · '+d.resolution+' · sekunde '+d.durationSeconds+'\\nVideo: TZS '+Number(d.videoChargeTzs).toLocaleString('sw-TZ')+(Number(d.speechChargeTzs)>0?'\\nSauti ya '+d.voice+': TZS '+Number(d.speechChargeTzs).toLocaleString('sw-TZ'):'')+'\\nJumla ya makadirio: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+(d.note?'\\n'+d.note:'');
-  setStatus('videoPriceEstimate',lines);
+  const speechChargeTzs=Number(d.speechChargeTzs||0);const lines='Makadirio: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ');
+   setStatus('videoPriceEstimate',lines);
   $('generateVideo').disabled=!d.enabled;
  }catch(e){
-  setStatus('videoPriceEstimate','Mlimani Lab 2.0: '+e.message);
+  setStatus('videoPriceEstimate','Makadirio ya bei hayapatikani kwa sasa.');
   $('generateVideo').disabled=true;
  }
 }
@@ -633,7 +647,7 @@ async function refreshStudioAccountStatus(){
   const d=await r.json().catch(()=>({}));
   if(r.status===401||!d.loggedIn){localStorage.removeItem('t');box.innerHTML='<span class="account-label">Hujaingia kwenye akaunti</span><a href="/login">Ingia</a><a href="/register">Jisajili</a>';const gen=$('generateVideo');if(gen){gen.disabled=true;gen.textContent='Ingia ili kutengeneza video'}return}
   box.innerHTML='<span class="account-label">Umeingia: '+String(d.name||d.email||'Akaunti').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</span><button type="button" id="studioLogout">Toka</button>';
-  const gen=$('generateVideo');if(gen){gen.disabled=false;gen.textContent='Tengeneza Video kwa Wallet'}
+  const gen=$('generateVideo');if(gen){gen.disabled=false;gen.textContent='Tengeneza Video'}
   $('studioLogout').onclick=()=>{localStorage.removeItem('t');location.href='/'};
  }catch(e){box.innerHTML='<span class="account-label">Hali ya akaunti haijathibitishwa</span><a href="/login">Ingia</a>'}
 }
