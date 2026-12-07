@@ -31,6 +31,15 @@ h1{font-size:clamp(2.8rem,5.4vw,5.4rem);line-height:.99;letter-spacing:-.07em;ma
 .reel-caption{position:absolute;z-index:2;left:25px;right:25px;bottom:24px}.reel-caption strong{display:block;font-size:1.55rem;letter-spacing:-.04em}.reel-caption span{color:#c8bfd5;font-size:.8rem}
 .showreel-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:transparent}
 .showreel-video:not([src]){display:none}
+.showreel-video{display:block}
+.showreel:after{z-index:2}
+.showcase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.showcase-card{position:relative;min-height:220px;overflow:hidden;border:1px solid #ffffff24;border-radius:18px;background:#11101a;isolation:isolate}
+.showcase-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.showcase-card:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#08070fe8);pointer-events:none}
+.showcase-card strong{position:absolute;z-index:1;left:16px;bottom:15px;font-size:.95rem;letter-spacing:.01em}
+@media(max-width:900px){.showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.showcase-grid{grid-template-columns:1fr}.showcase-card{min-height:210px}}
 .section{padding:48px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}.section-head h2{font-size:1.55rem;letter-spacing:-.04em;margin:0}.section-head p{color:var(--muted);margin:7px 0 0;font-size:.88rem}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.mode{display:flex;gap:15px;align-items:flex-start;padding:21px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#171422,#100f17);transition:.2s}.mode:hover{transform:translateY(-4px);border-color:#8869b4}.mode-icon{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;background:#302044;color:#e5caff;font-size:1.35rem}.mode strong{display:block;margin:2px 0 6px}.mode p{margin:0;color:#a69fb3;font-size:.78rem;line-height:1.55}
 .prompt-card{margin:18px 0 0;padding:9px;border:1px solid #5c4775;border-radius:18px;background:#15111f;display:flex;gap:10px;box-shadow:0 12px 40px #0005}.prompt-card input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:white;padding:12px 14px}.prompt-card button{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(100deg,#b99aff,#e9a0f4);color:#1a1025;font-weight:900;cursor:pointer}
@@ -65,11 +74,21 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <div class="hero-actions"><a class="action primary" href="/production-studio.html?mode=video">Start Creating Video ↗</a></div>
 <div class="trust"><span>✦ Text to Video</span><span>▶ 720p & 1080p</span><span>♫ Motion & Sound</span></div>
 </div>
-<div class="showreel" id="showcase" aria-label="Mlimani Labs Studio video showcase">
-<div class="showreel-art"><div class="orbit"></div><div class="scene-silhouette"></div></div>
+<div class="showreel" id="showcase" aria-label="Mlimani AI homepage video showcase">
+<video class="showreel-video" src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/FASHION.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Fashion video showcase"></video>
 <div class="reel-top"><span class="reel-tag">MLIMANI AI SHOWCASE</span><span class="reel-tag">VIDEO PREVIEW</span></div>
-<div class="reel-play" aria-hidden="true">▶</div>
-<div class="reel-caption"><strong>Your imagination, in motion.</strong><span>AI-generated showreel will appear here</span></div>
+<div class="reel-caption"><strong>Ideas brought to life.</strong><span>Explore examples of AI video creation</span></div>
+</div>
+</section>
+<section class="section" id="video-examples">
+<div class="section-head"><div><h2>Explore what you can create</h2><p>Real video examples playing automatically. These are showcase previews, not selectable assets.</p></div></div>
+<div class="showcase-grid">
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/BUSINESS%20DAY%20TIME.mp4" autoplay muted loop playsinline preload="none"></video><strong>Business & lifestyle</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/FOREST.mp4" autoplay muted loop playsinline preload="none"></video><strong>Forest scenes</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/NATURE.mp4" autoplay muted loop playsinline preload="none"></video><strong>Nature stories</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/SAVANA.mp4" autoplay muted loop playsinline preload="none"></video><strong>Savannah landscapes</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/TRAFFIC%20JAM.mp4" autoplay muted loop playsinline preload="none"></video><strong>City moments</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/WATER%20FALLS.mp4" autoplay muted loop playsinline preload="none"></video><strong>Water & motion</strong></article>
 </div>
 </section>
 <section class="section">
