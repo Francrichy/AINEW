@@ -33,11 +33,11 @@ test('Pika request defaults to 768p and 16:9 and validates image format', () => 
 
 test('Pika media URLs require HTTPS and an approved Pika host', () => {
   assert.equal(parsePikaUrl('https://cdn.pika.art/video.mp4').hostname, 'cdn.pika.art');
-  assert.throws(() => parsePikaUrl('http://cdn.pika.art/video.mp4'), /seva salama ya Pika/);
-  assert.throws(() => parsePikaUrl('https://example.com/video.mp4'), /seva salama ya Pika/);
-  assert.throws(() => parsePikaUrl('https://cdn.pika.art.evil.example/video.mp4'), /seva salama ya Pika/);
+  assert.throws(() => parsePikaUrl('http://cdn.pika.art/video.mp4'), /seva salama ya huduma/);
+  assert.throws(() => parsePikaUrl('https://example.com/video.mp4'), /seva salama ya huduma/);
+  assert.throws(() => parsePikaUrl('https://cdn.pika.art.evil.example/video.mp4'), /seva salama ya huduma/);
   assert.equal(parsePikaUrl('https://upload.r2.pika.art/signed', { upload: true }).hostname, 'upload.r2.pika.art');
-  assert.throws(() => parsePikaUrl('https://cdn.pika.art/signed', { upload: true }), /seva salama ya Pika/);
+  assert.throws(() => parsePikaUrl('https://cdn.pika.art/signed', { upload: true }), /seva salama ya huduma/);
 });
 
 test('Pika estimate includes separately priced Tanzanian Swahili speech when requested', () => {

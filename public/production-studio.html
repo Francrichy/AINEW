@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173b2c"><title>Mlimani Labs Studio</title>
+<html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173b2c"><title>Mlimani Lab 2.0</title>
 <style>
 :root{color-scheme:dark;--bg:#07070b;--panel:#101017;--panel2:#171321;--line:#30283d;--muted:#a5a1b5;--text:#f7f4ff;--violet:#a78bfa;--pink:#e879f9;--cyan:#67e8f9;--gold:#f2b544}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#35205b 0,transparent 42%),var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
@@ -35,13 +35,13 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
 .quick-create>label{font-size:1rem;letter-spacing:-.01em}
 .quick-create textarea#videoKeyMessage{min-height:136px;background:linear-gradient(145deg,#11101a,#0c0b12);border-color:#4b3b60;border-radius:15px;font-size:1.02rem;line-height:1.55;padding:16px}
 .quick-create textarea:focus,.quick-create input:focus,.quick-create select:focus{outline:2px solid #a78bfa;outline-offset:1px;border-color:#a78bfa}
-.pika-mode-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:760px;margin:16px 0 20px}
-.pika-mode-card{display:flex;align-items:center;gap:12px;text-align:left;min-height:76px;padding:13px 16px;border:1px solid #393346;border-radius:14px;background:#111019;color:#f7f4ff;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
-.pika-mode-card:hover{border-color:#8063a5;transform:translateY(-1px)}
-.pika-mode-card.active{border-color:#a78bfa;background:linear-gradient(110deg,#211a30,#171321);box-shadow:inset 0 0 0 1px #a78bfa55}
-.pika-mode-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:#2b2140;color:#d9c2ff;font-size:1.2rem}
-.pika-mode-card strong,.pika-mode-card small{display:block}.pika-mode-card strong{font-size:.94rem}.pika-mode-card small{margin-top:4px;color:#aaa2b5;font-size:.78rem;font-weight:500}
-.pika-image-panel{max-width:100%;border-color:#4b3b60!important;background:linear-gradient(145deg,#15121f,#100e17)!important}
+.ml2-mode-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:760px;margin:16px 0 20px}
+.ml2-mode-card{display:flex;align-items:center;gap:12px;text-align:left;min-height:76px;padding:13px 16px;border:1px solid #393346;border-radius:14px;background:#111019;color:#f7f4ff;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.ml2-mode-card:hover{border-color:#8063a5;transform:translateY(-1px)}
+.ml2-mode-card.active{border-color:#a78bfa;background:linear-gradient(110deg,#211a30,#171321);box-shadow:inset 0 0 0 1px #a78bfa55}
+.ml2-mode-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:#2b2140;color:#d9c2ff;font-size:1.2rem}
+.ml2-mode-card strong,.ml2-mode-card small{display:block}.ml2-mode-card strong{font-size:.94rem}.ml2-mode-card small{margin-top:4px;color:#aaa2b5;font-size:.78rem;font-weight:500}
+.ml2-image-panel{max-width:100%;border-color:#4b3b60!important;background:linear-gradient(145deg,#15121f,#100e17)!important}
 .scene-library{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
 .scene-card{border-radius:13px;background:#12111a;border-color:#353044}
 .scene-art{height:104px}.scene-card strong{padding:9px 10px 0}.scene-card small{padding:3px 10px 10px}
@@ -57,7 +57,7 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
  .studio-sidebar .side-brand{display:none}.studio-sidebar a.side-link{white-space:nowrap;min-height:40px;padding:9px 12px}
  header{padding:10px 14px;position:static}.studio-sidebar .side-foot{display:none}
  main{margin:0 auto;padding:16px 12px 34px}
- .pika-mode-switch{grid-template-columns:1fr;gap:8px}.pika-mode-card{min-height:66px}
+ .ml2-mode-switch{grid-template-columns:1fr;gap:8px}.ml2-mode-card{min-height:66px}
  .scene-library{grid-template-columns:repeat(2,minmax(0,1fr))}
  .director-shell{grid-template-columns:1fr}
 }
@@ -74,10 +74,27 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
 .director-main>.panel,.director-tool-panel{border-radius:15px}
 .timeline-wrap{background:#0d0c14;border-color:#383044}
 @media(max-width:760px){.director-shell{grid-template-columns:1fr}.director-rail{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}.director-rail button{justify-content:center;flex-direction:column;gap:4px;padding:9px 5px;font-size:.78rem;text-align:center}}
+
+/* Mlimani Lab 2.0 visual identity, inspired by the supplied black-and-amber Studio layout. */
+:root{color-scheme:dark;--bg:#000;--panel:#0c0c0e;--panel2:#141417;--line:#26262b;--muted:#8b8b94;--violet:#f5a524;--pink:#ff6a3d;--cyan:#ffd27a;--gold:#f5a524}
+body{background:radial-gradient(ellipse at 50% -15%,#3b210d 0,transparent 43%),#000}
+.studio-sidebar{background:linear-gradient(180deg,#0c0c0e,#080809);border-right:1px solid #26262b}
+.studio-sidebar a.side-link{color:#c9c9d0;border-radius:9px}
+.studio-sidebar a.side-link:hover,.studio-sidebar a.side-link.active{background:#21180e;border-color:#65421b;box-shadow:inset 3px 0 #f5a524;color:#fff}
+header{background:#090909ed;border-bottom:1px solid #26262b}
+.intro .pill,.pill{background:#21180e;border:1px solid #65421b;color:#ffd27a}
+.btn.primary,.tabs button[aria-selected=true],.mode-switch button.active{background:linear-gradient(110deg,#f5a524,#ff6a3d);color:#160e05;border-color:transparent}
+.panel{background:linear-gradient(145deg,#141417,#0c0c0e);border-color:#26262b}
+input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset:1px;border-color:#f5a524}
+.ml2-mode-card.active{border-color:#f5a524;background:linear-gradient(110deg,#21180e,#171417);box-shadow:inset 0 0 0 1px #f5a52455}
+.labs-test-panel{border-color:#72501e;background:linear-gradient(145deg,#17130d,#0f0d0b)}
+.labs-test-lock{border-color:#72501e;background:#21180e;color:#ffdc9a}
+@media(max-width:760px){.studio-sidebar a.side-link.active{box-shadow:inset 0 -3px #f5a524}}
+
 </style></head><body>
-<aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LABS STUDIO</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><div class="side-foot">Mlimani Labs Studio</div></aside>
-<header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Labs Studio">MLIMANI LABS STUDIO</a><nav><a href="/">← Rudi Studio</a></nav></header>
-<main><div class="intro"><span class="pill">MLIMANI LABS STUDIO</span><h1>Create Video</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
+<aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB 2.0</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab 2.0</div></aside>
+<header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab 2.0">MLIMANI LAB 2.0</a><nav><a href="/">← Rudi Studio</a></nav></header>
+<main><div class="intro"><span class="pill">MLIMANI LAB 2.0</span><h1>Create Video</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
 
 <section id="record" class="panel">
 <div class="launch-hidden" aria-hidden="true"><h2>Video yako mwenyewe</h2><p class="muted">Tumia kamera ya simu/kompyuta au chagua video iliyopo kwenye kifaa chako.</p>
@@ -91,18 +108,18 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
 <p class="help">Miradi yako ya kurekodi na kupakia video inapatikana kwenye ukurasa tofauti wa miradi.</p>
 </section>
 <section id="projects" class="panel hidden"><h2>My Projects</h2><p class="help">Angalia na pakua video ulizohifadhi kwenye kifaa hiki na browser hii. Miradi haitasawazishwa kwenye vifaa vingine.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua miradi yako...</div><div id="projectList"></div></section>
-<section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Tengeneza video za AI zenye mwendo na sauti kupitia Mlimani Labs Studio. Chagua ubora wa 480p, 768p au 1080p, muda wa video na mtindo unaopendelea. Unaweza kuongeza voice-over ya Kiswahili kwa Rehema au Daudi. Kagua gharama kabla ya kuthibitisha.</p><div class="mode-switch" role="tablist" aria-label="Chagua aina ya utengenezaji"><button type="button" id="chatModeButton" class="active" aria-selected="true">Chat Mode · Video fupi</button><button type="button" id="directorModeButton" aria-selected="false">Director Mode · Filamu ndefu</button></div>
-<div class="pika-mode-switch" role="group" aria-label="Video generation mode">
- <button type="button" class="pika-mode-card active" id="pikaTextMode" data-pika-mode="text-to-video" aria-pressed="true"><span class="pika-mode-icon">✦</span><span><strong>Text to Video</strong><small>Turn a prompt into a new video</small></span></button>
- <button type="button" class="pika-mode-card" id="pikaImageMode" data-pika-mode="image-to-video" aria-pressed="false"><span class="pika-mode-icon">▧</span><span><strong>Image to Video</strong><small>Animate an image or Mlimani avatar</small></span></button>
+<section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Tengeneza video za AI zenye mwendo na sauti kupitia Mlimani Lab 2.0. Chagua ubora wa 480p, 768p au 1080p, muda wa video na mtindo unaopendelea. Unaweza kuongeza voice-over ya Kiswahili kwa Rehema au Daudi. Kagua gharama kabla ya kuthibitisha.</p><div class="mode-switch" role="tablist" aria-label="Chagua aina ya utengenezaji"><button type="button" id="chatModeButton" class="active" aria-selected="true">Chat Mode · Video fupi</button><button type="button" id="directorModeButton" aria-selected="false">Director Mode · Filamu ndefu</button></div>
+<div class="ml2-mode-switch" role="group" aria-label="Video generation mode">
+ <button type="button" class="ml2-mode-card active" id="ml2TextMode" data-ml2-mode="text-to-video" aria-pressed="true"><span class="ml2-mode-icon">✦</span><span><strong>Text to Video</strong><small>Turn a prompt into a new video</small></span></button>
+ <button type="button" class="ml2-mode-card" id="ml2ImageMode" data-ml2-mode="image-to-video" aria-pressed="false"><span class="ml2-mode-icon">▧</span><span><strong>Image to Video</strong><small>Animate an image or Mlimani avatar</small></span></button>
 </div>
-<section id="pikaLabsTestPanel" class="panel labs-test-panel hidden" aria-label="Mlimani Labs internal Pika test">
- <div class="labs-test-head"><div><span class="pill">INTERNAL LABS</span><h3>Pika H3 Flex · 5-second test</h3><p class="help">Internal provider test only. Fixed at 480p and five seconds. It does not deduct the customer Wallet.</p></div><span class="labs-test-lock">Wallet charge: TZS 0</span></div>
- <label for="pikaLabsTestPrompt">Test prompt</label>
- <textarea id="pikaLabsTestPrompt" rows="3" maxlength="1200">A cinematic five-second establishing shot of Mount Kilimanjaro at sunrise, soft golden light, natural moving clouds, realistic cinematic photography, smooth camera movement, no text.</textarea>
- <div class="actions"><button type="button" class="btn primary" id="runPikaLabsTest" disabled>Run internal 5-second test</button></div>
- <div id="pikaLabsTestStatus" class="status" aria-live="polite">Checking internal test access and storage readiness...</div>
- <div id="pikaLabsTestOutput" class="hidden"><video id="pikaLabsTestVideo" controls playsinline></video><div class="actions"><button type="button" class="btn soft" id="downloadPikaLabsTest">Download test MP4</button></div></div>
+<section id="ml2LabsTestPanel" class="panel labs-test-panel hidden" aria-label="Mlimani Lab 2.0 internal test">
+ <div class="labs-test-head"><div><span class="pill">MLIMANI LAB 2.0 · PRIVATE TEST</span><h3>Mlimani Lab 2.0 · 5-second test</h3><p class="help">Jaribio la ndani pekee. Ubora umewekwa 480p na muda sekunde tano. Halikati salio la Wallet la mteja.</p></div><span class="labs-test-lock">Gharama ya Wallet: TZS 0</span></div>
+ <label for="ml2LabsTestPrompt">Maelezo ya jaribio</label>
+ <textarea id="ml2LabsTestPrompt" rows="3" maxlength="1200">A cinematic five-second establishing shot of Mount Kilimanjaro at sunrise, soft golden light, natural moving clouds, realistic cinematic photography, smooth camera movement, no text.</textarea>
+ <div class="actions"><button type="button" class="btn primary" id="runMl2LabsTest" disabled>Anza jaribio la sekunde 5</button></div>
+ <div id="ml2LabsTestStatus" class="status" aria-live="polite">Inakagua ruhusa ya majaribio na hifadhi...</div>
+ <div id="ml2LabsTestOutput" class="hidden"><video id="ml2LabsTestVideo" controls playsinline></video><div class="actions"><button type="button" class="btn soft" id="downloadMl2LabsTest">Pakua video ya majaribio</button></div></div>
 </section>
 <div class="quick-create">
  <label for="videoKeyMessage">Prompt / maelezo ya video</label>
@@ -150,7 +167,7 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
   <p class="scene-selected-note" id="sceneSelectedNote">Hakuna mazingira yaliyochaguliwa. AI inaweza kuchagua yenyewe.</p>
  </section>
  <div class="actions"><button type="button" id="prepareVideoPrompt" class="btn soft">✨ Boresha prompt kwa AI (hiari)</button></div>
- <div id="pikaImagePanel" class="panel pika-image-panel hidden" style="margin:14px 0;padding:14px;background:#100e17">
+ <div id="ml2ImagePanel" class="panel ml2-image-panel hidden" style="margin:14px 0;padding:14px;background:#100e17">
   <strong>Picha ya kuanzia</strong>
   <p class="help">Chagua Ngina au Ethan, au pakia picha yako ya mazingira, bidhaa au mhusika. Picha hiyo itatumika kama fremu ya kwanza ya video.</p>
   <div class="grid">
@@ -258,69 +275,70 @@ main{max-width:1500px;margin:0 auto 0 236px;padding:26px clamp(18px,3vw,44px) 60
 const $=id=>document.getElementById(id);let cameraStream=null,recorder=null,recordedBlob=null,recordedUrl=null,uploadUrl=null,recordChunks=[],recordStart=0,tick=null,aiJob=null;
 function showTab(name){const active=['record','ai','projects','film'].includes(name)?name:'ai';['record','ai','projects','film'].forEach(id=>$(id).classList.toggle('hidden',id!==active));['music'].forEach(id=>$(id).classList.add('hidden'));document.querySelectorAll('.studio-sidebar .side-link').forEach(link=>link.classList.remove('active'));const activeLink=active==='projects'?document.querySelector('.studio-sidebar a[href*="mode=projects"]'):document.querySelector('.studio-sidebar a[href*="mode=video"]'+(location.hash==='#videoPricing'?'[href*="videoPricing"]':'[href*="creator"]'));if(activeLink)activeLink.classList.add('active');const heading=document.querySelector('.intro h1'),description=document.querySelector('.intro p');if(heading&&description){heading.textContent=active==='projects'?'My Projects':active==='record'?'Video Recorder':active==='film'?'Director Mode':'Create Video';description.textContent=active==='projects'?'Angalia, pakua au futa video ulizohifadhi kwenye miradi yako.':active==='record'?'Rekodi video au pakia video kutoka kwenye kifaa chako.':active==='film'?'Panga filamu yako kwa mini-clips, storyboard na zana za hiari.':'Tengeneza video fupi kwa prompt yako; zana za ziada ni hiari.';}const chat=$('chatModeButton'),director=$('directorModeButton');if(chat&&director){chat.classList.toggle('active',active==='ai');director.classList.toggle('active',active==='film');chat.setAttribute('aria-selected',String(active==='ai'));director.setAttribute('aria-selected',String(active==='film'));}}
 $('chatModeButton').onclick=()=>showTab('ai');$('directorModeButton').onclick=()=>showTab('film');$('directorBackChatButton').onclick=()=>showTab('ai');
-let pikaLabsVideoUrl=null;
-async function refreshPikaLabsTestAccess(){
+let ml2LabsVideoUrl=null;
+async function refreshMl2LabsTestAccess(){
  const token=auth();if(!token)return;
  try{
-  const r=await fetch('/api/studio/pika/labs/status',{headers:{Authorization:'Bearer '+token}});
+  const r=await fetch('/api/studio/video/labs/status',{headers:{Authorization:'Bearer '+token}});
   if(r.status===403||r.status===401)return;
   const d=await r.json();if(!r.ok||!d.allowed)return;
-  $('pikaLabsTestPanel').classList.remove('hidden');
+  $('ml2LabsTestPanel').classList.remove('hidden');$('ml2LabsNav').classList.remove('hidden');
   if(!d.ready){
-   $('runPikaLabsTest').disabled=true;
-   const missing=[];if(!d.providerConfigured)missing.push('Pika API key');if(!d.storageConfigured)missing.push('Cloudflare R2 storage');
-   setStatus('pikaLabsTestStatus','Internal test is locked until '+missing.join(' and ')+' are configured in Render. No Pika request or Wallet charge has been made.');
+   $('runMl2LabsTest').disabled=true;
+   const missing=[];if(!d.providerConfigured)missing.push('video service configuration');if(!d.storageConfigured)missing.push('Cloudflare R2 storage');
+   setStatus('ml2LabsTestStatus','Jaribio limefungwa hadi '+missing.join(' and ')+' viunganishwe kwenye seva. Hakuna ombi lililotumwa wala salio la Wallet lililokatwa.');
    return;
   }
-  $('runPikaLabsTest').disabled=false;
-  setStatus('pikaLabsTestStatus','Ready: Pika H3 Flex · 480p · 5 seconds · Wallet charge TZS 0. Clicking Run will use Pika API credits.');
- }catch(e){$('pikaLabsTestPanel').classList.remove('hidden');setStatus('pikaLabsTestStatus','Could not verify Labs readiness: '+e.message)}
+  $('runMl2LabsTest').disabled=false;
+  setStatus('ml2LabsTestStatus','Tayari: Mlimani Lab 2.0 · 480p · sekunde 5 · Gharama ya Wallet TZS 0. Kubonyeza Anza kutatumia credits za majaribio.');
+ }catch(e){$('ml2LabsTestPanel').classList.remove('hidden');setStatus('ml2LabsTestStatus','Could not verify Labs readiness: '+e.message)}
 }
-async function runPikaLabsTest(){
- const token=auth();if(!token){setStatus('pikaLabsTestStatus','Please sign in to the authorized Labs account.');return}
- const prompt=$('pikaLabsTestPrompt').value.trim();if(prompt.length<8){setStatus('pikaLabsTestStatus','Enter a test prompt first.');return}
- const button=$('runPikaLabsTest');button.disabled=true;$('pikaLabsTestOutput').classList.add('hidden');
+async function runMl2LabsTest(){
+ const token=auth();if(!token){setStatus('ml2LabsTestStatus','Please sign in to the authorized Labs account.');return}
+ const prompt=$('ml2LabsTestPrompt').value.trim();if(prompt.length<8){setStatus('ml2LabsTestStatus','Enter a test prompt first.');return}
+ const button=$('runMl2LabsTest');button.disabled=true;$('ml2LabsTestOutput').classList.add('hidden');
  try{
-  setStatus('pikaLabsTestStatus','Submitting the fixed five-second 480p test to Pika. Customer Wallet charge: TZS 0.');
-  const start=await fetch('/api/studio/pika/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
-  const job=await start.json();if(!start.ok||!job.jobId)throw new Error(job.error||'Pika test could not be submitted.');
+  setStatus('ml2LabsTestStatus','Tunatuma jaribio la sekunde 5 katika 480p. Gharama ya Wallet ya mteja: TZS 0.');
+  const start=await fetch('/api/studio/video/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
+  const job=await start.json();if(!start.ok||!job.jobId)throw new Error(job.error||'Jaribio halikuweza kuanzishwa.');
   let state='queued',latest=job;
   for(let i=0;i<120;i++){
    await new Promise(resolve=>setTimeout(resolve,5000));
-   const check=await fetch('/api/studio/pika/jobs/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+token}});
-   latest=await check.json();if(!check.ok)throw new Error(latest.error||'Could not check Pika test status.');
+   const check=await fetch('/api/studio/video/jobs/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+token}});
+   latest=await check.json();if(!check.ok)throw new Error(latest.error||'Could not check hali ya jaribio la video.');
    state=latest.status;
-   if(state==='queued')setStatus('pikaLabsTestStatus','Pika accepted the test. Waiting for generation to start... Wallet charge: TZS 0.');
-   else if(state==='generating')setStatus('pikaLabsTestStatus','Pika is generating the five-second test... Wallet charge: TZS 0.');
+   if(state==='queued')setStatus('ml2LabsTestStatus','Ombi limepokelewa. Linasubiri kuanza... Gharama ya Wallet: TZS 0.');
+   else if(state==='generating')setStatus('ml2LabsTestStatus','Video ya majaribio inatengenezwa... Gharama ya Wallet: TZS 0.');
    else if(state==='completed'||state==='failed'||state==='refund_review')break;
   }
-  if(state!=='completed')throw new Error(latest.error|| (state==='refund_review'?'Pika submission needs manual review. No customer Wallet charge was made.':'Pika test did not finish within the monitoring window.'));
-  const file=await fetch('/api/studio/pika/jobs/'+encodeURIComponent(job.jobId)+'/file',{headers:{Authorization:'Bearer '+token}});
-  if(!file.ok)throw new Error('Pika completed the job but the MP4 could not be retrieved from R2.');
-  const blob=await file.blob();if(pikaLabsVideoUrl)URL.revokeObjectURL(pikaLabsVideoUrl);
-  pikaLabsVideoUrl=URL.createObjectURL(blob);$('pikaLabsTestVideo').src=pikaLabsVideoUrl;$('pikaLabsTestOutput').classList.remove('hidden');
-  $('downloadPikaLabsTest').onclick=()=>{const a=document.createElement('a');a.href=pikaLabsVideoUrl;a.download='mlimani-pika-h3-flex-5s-test.mp4';a.click()};
-  setStatus('pikaLabsTestStatus','Test completed. Pika H3 Flex · 480p · 5 seconds. Customer Wallet charge: TZS 0. Review the MP4 below.');
- }catch(e){setStatus('pikaLabsTestStatus',e.message||'Pika test failed.')}
+  if(state!=='completed')throw new Error(latest.error|| (state==='refund_review'?'Mlimani Lab 2.0 submission needs manual review. No customer Wallet charge was made.':'Mlimani Lab 2.0 test did not finish within the monitoring window.'));
+  const file=await fetch('/api/studio/video/jobs/'+encodeURIComponent(job.jobId)+'/file',{headers:{Authorization:'Bearer '+token}});
+  if(!file.ok)throw new Error('Video imekamilika lakini MP4 haikuweza kupatikana kwenye hifadhi.');
+  const blob=await file.blob();if(ml2LabsVideoUrl)URL.revokeObjectURL(ml2LabsVideoUrl);
+  ml2LabsVideoUrl=URL.createObjectURL(blob);$('ml2LabsTestVideo').src=ml2LabsVideoUrl;$('ml2LabsTestOutput').classList.remove('hidden');
+  $('downloadMl2LabsTest').onclick=()=>{const a=document.createElement('a');a.href=ml2LabsVideoUrl;a.download='mlimani-lab-2-5s-test.mp4';a.click()};
+  setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 5. Gharama ya Wallet ya mteja: TZS 0. Kagua MP4 hapa chini.');
+ }catch(e){setStatus('ml2LabsTestStatus',e.message||'Jaribio la video limeshindwa.')}
  finally{button.disabled=false}
 }
-$('runPikaLabsTest').onclick=runPikaLabsTest;
-let pikaCreationMode='text-to-video';
-function setPikaCreationMode(mode){
- pikaCreationMode=mode==='image-to-video'?'image-to-video':'text-to-video';
- $('pikaTextMode').classList.toggle('active',pikaCreationMode==='text-to-video');
- $('pikaImageMode').classList.toggle('active',pikaCreationMode==='image-to-video');
- $('pikaTextMode').setAttribute('aria-pressed',String(pikaCreationMode==='text-to-video'));
- $('pikaImageMode').setAttribute('aria-pressed',String(pikaCreationMode==='image-to-video'));
- $('pikaImagePanel').classList.toggle('hidden',pikaCreationMode!=='image-to-video');
- if(pikaCreationMode==='text-to-video'){
+$('runMl2LabsTest').onclick=runMl2LabsTest;
+$('ml2LabsNav').onclick=(event)=>{event.preventDefault();showTab('ai');setTimeout(()=>$('ml2LabsTestPanel').scrollIntoView({behavior:'smooth',block:'start'}),120)};
+let ml2CreationMode='text-to-video';
+function setMl2CreationMode(mode){
+ ml2CreationMode=mode==='image-to-video'?'image-to-video':'text-to-video';
+ $('ml2TextMode').classList.toggle('active',ml2CreationMode==='text-to-video');
+ $('ml2ImageMode').classList.toggle('active',ml2CreationMode==='image-to-video');
+ $('ml2TextMode').setAttribute('aria-pressed',String(ml2CreationMode==='text-to-video'));
+ $('ml2ImageMode').setAttribute('aria-pressed',String(ml2CreationMode==='image-to-video'));
+ $('ml2ImagePanel').classList.toggle('hidden',ml2CreationMode!=='image-to-video');
+ if(ml2CreationMode==='text-to-video'){
   $('ltxAvatar').value='';$('ltxImageUpload').value='';ltxImageDataUrl=null;
   if(ltxImageObjectUrl)URL.revokeObjectURL(ltxImageObjectUrl);
   $('ltxImagePreviewWrap').classList.add('hidden');
  }
 }
-$('pikaTextMode').onclick=()=>setPikaCreationMode('text-to-video');
-$('pikaImageMode').onclick=()=>setPikaCreationMode('image-to-video');
+$('ml2TextMode').onclick=()=>setMl2CreationMode('text-to-video');
+$('ml2ImageMode').onclick=()=>setMl2CreationMode('image-to-video');
 
 document.querySelectorAll('[data-director-panel]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-director-panel]').forEach(b=>b.classList.toggle('active',b===button));document.querySelectorAll('.director-tool-panel').forEach(panel=>panel.classList.remove('open'));const panel=$('directorPanel'+button.dataset.directorPanel[0].toUpperCase()+button.dataset.directorPanel.slice(1));if(panel)panel.classList.add('open')}));
 const selectedDirectorOptions=new Map();function renderDirectorSelections(){const wrap=$('directorSelectionChips');wrap.replaceChildren();for(const [value,label] of selectedDirectorOptions){const chip=document.createElement('button');chip.type='button';chip.textContent=label;chip.title='Ondoa '+label;chip.setAttribute('aria-label','Ondoa '+label);chip.addEventListener('click',()=>{selectedDirectorOptions.delete(value);const notes=$('filmNotes');notes.value=notes.value.split('\\n').filter(line=>line!==value).join('\\n');document.querySelectorAll('[data-director-insert]').forEach(b=>{if(b.dataset.directorInsert===value)b.classList.remove('selected')});renderDirectorSelections()});wrap.appendChild(chip)}}document.querySelectorAll('[data-director-insert]').forEach(button=>button.addEventListener('click',()=>{const notes=$('filmNotes'),value=button.dataset.directorInsert;if(selectedDirectorOptions.has(value)){selectedDirectorOptions.delete(value);notes.value=notes.value.split('\\n').filter(line=>line!==value).join('\\n');button.classList.remove('selected')}else{selectedDirectorOptions.set(value,button.textContent.trim());notes.value=(notes.value.trim()?notes.value.trim()+'\\n':'')+value;button.classList.add('selected')}renderDirectorSelections()}));
@@ -426,10 +444,10 @@ $('downloadFilmOutput').onclick=async()=>{const token=auth(),id=localStorage.get
 const savedFilmJob=localStorage.getItem('mlimani-film-job');if(savedFilmJob&&new URLSearchParams(location.search).get('mode')==='film')pollFilmJob(savedFilmJob);
 let musicObjectUrl=null;
 
-$('generateMusic').onclick=async()=>{const token=auth(),theme=$('theme').value.trim();if(!token){setStatus('musicStatus','Tafadhali ingia kwanza.');return}if(theme.length<10){setStatus('musicStatus','Eleza vizuri aina na ujumbe wa muziki unaotaka.');return}const durationSeconds=Number($('musicDuration').value);const prompt='Create original music. Genre: '+$('genre').value+'. Language: '+$('songLang').value+'. Mood: '+$('mood').value+'. Title: '+$('songTitle').value+'. Theme: '+theme+'. '+($('instrumental').checked?'Instrumental only, no vocals.':'Include original vocals and lyrics where supported.')+' Do not imitate any named artist or existing song.';$('generateMusic').disabled=true;setStatus('musicStatus','Tunaangalia bei ya muziki kwanza...');$('musicPreview').classList.add('hidden');$('downloadMusicAudio').classList.add('hidden');try{const estimateResponse=await fetch('/api/studio/music/estimate?durationSeconds='+durationSeconds,{headers:{Authorization:'Bearer '+token}});const estimate=await estimateResponse.json();if(!estimateResponse.ok)throw new Error(estimate.error||'Imeshindikana kupata bei');if(!estimate.enabled)throw new Error('Huduma haijawashwa au salio halitoshi. Bei: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'; salio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ'));const confirmed=window.confirm('Mlimani Labs Studio Music\\nMuda: '+durationSeconds+' sekunde\\nBei: TZS '+Number(estimate.customerPricePerSecondTzs).toLocaleString('sw-TZ')+' kwa sekunde\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio lako: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nEndelea kutengeneza muziki?');if(!confirmed){setStatus('musicStatus','Umeghairi. Hakuna salio lililokatwa.');return}setStatus('musicStatus','Tunatengeneza muziki. Malipo yatakatwa baada ya provider kufanikiwa.');const r=await fetch('/api/studio/music',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,instrumental:$('instrumental').checked,expectedChargeTzs:estimate.estimatedChargeTzs})});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Imeshindikana kutengeneza audio.')}const blob=await r.blob();if(musicObjectUrl)URL.revokeObjectURL(musicObjectUrl);musicObjectUrl=URL.createObjectURL(blob);$('musicPreview').src=musicObjectUrl;$('musicPreview').classList.remove('hidden');$('downloadMusicAudio').classList.remove('hidden');$('downloadMusicAudio').onclick=()=>{const a=document.createElement('a');a.href=musicObjectUrl;a.download='mlimani-studio-music.mp3';a.click()};const charged=r.headers.get('X-Studio-Charged-Tzs');setStatus('musicStatus','Muziki umetengenezwa. Gharama: TZS '+(charged||'—')+'. Sikiliza na pakua MP3.');}catch(e){setStatus('musicStatus',e.message)}finally{$('generateMusic').disabled=false}};
+$('generateMusic').onclick=async()=>{const token=auth(),theme=$('theme').value.trim();if(!token){setStatus('musicStatus','Tafadhali ingia kwanza.');return}if(theme.length<10){setStatus('musicStatus','Eleza vizuri aina na ujumbe wa muziki unaotaka.');return}const durationSeconds=Number($('musicDuration').value);const prompt='Create original music. Genre: '+$('genre').value+'. Language: '+$('songLang').value+'. Mood: '+$('mood').value+'. Title: '+$('songTitle').value+'. Theme: '+theme+'. '+($('instrumental').checked?'Instrumental only, no vocals.':'Include original vocals and lyrics where supported.')+' Do not imitate any named artist or existing song.';$('generateMusic').disabled=true;setStatus('musicStatus','Tunaangalia bei ya muziki kwanza...');$('musicPreview').classList.add('hidden');$('downloadMusicAudio').classList.add('hidden');try{const estimateResponse=await fetch('/api/studio/music/estimate?durationSeconds='+durationSeconds,{headers:{Authorization:'Bearer '+token}});const estimate=await estimateResponse.json();if(!estimateResponse.ok)throw new Error(estimate.error||'Imeshindikana kupata bei');if(!estimate.enabled)throw new Error('Huduma haijawashwa au salio halitoshi. Bei: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'; salio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ'));const confirmed=window.confirm('Mlimani Lab 2.0 Music\\nMuda: '+durationSeconds+' sekunde\\nBei: TZS '+Number(estimate.customerPricePerSecondTzs).toLocaleString('sw-TZ')+' kwa sekunde\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio lako: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nEndelea kutengeneza muziki?');if(!confirmed){setStatus('musicStatus','Umeghairi. Hakuna salio lililokatwa.');return}setStatus('musicStatus','Tunatengeneza muziki. Malipo yatakatwa baada ya provider kufanikiwa.');const r=await fetch('/api/studio/music',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,instrumental:$('instrumental').checked,expectedChargeTzs:estimate.estimatedChargeTzs})});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Imeshindikana kutengeneza audio.')}const blob=await r.blob();if(musicObjectUrl)URL.revokeObjectURL(musicObjectUrl);musicObjectUrl=URL.createObjectURL(blob);$('musicPreview').src=musicObjectUrl;$('musicPreview').classList.remove('hidden');$('downloadMusicAudio').classList.remove('hidden');$('downloadMusicAudio').onclick=()=>{const a=document.createElement('a');a.href=musicObjectUrl;a.download='mlimani-studio-music.mp3';a.click()};const charged=r.headers.get('X-Studio-Charged-Tzs');setStatus('musicStatus','Muziki umetengenezwa. Gharama: TZS '+(charged||'—')+'. Sikiliza na pakua MP3.');}catch(e){setStatus('musicStatus',e.message)}finally{$('generateMusic').disabled=false}};
 
-let generatedVideoBlob=null,generatedVideoUrl=null,lastCompletedPikaJobId=null,ltxImageDataUrl=null,ltxImageObjectUrl=null;
-async function prepareVideoPrompt(){const token=auth();if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}const message=$('videoKeyMessage').value.trim();if(message.length<8){setStatus('aiVideoStatus','Eleza bidhaa, huduma au ujumbe wa video kwanza.');return}$('prepareVideoPrompt').disabled=true;setStatus('aiVideoStatus','AI inaandaa prompt ya video...');try{const brief='You are Mlimani Labs AI Video Prompt Coach, serving customers in Tanzania. The customer may write in natural Tanzanian Kiswahili, colloquial Swahili, English, or a mixture; understand the meaning directly and never ask the customer to translate. Convert the customer brief into ONE clear, production-ready visual prompt in concise natural English. Infer the language for spoken words, dialogue and on-screen text from the customer brief itself; if the customer explicitly requests a different language, follow that request. Do not require separate audience or language settings. Customer brief (preserve its intent and all named product details): '+message+'. Selected setting/environment: '+($('ltxEnvironment').selectedOptions[0]?.textContent||'AI ichague')+' ('+($('ltxEnvironment').value||'choose a setting that best matches the brief')+'). Include this setting naturally while preserving the brief. Clip duration: '+$('aiDuration').value+' seconds. Target engine: Pika H3 Flex. Aspect ratio: '+$('aspectRatio').value+'. Resolution: '+$('aiResolution').value+'. Preserve requested spoken dialogue, slogans, on-screen wording, names and product details in the language specified by the customer. Understand Tanzanian expressions and context; do not flatten or reinterpret local meaning. Structure it as: main subject and appearance; one primary visible action in a logical sequence; setting and time of day; lighting and visual style; shot size and one simple camera movement; background activity; audio/dialogue only if requested; clear ending frame. For a 5–15 second clip, prioritize ONE main subject and ONE primary action. Do not invent logos, product labels, slogans, extra people, dialogue or events not requested. Avoid contradictory instructions, multiple camera moves, rapid scene changes, long lists of actions, vague adjectives and unnecessary negative prompts. If the brief asks for too many actions, keep the most important action and make the prompt coherent rather than cramming everything in. Return only the final prompt, no headings or explanation, maximum 1400 characters.';const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[{role:'user',content:brief}]})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuandaa prompt');$('videoPrompt').value=String(d.reply||'').trim().slice(0,1500);$('videoPrompt').closest('details').open=true;setStatus('aiVideoStatus','Prompt iko tayari. Isome na uirekebishe kabla ya kutengeneza video.');}catch(e){setStatus('aiVideoStatus',e.message)}finally{$('prepareVideoPrompt').disabled=false}}
+let generatedVideoBlob=null,generatedVideoUrl=null,lastCompletedVideoJobId=null,ltxImageDataUrl=null,ltxImageObjectUrl=null;
+async function prepareVideoPrompt(){const token=auth();if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}const message=$('videoKeyMessage').value.trim();if(message.length<8){setStatus('aiVideoStatus','Eleza bidhaa, huduma au ujumbe wa video kwanza.');return}$('prepareVideoPrompt').disabled=true;setStatus('aiVideoStatus','AI inaandaa prompt ya video...');try{const brief='You are Mlimani Labs AI Video Prompt Coach, serving customers in Tanzania. The customer may write in natural Tanzanian Kiswahili, colloquial Swahili, English, or a mixture; understand the meaning directly and never ask the customer to translate. Convert the customer brief into ONE clear, production-ready visual prompt in concise natural English. Infer the language for spoken words, dialogue and on-screen text from the customer brief itself; if the customer explicitly requests a different language, follow that request. Do not require separate audience or language settings. Customer brief (preserve its intent and all named product details): '+message+'. Selected setting/environment: '+($('ltxEnvironment').selectedOptions[0]?.textContent||'AI ichague')+' ('+($('ltxEnvironment').value||'choose a setting that best matches the brief')+'). Include this setting naturally while preserving the brief. Clip duration: '+$('aiDuration').value+' seconds. Target engine: Mlimani Lab 2.0. Aspect ratio: '+$('aspectRatio').value+'. Resolution: '+$('aiResolution').value+'. Preserve requested spoken dialogue, slogans, on-screen wording, names and product details in the language specified by the customer. Understand Tanzanian expressions and context; do not flatten or reinterpret local meaning. Structure it as: main subject and appearance; one primary visible action in a logical sequence; setting and time of day; lighting and visual style; shot size and one simple camera movement; background activity; audio/dialogue only if requested; clear ending frame. For a 5–15 second clip, prioritize ONE main subject and ONE primary action. Do not invent logos, product labels, slogans, extra people, dialogue or events not requested. Avoid contradictory instructions, multiple camera moves, rapid scene changes, long lists of actions, vague adjectives and unnecessary negative prompts. If the brief asks for too many actions, keep the most important action and make the prompt coherent rather than cramming everything in. Return only the final prompt, no headings or explanation, maximum 1400 characters.';const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[{role:'user',content:brief}]})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuandaa prompt');$('videoPrompt').value=String(d.reply||'').trim().slice(0,1500);$('videoPrompt').closest('details').open=true;setStatus('aiVideoStatus','Prompt iko tayari. Isome na uirekebishe kabla ya kutengeneza video.');}catch(e){setStatus('aiVideoStatus',e.message)}finally{$('prepareVideoPrompt').disabled=false}}
 $('prepareVideoPrompt').onclick=prepareVideoPrompt;
 
 async function readStudioApiJson(response, context='Ombi la huduma'){
@@ -443,21 +461,21 @@ async function readStudioApiJson(response, context='Ombi la huduma'){
 async function getVideoEstimate(){
  const token=auth();if(!token)return null;
  const params=new URLSearchParams({durationSeconds:$('aiDuration').value,resolution:$('aiResolution').value,aspectRatio:$('aspectRatio').value,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()});
- const r=await fetch('/api/studio/pika/estimate?'+params.toString(),{headers:{Authorization:'Bearer '+token}});
+ const r=await fetch('/api/studio/video/estimate?'+params.toString(),{headers:{Authorization:'Bearer '+token}});
  const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kupata makadirio');return d;
 }
 async function refreshVideoEstimate(){
  if(!auth()){
-  setStatus('videoPriceEstimate','Ingia kwenye akaunti ili kuona bei ya Pika H3 Flex na salio la Wallet.');
+  setStatus('videoPriceEstimate','Ingia kwenye akaunti ili kuona bei ya Mlimani Lab 2.0 na salio la Wallet.');
   $('generateVideo').disabled=true;return;
  }
  try{
   const d=await getVideoEstimate();
-  const lines='Pika H3 Flex · '+d.resolution+' · sekunde '+d.durationSeconds+'\\nVideo: TZS '+Number(d.videoChargeTzs).toLocaleString('sw-TZ')+(Number(d.speechChargeTzs)>0?'\\nSauti ya '+d.voice+': TZS '+Number(d.speechChargeTzs).toLocaleString('sw-TZ'):'')+'\\nJumla ya makadirio: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+(d.note?'\\n'+d.note:'');
+  const lines='Mlimani Lab 2.0 · '+d.resolution+' · sekunde '+d.durationSeconds+'\\nVideo: TZS '+Number(d.videoChargeTzs).toLocaleString('sw-TZ')+(Number(d.speechChargeTzs)>0?'\\nSauti ya '+d.voice+': TZS '+Number(d.speechChargeTzs).toLocaleString('sw-TZ'):'')+'\\nJumla ya makadirio: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+Number(d.walletBalanceTzs).toLocaleString('sw-TZ')+(d.note?'\\n'+d.note:'');
   setStatus('videoPriceEstimate',lines);
   $('generateVideo').disabled=!d.enabled;
  }catch(e){
-  setStatus('videoPriceEstimate','Pika H3 Flex: '+e.message);
+  setStatus('videoPriceEstimate','Mlimani Lab 2.0: '+e.message);
   $('generateVideo').disabled=true;
  }
 }
@@ -468,7 +486,7 @@ $('studioVoice').addEventListener('change',refreshVideoEstimate);
 $('studioVoiceText').addEventListener('input',refreshVideoEstimate);
 $('aspectRatio').addEventListener('change',refreshVideoEstimate);
 refreshVoiceLimit();
-setPikaCreationMode('text-to-video');
+setMl2CreationMode('text-to-video');
 document.querySelectorAll('#sceneLibrary .scene-card').forEach(card=>card.addEventListener('click',()=>{const label=card.dataset.envLabel;const option=[...$('ltxEnvironment').options].find(o=>o.textContent.trim()===label);if(option)$('ltxEnvironment').value=option.value;document.querySelectorAll('#sceneLibrary .scene-card').forEach(c=>c.setAttribute('aria-pressed',String(c===card)));$('sceneSelectedNote').textContent='Umechagua mazingira: '+label+'.';}));
 document.querySelectorAll('#avatarPicker .avatar-card').forEach(card=>card.addEventListener('click',()=>{$('ltxAvatar').value=card.dataset.avatar;$('ltxAvatar').dispatchEvent(new Event('change'));document.querySelectorAll('#avatarPicker .avatar-card').forEach(c=>c.setAttribute('aria-pressed',String(c===card)));}));
 $('ltxEnvironment').addEventListener('change',()=>{const label=$('ltxEnvironment').selectedOptions[0]?.textContent.trim()||'';document.querySelectorAll('#sceneLibrary .scene-card').forEach(c=>c.setAttribute('aria-pressed',String(c.dataset.envLabel===label)));$('sceneSelectedNote').textContent=label?'Umechagua mazingira: '+label+'.':'Hakuna mazingira yaliyochaguliwa. AI inaweza kuchagua yenyewe.';});
@@ -503,7 +521,7 @@ $('clearLtxImage').onclick=()=>{
 async function generateAiVideo({skipConfirm=false}={}){
  const token=auth();
  if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
- if(pikaCreationMode==='image-to-video'&&!ltxImageDataUrl&&!$('ltxAvatar').value){setStatus('aiVideoStatus','Chagua Ngina/Ethan au pakia picha ya kuanzia kwa Image-to-Video.');return}
+ if(ml2CreationMode==='image-to-video'&&!ltxImageDataUrl&&!$('ltxAvatar').value){setStatus('aiVideoStatus','Chagua Ngina/Ethan au pakia picha ya kuanzia kwa Image-to-Video.');return}
  const basePrompt=$('videoPrompt').value.trim()||$('videoKeyMessage').value.trim(),environment=$('ltxEnvironment').value,environmentName=$('ltxEnvironment').selectedOptions[0]?.textContent||'',prompt=environment?basePrompt+'\\n\\nSetting / environment: '+environmentName+'. '+environment:basePrompt,durationSeconds=Number($('aiDuration').value),resolution=$('aiResolution').value,aspectRatio=$('aspectRatio').value;
  if(environment.includes('Mazingira yangu')&&!ltxImageDataUrl){setStatus('aiVideoStatus','Umechagua Mazingira yangu. Tafadhali pakia picha ya mazingira kwenye sehemu ya picha ya kuanzia.');return}if(prompt.length<8){setStatus('aiVideoStatus','Andika maelezo ya video kwanza.');return}
  $('generateVideo').disabled=true;$('aiVideoOutput').classList.add('hidden');$('saveAiVideoCloud').classList.add('hidden');$('aiVideoPreview').classList.add('hidden');$('downloadAiVideo').classList.add('hidden');$('videoFeedbackPanel').classList.add('hidden');
@@ -511,21 +529,21 @@ async function generateAiVideo({skipConfirm=false}={}){
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
   const estimate=await getVideoEstimate();
   if(!estimate||!estimate.enabled)throw new Error(estimate?.note||'Huduma ya AI Video bado haijawezeshwa.');
-  const confirmed=skipConfirm||window.confirm('MLIMANI LABS STUDIO\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
+  const confirmed=skipConfirm||window.confirm('MLIMANI LAB 2.0\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
-  const r=await fetch('/api/studio/pika/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,avatar:$('ltxAvatar').value||undefined,imageDataUrl:ltxImageDataUrl||undefined,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
+  const r=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,avatar:$('ltxAvatar').value||undefined,imageDataUrl:ltxImageDataUrl||undefined,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
   const d=await readStudioApiJson(r,'Kuanzisha video');if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
-  const jobId=d.jobId;localStorage.setItem('mlimani-pika-job',jobId);
+  const jobId=d.jobId;localStorage.setItem('mlimani-ml2-job',jobId);
   let finalStatus='preparing',latest=d;
   for(let i=0;i<180;i++){
    await new Promise(ok=>setTimeout(ok,5000));
-   const p=await fetch('/api/studio/pika/jobs/'+encodeURIComponent(jobId),{headers:{Authorization:'Bearer '+token}});
+   const p=await fetch('/api/studio/video/jobs/'+encodeURIComponent(jobId),{headers:{Authorization:'Bearer '+token}});
    const pd=await readStudioApiJson(p,'Kufuatilia video');if(!p.ok)throw new Error(pd.error||'Imeshindikana kuangalia hali ya video.');
    latest=pd;finalStatus=pd.status;
    if(finalStatus==='preparing')setStatus('aiVideoStatus','Video inatayarishwa...');
    else if(finalStatus==='generating')setStatus('aiVideoStatus','Inatengeneza video...');
-   else if(finalStatus==='queued')setStatus('aiVideoStatus','Ombi limepokelewa na Pika...');
+   else if(finalStatus==='queued')setStatus('aiVideoStatus','Ombi limepokelewa na Mlimani Lab 2.0...');
    else if(finalStatus==='completed'||finalStatus==='failed'||finalStatus==='refund_review')break;
   }
   if(finalStatus!=='completed'){
@@ -533,25 +551,25 @@ async function generateAiVideo({skipConfirm=false}={}){
    setStatus('aiVideoStatus','Video bado inatengenezwa. Kazi yako imehifadhiwa; unaweza kurudi kuangalia baadaye.');
    return;
   }
-  const file=await fetch('/api/studio/pika/jobs/'+encodeURIComponent(jobId)+'/file',{headers:{Authorization:'Bearer '+token}});
+  const file=await fetch('/api/studio/video/jobs/'+encodeURIComponent(jobId)+'/file',{headers:{Authorization:'Bearer '+token}});
   if(!file.ok)throw new Error('Video imekamilika lakini imeshindikana kuipakua.');
   generatedVideoBlob=await file.blob();
-  lastCompletedPikaJobId=jobId;
+  lastCompletedVideoJobId=jobId;
   if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);
   generatedVideoUrl=URL.createObjectURL(generatedVideoBlob);
   $('aiVideoOutput').classList.remove('hidden');$('aiVideoPreview').src=generatedVideoUrl;$('aiVideoPreview').classList.remove('hidden');
   $('downloadAiVideo').classList.remove('hidden');$('saveAiVideoCloud').classList.remove('hidden');
   $('downloadAiVideo').onclick=()=>{const a=document.createElement('a');a.href=generatedVideoUrl;a.download=(($('videoTitle').value.trim()||'mlimani-ai-video').replace(/[^a-z0-9-_]+/gi,'-'))+'.mp4';a.click()};
-  localStorage.removeItem('mlimani-pika-job');
+  localStorage.removeItem('mlimani-ml2-job');
   setStatus('aiVideoStatus','Video imekamilika. Ubora: '+resolution+'. Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+(latest.speechVoice?'. Mazungumzo ya '+latest.speechVoice+' yameunganishwa.':'.')+' Sikiliza au pakua MP4.');
  }catch(e){setStatus('aiVideoStatus',e.message)}
  finally{$('generateVideo').disabled=false;refreshVideoEstimate()}
 }
 $('sendVideoFeedback').onclick=async()=>{
- const token=auth();if(!token||!lastCompletedPikaJobId){setStatus('videoFeedbackStatus','Ingia tena ili kutuma mrejesho.');return}
+ const token=auth();if(!token||!lastCompletedVideoJobId){setStatus('videoFeedbackStatus','Ingia tena ili kutuma mrejesho.');return}
  const button=$('sendVideoFeedback');button.disabled=true;setStatus('videoFeedbackStatus','Tunatuma mrejesho wako...');
  try{
-  const r=await fetch('/api/studio/pika/jobs/'+encodeURIComponent(lastCompletedPikaJobId)+'/feedback',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({category:$('videoFeedbackCategory').value,comment:$('videoFeedbackComment').value})});
+  const r=await fetch('/api/studio/video/jobs/'+encodeURIComponent(lastCompletedVideoJobId)+'/feedback',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({category:$('videoFeedbackCategory').value,comment:$('videoFeedbackComment').value})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kutuma mrejesho.');
   setStatus('videoFeedbackStatus',d.message||'Asante kwa mrejesho wako.');$('videoFeedbackCategory').disabled=true;$('videoFeedbackComment').disabled=true;
  }catch(e){setStatus('videoFeedbackStatus',e.message);button.disabled=false}
@@ -580,7 +598,7 @@ async function payVideoDirectPawaPay(){
   if(amount>2000000)throw new Error('Kiasi cha kuongeza kwenye Wallet kimezidi kikomo cha PawaPay cha TZS 2,000,000.');
   const resolution=$('aiResolution').value,duration=Number($('aiDuration').value);
   const extra=amount>shortfall?'\\nKiasi cha ziada kitabaki kwenye Wallet: TZS '+(amount-shortfall).toLocaleString('sw-TZ'):'';
-  const confirmed=window.confirm('MLIMANI LABS STUDIO\\nVideo: '+resolution+' · sekunde '+duration+'\\nGharama ya video: TZS '+videoAmount.toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+walletBalance.toLocaleString('sw-TZ')+'\\nKiasi cha kuongeza kupitia PawaPay: TZS '+amount.toLocaleString('sw-TZ')+extra+'\\nNamba: '+phone+'\\nThibitisha ombi la USSD. Video itaanza baada ya malipo kuthibitishwa. Endelea?');
+  const confirmed=window.confirm('MLIMANI LAB 2.0\\nVideo: '+resolution+' · sekunde '+duration+'\\nGharama ya video: TZS '+videoAmount.toLocaleString('sw-TZ')+'\\nSalio la Wallet: TZS '+walletBalance.toLocaleString('sw-TZ')+'\\nKiasi cha kuongeza kupitia PawaPay: TZS '+amount.toLocaleString('sw-TZ')+extra+'\\nNamba: '+phone+'\\nThibitisha ombi la USSD. Video itaanza baada ya malipo kuthibitishwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna ombi la malipo lililotumwa.');return}
   setStatus('aiVideoStatus','Tunatuma ombi la kuongeza salio kwa PawaPay. Angalia simu yako na uthibitishe USSD...');
   const start=await fetch('/api/pawapay/deposits',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amountTzs:amount,phone})});
@@ -608,6 +626,6 @@ $('saveAiVideoCloud').onclick=()=>{if(!generatedVideoBlob)return;const title=$('
 $('useFilmScene').onclick=()=>{const scene=$('filmScenePrompt').value.trim();if(!scene){setStatus('filmStatus','Weka scene moja kutoka kwenye script kwanza.');return}$('videoTitle').value=$('filmTitle').value.trim()||'Scene ya filamu';$('videoKeyMessage').value=scene;showTab('ai');setStatus('aiVideoStatus','Scene imehamishiwa kwenye Video Creator. Bonyeza AI iandae prompt, kagua, kisha tengeneza clip.');};
 $('downloadMusic').onclick=()=>downloadText('musicResult','mlimani-music-draft.txt');$('downloadFilm').onclick=()=>downloadText('filmResult','mlimani-film-draft.txt');function downloadText(id,name){const value=$(id).value;if(!value.trim())return;const a=document.createElement('a'),u=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 window.addEventListener('beforeunload',()=>{if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());if(recordedUrl)URL.revokeObjectURL(recordedUrl);if(uploadUrl)URL.revokeObjectURL(uploadUrl)});
-const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshPikaLabsTestAccess();
+const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess();
 refreshVideoEstimate();
 </script></body></html>

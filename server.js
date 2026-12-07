@@ -690,6 +690,11 @@ const studioS3 = R2_BUCKET && R2_ENDPOINT && R2_ACCESS_KEY_ID && R2_SECRET_ACCES
 // LTX-2.5 customer routes remain fail-closed until Admin explicitly enables the endpoint.
 registerStudioLtx25Routes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET });
 // Pika is the first-trial hosted video provider; routes stay fail-closed until PIKA_API_KEY is configured.
+/* Public Studio API is provider-neutral; map customer-facing paths to the private video adapter. */
+app.use((req, _res, next) => {
+  if (req.url.startsWith('/api/studio/video/')) req.url = req.url.replace('/api/studio/video/', '/api/studio/pika/');
+  next();
+});
 registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET, pluginTestAllowed });
 const studioPrefix = userId => 'mlimani-studio/users/' + userId + '/';
 const studioSafeName = value => String(value || 'media').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0,100) || 'media';
