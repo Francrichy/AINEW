@@ -594,7 +594,7 @@ async function generateAiVideo({skipConfirm=false}={}){
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
   const estimate=await getVideoEstimate();
   if(!estimate||!estimate.enabled)throw new Error(estimate?.note||'Huduma ya AI Video bado haijawezeshwa.');
-  const confirmed=skipConfirm||window.confirm('MLIMANI LAB 2.0\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
+  const confirmed=skipConfirm||window.confirm('MLIMANI LAB STUDIO\\nAina ya video: '+$('aiResolution').selectedOptions[0].textContent+'\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
   const r=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,avatar:$('ltxAvatar').value||undefined,imageDataUrl:ltxImageDataUrl||undefined,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
@@ -608,7 +608,7 @@ async function generateAiVideo({skipConfirm=false}={}){
    latest=pd;finalStatus=pd.status;
    if(finalStatus==='preparing')setStatus('aiVideoStatus','Video inatayarishwa...');
    else if(finalStatus==='generating')setStatus('aiVideoStatus','Inatengeneza video...');
-   else if(finalStatus==='queued')setStatus('aiVideoStatus','Ombi limepokelewa na Mlimani Lab 2.0...');
+   else if(finalStatus==='queued')setStatus('aiVideoStatus','Ombi limepokelewa na Mlimani Lab Studio...');
    else if(finalStatus==='completed'||finalStatus==='failed'||finalStatus==='refund_review')break;
   }
   if(finalStatus!=='completed'){
