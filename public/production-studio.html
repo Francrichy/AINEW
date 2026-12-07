@@ -334,7 +334,7 @@ let ml2LabsVideoUrl=null;
 async function refreshMl2LabsTestAccess(){
  const token=auth();if(!token)return;
  try{
-  const r=await fetch('/api/studio/video/labs/status',{headers:{Authorization:'Bearer '+token}});
+  const r=await fetch('/api/studio/pika/labs/status',{headers:{Authorization:'Bearer '+token}});
   if(r.status===403||r.status===401)return;
   const d=await r.json();if(!r.ok||!d.allowed)return;
   $('ml2LabsTestPanel').classList.remove('hidden');$('ml2LabsNav').classList.remove('hidden');
@@ -354,7 +354,7 @@ async function runMl2LabsTest(){
  const button=$('runMl2LabsTest');button.disabled=true;$('ml2LabsTestOutput').classList.add('hidden');
  try{
   setStatus('ml2LabsTestStatus','Tunatuma jaribio la sekunde 5 katika 480p. Gharama ya Wallet ya mteja: TZS 0.');
-  const start=await fetch('/api/studio/video/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
+  const start=await fetch('/api/studio/pika/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
   const job=await start.json();if(!start.ok||!job.jobId)throw new Error(job.error||'Jaribio halikuweza kuanzishwa.');
   let state='queued',latest=job;
   for(let i=0;i<120;i++){
