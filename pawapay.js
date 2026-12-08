@@ -165,7 +165,7 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
       const response = await fetch(base + '/v2/deposits', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + env.PAWAPAY_API_TOKEN, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ depositId, amount: String(amount), currency: 'TZS', country: 'TZA', correspondent, payer, customerTimestamp, statementDescription }),
+        body: JSON.stringify({ depositId, amount: String(amount), currency: 'TZS', country: 'TZA', correspondent: detected.code, payer, customerTimestamp, statementDescription }),
         signal: AbortSignal.timeout(20000)
       });
       const payload = await response.json().catch(() => ({}));
