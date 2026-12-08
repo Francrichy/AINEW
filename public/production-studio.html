@@ -838,7 +838,7 @@ $('checkMl2R2Storage').addEventListener('click',refreshMl2R2StorageStatus);
 const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());refreshMl2R2StorageStatus();
 document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
 
-async function refreshTopWallet(){
+async function refreshTopWallet(options={}){
  const token=auth();if(!token){$('walletBalanceTop').textContent='Wallet: Ingia';$('walletLedger').textContent='Ingia ili kuona historia ya miamala.';$('walletTopupButton').disabled=true;return}
  const headers={Authorization:'Bearer '+token};
  try{
@@ -848,9 +848,21 @@ async function refreshTopWallet(){
    fetch('/api/pawapay/config',{headers,cache:'no-store'})
   ]);
   const d=await meResponse.json().catch(()=>({}));if(!meResponse.ok||!d.loggedIn)throw new Error('Ingia tena');
-  const bal=Number(d.cashBalanceTzs??d.walletBalanceTzs??0);$('walletBalanceTop').textContent='Salio: '+bal.toLocaleString('sw-TZ')+' Token';$('walletBalanceDetail').textContent='Salio lako: '+bal.toLocaleString('sw-TZ')+' Token';
   const ledger=await ledgerResponse.json().catch(()=>({}));if(!ledgerResponse.ok)throw new Error(ledger.error||'Historia ya Wallet haipatikani.');
   const entries=Array.isArray(ledger.entries)?ledger.entries:[];
+  // Refresh only existing pending deposits. This is a read-only status lookup;
+  // it never creates a new payment or sends another USSD request.
+  if(options.reconcile!==false){
+   const pendingEntries=entries.filter(entry=>entry.entry_type==='cash_topup_pending'&&entry.reference).slice(0,10);
+   const checks=await Promise.allSettled(pendingEntries.map(async entry=>{
+    const response=await fetch('/api/pawapay/deposits/'+encodeURIComponent(entry.reference),{headers,cache:'no-store'});
+    if(!response.ok)return false;
+    const state=await response.json().catch(()=>({}));
+    return ['COMPLETED','FAILED','REJECTED','CANCELLED','CANCELED','EXPIRED'].includes(String(state.status||'').toUpperCase());
+   }));
+   if(checks.some(result=>result.status==='fulfilled'&&result.value))return await refreshTopWallet({reconcile:false});
+  }
+  const bal=Number(d.cashBalanceTzs??d.walletBalanceTzs??0);$('walletBalanceTop').textContent='Salio: '+bal.toLocaleString('sw-TZ')+' Token';$('walletBalanceDetail').textContent='Salio lako: '+bal.toLocaleString('sw-TZ')+' Token';
   const labels={cash_topup:'Salio limeongezwa',cash_topup_pending:'Ombi la kuongeza salio linasubiri',cash_topup_rejected:'Ombi la kuongeza salio limekataliwa',usage_debit:'Matumizi',admin_credit:'Salio limeongezwa na Admin',admin_debit:'Marekebisho ya salio',subscription_credit:'Credits za mpango',subscription_replaced:'Credits za zamani zimebadilishwa'};
   $('walletLedger').innerHTML='';
   if(!entries.length){$('walletLedger').textContent='Bado hakuna miamala iliyorekodiwa.'}
