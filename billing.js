@@ -2,7 +2,7 @@ import express from 'express';
 import { randomUUID } from 'crypto';
 import { registerStudioProviderRoutes } from './studio-provider-adapters.js';
 import { registerStudioAsyncProviderRoutes } from './studio-async-provider-adapters.js';
-import { cashWalletBalance as pgCashWalletBalance, walletAvailable as pgWalletAvailable, listWalletHistory } from './wallet-postgres.js';
+import { cashWalletBalance as pgCashWalletBalance, listWalletHistory } from './wallet-postgres.js';
 
 const DEFAULT_PRICING = [
   ['chat', 'Chat', 'chat', 'per_1000_tokens', 0, 0, 'TZS', 'Gharama na bei bado hazijathibitishwa'],
@@ -209,9 +209,16 @@ export function registerBillingRoutes(app, { db, pool, need, admin, plans: runti
   registerStudioProviderRoutes(app, { db, pool, need, env: process.env });
   registerStudioAsyncProviderRoutes(app, { db, pool, need, env: process.env });
   const router = express.Router();
-  router.get('/wallet', need, (req, res) => {
-    const balances = db.prepare('SELECT service,bucket,balance,expires_at,updated_at FROM wallet_balances WHERE user_id=? ORDER BY service,bucket').all(req.user.id);
-    res.json({ balances, cashBalanceTzs: cashWalletBalance(db, req.user.id) });
+  router.get('/wallet', need, async (req, res) => {
+    try {
+      const result = await pool.query('SELECT service,bucket,balance,expires_at,updated_at FROM ainew_wallet_balances WHERE user_id=$1 ORDER BY service,bucket', [req.user.id]);
+      const balances = result.rows.map(row => ({ ...row, balance: Number(row.balance) }));
+      res.set('Cache-Control', 'no-store');
+      res.json({ balances, cashBalanceTzs: await pgCashWalletBalance(pool, req.user.id) });
+    } catch (error) {
+      console.error('Wallet PostgreSQL read:', error.message);
+      res.status(503).json({ error: 'Wallet haipatikani kwa sasa.' });
+    }
   });
   router.get('/wallet/ledger', need, async (req, res) => {
     try {
