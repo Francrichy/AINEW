@@ -155,6 +155,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 #ai .quick-create>.grid{grid-template-columns:minmax(180px,320px) minmax(180px,320px);max-width:680px}
 #ai .quick-create>.grid>div:has(#aspectRatio){display:none!important}
 @media(max-width:760px){.recent-video-grid{grid-template-columns:1fr}.recent-video-card video{max-height:240px}#ai .quick-create>.grid{grid-template-columns:1fr}}
+
+/* Prompt-first Create Video: remove avatar and image-to-video controls from the customer UI. */
+#ai #ml2ImageMode,#ai #ml2ImagePanel{display:none!important}
 </style></head><body>
 <aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB STUDIO</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab Studio</div></aside>
 <header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab Studio">MLIMANI LAB STUDIO</a><nav><a href="/">← Home</a></nav><div class="account-state"><button type="button" id="openWallet">Wallet</button><span id="walletBalanceTop" class="account-label">Salio: —</span><span id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></span></div></header>
@@ -217,7 +220,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
    <option value="Mazingira ya nyumbani: sebule au jiko la nyumba halisi">Nyumbani</option>
    <option value="Mazingira ya dukani: rafu za bidhaa na sehemu ya mauzo">Dukani</option>
    <option value="Mazingira ya studio: seti ya kitaalamu ya kurekodia">Studio</option>
-   <option value="Mazingira yangu: tumia picha ya mazingira niliyopakia kama fremu ya kuanzia">Mazingira yangu (picha nitakayopakia)</option>
    <option value="Mazingira ya magari: magari ya kisasa, magari ya biashara na mandhari ya barabara">Magari</option>
    <option value="Mazingira ya mitindo: mavazi, fashion na upigaji picha wa mitindo">Mitindo</option>
    <option value="Mandhari ya milima na asili: milima, mabonde na mazingira ya nje">Mandhari ya milima</option>
@@ -718,9 +720,8 @@ $('clearLtxImage').onclick=()=>{
 async function generateAiVideo({skipConfirm=false}={}){
  const token=auth();
  if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}
- if(ml2CreationMode==='image-to-video'&&!ltxImageDataUrl&&!$('ltxAvatar').value){setStatus('aiVideoStatus','Chagua Ngina/Ethan au pakia picha ya kuanzia kwa Image-to-Video.');return}
  const basePrompt=$('videoPrompt').value.trim()||$('videoKeyMessage').value.trim(),environment=$('ltxEnvironment').value,environmentName=$('ltxEnvironment').selectedOptions[0]?.textContent||'',prompt=environment?basePrompt+'\\n\\nSetting / environment: '+environmentName+'. '+environment:basePrompt,durationSeconds=Number($('aiDuration').value),resolution=$('aiResolution').value,aspectRatio=$('aspectRatio').value;
- if(environment.includes('Mazingira yangu')&&!ltxImageDataUrl){setStatus('aiVideoStatus','Umechagua Mazingira yangu. Tafadhali pakia picha ya mazingira kwenye sehemu ya picha ya kuanzia.');return}if(prompt.length<8){setStatus('aiVideoStatus','Andika maelezo ya video kwanza.');return}
+ if(prompt.length<8){setStatus('aiVideoStatus','Andika maelezo ya video kwanza.');return}
  $('generateVideo').disabled=true;$('aiVideoOutput').classList.add('hidden');$('saveAiVideoCloud').classList.add('hidden');$('aiVideoPreview').classList.add('hidden');$('downloadAiVideo').classList.add('hidden');$('videoFeedbackPanel').classList.add('hidden');
  try{
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
@@ -729,7 +730,7 @@ async function generateAiVideo({skipConfirm=false}={}){
   const confirmed=skipConfirm||window.confirm('MLIMANI LAB STUDIO\\nAina ya video: '+$('aiResolution').selectedOptions[0].textContent+'\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
-  const r=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,avatar:$('ltxAvatar').value||undefined,imageDataUrl:ltxImageDataUrl||undefined,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
+  const r=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
   const d=await readStudioApiJson(r,'Kuanzisha video');if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
   const jobId=d.jobId;localStorage.setItem('mlimani-ml2-job',jobId);
   let finalStatus='preparing',latest=d;
@@ -832,7 +833,7 @@ async function refreshMl2R2StorageStatus(){
  }catch(error){status.textContent='Imeshindikana kuwasiliana na kipimo cha R2: '+error.message}
  finally{button.disabled=false}
 }
-$('labs').append($('ml2LabsTestPanel'));setupCreatorToolDrawer();refreshStudioAccountStatus();refreshRecentVideoSamples();
+$('labs').append($('ml2LabsTestPanel'));refreshStudioAccountStatus();refreshRecentVideoSamples();
 $('checkMl2R2Storage').addEventListener('click',refreshMl2R2StorageStatus);
 const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());refreshMl2R2StorageStatus();
 document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
