@@ -787,7 +787,7 @@ app.post('/api/studio/projects/from-video/:jobId', need, async (req, res) => {
     const prompt = String(job.prompt || '').trim();
     const project = {
       id: job.id, ownerId: req.user.id,
-      title: (prompt || 'Mlimani AI Video').replace(/\\s+/g, ' ').slice(0, 90),
+      title: (prompt || 'Mlimani AI Video').replace(/\s+/g, ' ').slice(0, 90),
       type: 'video', storageKey: expectedKey, filename: 'mlimani-video-' + job.id + '.mp4',
       contentType: head.ContentType || 'video/mp4', sizeBytes: Number(head.ContentLength || 0),
       durationSeconds: Number(job.duration_seconds || 0), resolution: job.resolution || '',
