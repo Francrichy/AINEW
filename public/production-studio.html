@@ -821,6 +821,7 @@ async function refreshTopWallet(){
    const row=document.createElement('div');row.className='wallet-ledger-row';
    const left=document.createElement('div');const title=document.createElement('strong');title.textContent=labels[entry.entry_type]||entry.description||entry.entry_type;
    const date=document.createElement('small');date.textContent=new Date(Number(entry.created_at)||Date.now()).toLocaleString('sw-TZ');left.append(title,date);
+   if(entry.rejection_reason){const reason=document.createElement('small');reason.textContent='Sababu ya PawaPay: '+String(entry.rejection_reason).slice(0,300);left.append(reason)}
    const amount=document.createElement('strong');const value=Number(entry.amount)||0;const pending=entry.entry_type==='cash_topup_pending',rejected=entry.entry_type==='cash_topup_rejected';amount.textContent=(pending||rejected?value.toLocaleString('sw-TZ')+' Token · '+(pending?'Inasubiri':'Imekataliwa'):(value>0?'+':'')+value.toLocaleString('sw-TZ')+' Token');amount.className=pending||rejected?'':' '+(value<0?'negative':'positive');
    row.append(left,amount);$('walletLedger').append(row);
   }
@@ -850,7 +851,7 @@ $('walletTopupButton').onclick=async()=>{
    const check=await fetch('/api/pawapay/deposits/'+encodeURIComponent(dep.depositId),{headers:{Authorization:'Bearer '+token}});
    const state=await readStudioApiJson(check,'Kuthibitisha malipo');if(!check.ok)throw new Error(state.error||'Imeshindikana kuthibitisha malipo.');
    if(String(state.status||'').toUpperCase()==='COMPLETED'&&state.credited){setStatus('walletTopupStatus','Malipo yamethibitishwa. Token '+amount.toLocaleString('sw-TZ')+' zimeongezwa kwenye Wallet.');await refreshTopWallet();return}
-   if(['REJECTED','FAILED','CANCELLED','EXPIRED'].includes(String(state.status||'').toUpperCase()))throw new Error('Malipo hayajakamilika: '+state.status);
+   if(['REJECTED','FAILED','CANCELLED','EXPIRED'].includes(String(state.status||'').toUpperCase()))throw new Error(state.rejectionReason||'PawaPay imekataa ombi. Angalia sababu kwenye historia ya Wallet.');
    setStatus('walletTopupStatus','Thibitisha ombi la USSD kwenye simu yako. Tunakagua hali ya malipo...');
   }
   setStatus('walletTopupStatus','Malipo bado hayajathibitishwa. Usirudie kulipa; angalia Wallet tena baadaye.');
