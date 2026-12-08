@@ -1,3 +1,4 @@
+import { cashWalletBalance, consumeWalletCredits, creditCashWallet } from './wallet-postgres.js';
 import { randomUUID } from 'node:crypto';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { validateSpeechInput, calculateSpeechChargeTzs, azureSpeechConfig, synthesizeSwahiliSpeech, mixVideoWithSpeech } from './studio-speech.js';
