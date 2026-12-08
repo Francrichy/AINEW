@@ -211,7 +211,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
         const job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
         if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
           // A definitive provider 4xx means RunPod rejected the submission.
-          await await failAndRefund(job, 'RunPod imekataa ombi: ' + error.message);
+          await failAndRefund(job, 'RunPod imekataa ombi: ' + error.message);
           return res.status(error.status).json({ error: 'RunPod imekataa kuanza video. Salio limerudishwa ikiwa lilikuwa limekatwa.' });
         }
         if (job?.billing_status === 'charged') {
