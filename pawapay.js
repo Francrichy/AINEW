@@ -9,7 +9,8 @@ import { createWalletPayment, getWalletPayment, setWalletPaymentStatus, applyVer
 // Extract only the provider's human-readable rejection detail. Never persist the
 // raw provider payload because it may contain payer or request metadata.
 export function extractPawaPayRejectionReason(payload) {
-  const result = Array.isArray(payload) ? (payload[0] || {}) : (payload?.data || payload || {});
+  const raw = Array.isArray(payload) ? payload[0] : (payload?.data ?? payload);
+  const result = Array.isArray(raw) ? (raw[0] || {}) : (raw || {});
   const rejection = result.rejectionReason;
   const candidates = [
     typeof rejection === 'string' ? rejection : rejection?.rejectionMessage,
