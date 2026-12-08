@@ -2,6 +2,7 @@ import express from 'express';
 import { randomUUID } from 'crypto';
 import { registerStudioProviderRoutes } from './studio-provider-adapters.js';
 import { registerStudioAsyncProviderRoutes } from './studio-async-provider-adapters.js';
+import { cashWalletBalance as pgCashWalletBalance, walletAvailable as pgWalletAvailable, listWalletHistory } from './wallet-postgres.js';
 
 const DEFAULT_PRICING = [
   ['chat', 'Chat', 'chat', 'per_1000_tokens', 0, 0, 'TZS', 'Gharama na bei bado hazijathibitishwa'],
@@ -204,61 +205,24 @@ export function syncBillingPlans(db, plans) {
   for (const row of rows) if (plans[row.plan_key]) Object.assign(plans[row.plan_key], { name: row.name, price: row.monthly_price_tzs, bots: row.bots });
 }
 
-export function registerBillingRoutes(app, { db, need, admin, plans: runtimePlans, onPricingChange }) {
-  registerStudioProviderRoutes(app, { db, need, env: process.env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
-  registerStudioAsyncProviderRoutes(app, { db, need, env: process.env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
+export function registerBillingRoutes(app, { db, pool, need, admin, plans: runtimePlans, onPricingChange }) {
+  registerStudioProviderRoutes(app, { db, pool, need, env: process.env });
+  registerStudioAsyncProviderRoutes(app, { db, pool, need, env: process.env });
   const router = express.Router();
   router.get('/wallet', need, (req, res) => {
     const balances = db.prepare('SELECT service,bucket,balance,expires_at,updated_at FROM wallet_balances WHERE user_id=? ORDER BY service,bucket').all(req.user.id);
     res.json({ balances, cashBalanceTzs: cashWalletBalance(db, req.user.id) });
   });
-  router.get('/wallet/ledger', need, (req, res) => {
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
-    // Combine wallet balance movements with PawaPay deposit attempts. A deposit
-    // appears here while pending/rejected; completed deposits are represented by
-    // the immutable cash_topup ledger entry to avoid showing them twice.
-    const ledgerRows = db.prepare(`
-      SELECT id,service,bucket,entry_type,amount,balance_after,reference,description,created_at
-      FROM credits_ledger WHERE user_id=?
-    `).all(req.user.id).map(row => ({ ...row, source: 'ledger' }));
-    const ledgerReferences = new Set(ledgerRows.map(row => String(row.reference || '')).filter(Boolean));
-    const depositRows = db.prepare(`
-      SELECT id,phone,ref,status,created,amount_tzs
-      FROM payments
-      WHERE user_id=? AND plan='wallet_topup'
-    `).all(req.user.id)
-      // A completed deposit is normally already in credits_ledger. Keep the
-      // payment visible if that ledger write is missing, but never duplicate it.
-      .filter(row => !(String(row.status).toLowerCase() === 'approved' && ledgerReferences.has(String(row.ref || ''))))
-      .map(row => {
-        const status = String(row.status || '').toLowerCase();
-        const entryType = status === 'approved'
-          ? 'cash_topup'
-          : status === 'rejected' ? 'cash_topup_rejected' : 'cash_topup_pending';
-        return {
-          id: -Number(row.id),
-          service: 'cash',
-          bucket: 'purchased',
-          entry_type: entryType,
-          amount: Number(row.amount_tzs) || 0,
-          balance_after: null,
-          reference: row.ref,
-          description: status === 'approved'
-            ? 'Malipo ya kuongeza salio yamethibitishwa'
-            : status === 'rejected'
-              ? 'Ombi la kuongeza salio limekataliwa'
-              : 'Ombi la kuongeza salio linasubiri uthibitisho',
-          status: row.status,
-          phone: row.phone || null,
-          created_at: Number(row.created) || 0,
-          source: 'payment'
-        };
-      });
-    const entries = [...ledgerRows, ...depositRows]
-      .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0))
-      .slice(0, limit);
-    res.set('Cache-Control', 'no-store');
-    res.json({ entries });
+  router.get('/wallet/ledger', need, async (req, res) => {
+    try {
+      const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
+      const entries = await listWalletHistory(pool, req.user.id, limit);
+      res.set('Cache-Control', 'no-store');
+      res.json({ entries });
+    } catch (error) {
+      console.error('Wallet PostgreSQL history:', error.message);
+      res.status(503).json({ error: 'Historia ya miamala haipatikani kwa sasa.' });
+    }
   });
   router.get('/subscription', need, (req, res) => {
     const subscription = db.prepare('SELECT s.*,p.name,p.monthly_price_tzs FROM user_subscriptions s LEFT JOIN subscription_plans p ON p.plan_key=s.plan_key WHERE s.user_id=? ORDER BY s.id DESC LIMIT 1').get(req.user.id) || null;
