@@ -65,7 +65,7 @@ export function registerStudioAsyncProviderRoutes(app, { db, pool, need, env }) 
 
   const reserve = async (userId, amount, label) => {
     if (!(amount > 0)) throw Object.assign(new Error('Bei ya huduma haijaidhinishwa na Admin.'), { status: 503 });
-    if (cashWalletBalance(pool, userId) < amount) throw Object.assign(new Error('Salio la Wallet halitoshi. Unahitaji TZS ' + amount.toLocaleString('en-US') + '.'), { status: 402 });
+    if (await cashWalletBalance(pool, userId) < amount) throw Object.assign(new Error('Salio la Wallet halitoshi. Unahitaji TZS ' + amount.toLocaleString('en-US') + '.'), { status: 402 });
     await consumeWalletCredits(pool, userId, 'cash', amount, label);
   };
   const refund = async (job, reason) => {
