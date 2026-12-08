@@ -1,3 +1,4 @@
+import { cashWalletBalance, consumeWalletCredits, creditCashWallet } from './wallet-postgres.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { readFile } from 'node:fs/promises';
