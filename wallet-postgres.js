@@ -154,13 +154,23 @@ export async function creditCashWallet(pool, userId, amount, reference, descript
   });
 }
 
-export async function consumeWalletCredits(pool, userId, service, amount, description = 'Matumizi ya huduma') {
+export async function consumeWalletCredits(pool, userId, service, amount, description = 'Matumizi ya huduma', idempotencyKey = null) {
   const charge = Number(amount);
   if (!Number.isFinite(charge) || charge <= 0) {
     return { consumed: 0, remaining: await walletAvailable(pool, userId, service), touched: [] };
   }
 
+  const operationKey = String(idempotencyKey || 'usage:' + randomUUID()).trim();
+  if (!operationKey) throw new Error('Kumbukumbu ya matumizi si sahihi.');
   return inTransaction(pool, async client => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [operationKey]);
+    const prior = await client.query(
+      'SELECT COALESCE(SUM(ABS(amount)),0) AS amount FROM ainew_wallet_ledger WHERE reference LIKE $1',
+      [operationKey + ':%'],
+    );
+    if (number(prior.rows[0]?.amount) >= charge - 0.000001) {
+      return { consumed: charge, remaining: await readBalance(client, userId, service), touched: [], alreadyConsumed: true };
+    }
     const now = Date.now();
     // Create both buckets before locking so concurrent first-use requests serialize.
     for (const bucket of ['subscription', 'purchased']) {
@@ -194,7 +204,7 @@ export async function consumeWalletCredits(pool, userId, service, amount, descri
         `INSERT INTO ainew_wallet_ledger
          (user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
          VALUES($1,$2,$3,'usage_debit',$4,$5,$6,$7,$8)`,
-        [userId, service, row.bucket, -take, after, 'usage:' + randomUUID(), cleanDescription(description), now],
+        [userId, service, row.bucket, -take, after, operationKey + ':' + row.bucket, cleanDescription(description), now],
       );
       touched.push({ bucket: row.bucket, amount: take, balance: after });
       remaining = Math.max(0, remaining - take);
