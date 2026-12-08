@@ -168,7 +168,11 @@ export async function consumeWalletCredits(pool, userId, service, amount, descri
       'SELECT COALESCE(SUM(ABS(amount)),0) AS amount FROM ainew_wallet_ledger WHERE user_id=$1 AND service=$2 AND LEFT(reference,LENGTH($3))=$3 || \':\'',
       [userId, service, operationKey],
     );
-    if (number(prior.rows[0]?.amount) >= charge - 0.000001) {
+    const priorAmount = number(prior.rows[0]?.amount);
+    if (priorAmount > 0) {
+      if (Math.abs(priorAmount - charge) > 0.000001) {
+        throw new Error('Kumbukumbu ya matumizi imetumika kwa kiasi tofauti.');
+      }
       return { consumed: charge, remaining: await readBalance(client, userId, service), touched: [], alreadyConsumed: true };
     }
     const now = Date.now();
