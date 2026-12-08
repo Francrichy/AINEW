@@ -9,6 +9,10 @@ test('extracts nested PawaPay rejection message', () => {
   );
 });
 
+test('extracts a string rejectionReason', () => {
+  assert.equal(extractPawaPayRejectionReason({ rejectionReason: 'Merchant account not enabled' }), 'Merchant account not enabled');
+});
+
 test('extracts a provider message fallback and sanitizes markup', () => {
   assert.equal(
     extractPawaPayRejectionReason({ errorMessage: '<b>Network unavailable</b>\\nTry later' }),
