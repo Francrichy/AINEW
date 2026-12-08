@@ -474,11 +474,11 @@ app.get('/api/plans', (_req, res) => {
     paymentProvider:'PawaPay', paymentEnvironment:env.PAWAPAY_ENV === 'sandbox' ? 'sandbox' : 'live'
   });
 });
-app.get('/api/usage', need, (req, res) => {
+app.get('/api/usage', need, async (req, res) => {
   const balance = await pgCashWalletBalance(walletPool, req.user.id);
   res.json({ plan:'pay_as_you_go', monthlyLimitTzs:0, usedTzs:0, remainingTzs:balance, cashBalanceTzs:balance, expires:null, currency:'TZS', wallet:true });
 });
-app.get('/api/developer', need, (req, res) => {
+app.get('/api/developer', need, async (req, res) => {
   if (req.user.plan === 'free' && await pgCashWalletBalance(walletPool, req.user.id) <= 0) return res.status(402).json({error:'Ongeza salio la Wallet kutumia API.'});
   res.json({baseUrl:(env.SITE_URL||'').replace(/\/$/,''),endpoint:'/v1/chat',authentication:'Bearer mlm_...',pricing:'Matumizi halisi ya tokens hukatwa kwenye Cash Wallet kwa TZS.',limits:{walletBalanceTzs:await pgCashWalletBalance(walletPool,req.user.id),maxTokens:API_MAX,requestsPerMinute:API_RPM},example:{method:'POST',path:'/v1/chat',headers:{Authorization:'Bearer YOUR_MLIMANI_API_KEY','Content-Type':'application/json'},body:{messages:[{role:'user',content:'Habari Mlimani'}]}}});
 });
@@ -626,7 +626,7 @@ app.post('/api/image', async (req, res) => {
   if (raw.length < 3) return res.status(400).json({ error: 'Eleza picha unayotaka.' });
   if (BAD.test(raw)) return res.status(400).json({ error: 'Maelezo haya hayaruhusiwi.' });
   const k = 'img:' + keyFor(req);
-  if (used(k) >= IMG_LIM(req.user)) return res.status(429).json({ error: req.user ? 'Picha za leo zimeisha. Rudi kesho.' : 'Picha ya bure ya leo imeisha. Fungua akaunti kupata zaidi.', me: meInfo(req) });
+  if (used(k) >= IMG_LIM(req.user)) return res.status(429).json({ error: req.user ? 'Picha za leo zimeisha. Rudi kesho.' : 'Picha ya bure ya leo imeisha. Fungua akaunti kupata zaidi.', me: await meInfo(req) });
   bump(k);
   try {
     const en = OR_KEY ? await quick(raw) : raw;
@@ -642,7 +642,7 @@ app.post('/api/image', async (req, res) => {
 // ---------- API kwa waendelezaji (kulipia, inakata mkopo wa mpango) ----------
 const sha = k => createHash('sha256').update(k).digest('hex');
 const API_MAX = +(env.API_MAX_TOKENS || 2000), API_RPM = +(env.API_RPM || 30), hits = new Map();
-app.post('/api/keys', need, (req, res) => {
+app.post('/api/keys', need, async (req, res) => {
   if (req.user.plan === 'free' && await pgCashWalletBalance(walletPool, req.user.id) <= 0) return res.status(402).json({ error: 'Ongeza salio la Wallet kutengeneza API key.' });
   if (db.prepare('select count(*) c from api_keys where user_id=? and revoked=0').get(req.user.id).c >= 5) return res.status(403).json({ error: 'Una funguo 5 tayari. Futa moja kwanza.' });
   const key = 'mlm_' + randomBytes(24).toString('hex');
@@ -852,7 +852,7 @@ app.delete('/api/studio/projects/:id', need, async (req, res) => {
 });
 
 // ---------- MLIMANI STUDIO: MUSIC GENERATION (separate Studio billing) ----------
-app.get('/api/studio/music/estimate', need, (req, res) => {
+app.get('/api/studio/music/estimate', need, async (req, res) => {
   const durationSeconds = Math.max(15, Math.min(180, Math.round(Number(req.query.durationSeconds) || 60)));
   const rate = Number(db.prepare("SELECT customer_price FROM admin_pricing WHERE config_key='studio_music_minute_tzs'").get()?.customer_price || 0);
   const charge = Math.ceil(durationSeconds / 60) * rate;
@@ -1051,13 +1051,14 @@ async function activeTools(u) {
   return { specs, notes };
 }
 
-app.get('/api/plugins', need, requirePluginTest, (req, res) => {
+app.get('/api/plugins', need, requirePluginTest, async (req, res) => {
   const u = req.user, conns = new Map(db.prepare('select provider,meta from connections where user_id=?').all(u.id).map(r => [r.provider, JSON.parse(r.meta || '{}')]));
   const on = new Set(db.prepare('select plugin_id from plugin_prefs where user_id=? and enabled=1').all(u.id).map(r => r.plugin_id));
+  const walletPaid = u.plan === 'free' && await pgCashWalletBalance(walletPool, u.id) > 0;
   res.json({ categories: CATS, plugins: fullCatalog().map(p => {
     const c = conns.get(p.kind === 'composio' ? 'cx:' + p.id : p.id);
     return { id: p.id, icon: p.icon, name: p.name, desc: p.desc, cats: p.cats, kind: p.kind, soon: !!p.soon,
-      locked: p.kind === 'builtin' ? !BUILTIN_PLANS.includes(u.plan) : p.kind === 'composio' ? !(CX_PLANS.includes(u.plan) && (u.plan !== 'free' || CX_FREE_IDS.has(p.id))) : p.kind === 'fleet' ? false : !(PLUGIN_PLANS.includes(u.plan) || (u.plan === 'free' && await pgCashWalletBalance(walletPool, u.id) > 0)),
+      locked: p.kind === 'builtin' ? !BUILTIN_PLANS.includes(u.plan) : p.kind === 'composio' ? !(CX_PLANS.includes(u.plan) && (u.plan !== 'free' || CX_FREE_IDS.has(p.id))) : p.kind === 'fleet' ? false : !(PLUGIN_PLANS.includes(u.plan) || walletPaid)),
       freeEligible: p.kind === 'composio' && CX_FREE_IDS.has(p.id),
       enabled: p.kind === 'builtin' ? on.has(p.id) : p.kind === 'fleet' ? !!c && c.status === 'active' && Number(c.expiresAt) > Date.now() : !!c && (c.status ? c.status === 'active' : true), pending: p.kind === 'composio' && c?.status === 'pending', meta: c || null };
   }) });
