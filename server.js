@@ -7,7 +7,7 @@ import jwt from 'jsonwebtoken';
 import { randomUUID, randomBytes, createHash, createCipheriv, createDecipheriv } from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { initializeBilling, registerBillingRoutes, syncBillingPlans, walletModeEnabled, walletAvailable, consumeWalletCredits, cashWalletBalance, creditCashWallet } from './billing.js';
+import { initializeBilling, registerBillingRoutes, syncBillingPlans } from './billing.js';
 import { registerFilmJobRoutes } from './film-jobs.js';
 import { buildAiProviderCatalog } from './ai-provider-registry.js';
 import { registerStudioLtx25Routes } from './studio-ltx25-adapter.js';
@@ -635,7 +635,7 @@ app.post('/api/image', async (req, res) => {
                  : await fetch(`https://image.pollinations.ai/prompt/${encodeURIComponent(en)}?${q}`, { signal: AbortSignal.timeout(70000) });
     const ct = r.headers.get('content-type') || '';
     if (!r.ok || !ct.startsWith('image/')) throw new Error('picha imeshindwa ' + r.status);
-    res.json({ image: `data:${ct};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`, me: meInfo(req) });
+    res.json({ image: `data:${ct};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`, me: await meInfo(req) });
   } catch (e) { bump(k, -1); console.error('image error:', e.message); res.status(502).json({ error: 'Samahani, huduma ya picha ina shida kwa sasa. Jaribu tena baadaye.' }); }
 });
 
@@ -1241,7 +1241,7 @@ app.post('/api/approve', need, async (req, res) => {
   try {
     p.st.messages.push({ role: 'tool', tool_call_id: p.call.id, content: req.body?.allow ? await safeExec(p.st.u.id, p.call.function.name, p.args) : 'Mtumiaji amekataa kitendo hiki.' });
     const out = await agent(p.st); req.user = db.prepare('select * from users where id=?').get(req.user.id);
-    res.json({ ...out, me: meInfo(req) });
+    res.json({ ...out, me: await meInfo(req) });
   } catch (e) { console.error('agent error:', e.message); res.status(e.status || 502).json({ error: e.status === 402 ? e.message : 'Samahani, huduma ina shida kwa sasa.' }); }
 });
 
@@ -1271,11 +1271,11 @@ app.post('/api/chat', async (req, res) => {
       db.prepare('insert into studio_chat_sessions(session_id,owner_key,duration_tier,started_at,expires_at) values(?,?,?,?,?)').run(sessionId, ownerKey, durationTier, now, studioSessionExpiresAt);
     } else studioSessionExpiresAt = existing.expires_at;
   }
-  if (ASK.test(msgs.at(-1).content)) return res.json({ reply: REFUSAL, me: meInfo(req), sessionExpiresAt: studioSessionExpiresAt }); // haitumii token, haihesabiwi
-  if (lim !== null && used(k) >= lim) return res.status(429).json({ error: u ? 'Umetumia ujumbe wako wa bure wa leo. Rudi kesho au chagua mpango wa kulipia.' : 'Ujumbe wa bure wa leo umeisha. Fungua akaunti kupata zaidi, au rudi kesho.', limit: true, me: meInfo(req) });
+  if (ASK.test(msgs.at(-1).content)) return res.json({ reply: REFUSAL, me: await meInfo(req), sessionExpiresAt: studioSessionExpiresAt }); // haitumii token, haihesabiwi
+  if (lim !== null && used(k) >= lim) return res.status(429).json({ error: u ? 'Umetumia ujumbe wako wa bure wa leo. Rudi kesho au chagua mpango wa kulipia.' : 'Ujumbe wa bure wa leo umeisha. Fungua akaunti kupata zaidi, au rudi kesho.', limit: true, me: await meInfo(req) });
   const walletChat = !!(u && await pgWalletModeEnabled(walletPool, u.id, 'chat'));
-  if (u && !cashPayg && walletChat && await pgWalletAvailable(walletPool, u.id, 'chat') <= 0 && !(lim !== null && used(k) < lim)) return res.status(402).json({ error: 'Salio la Wallet halitoshi. Ongeza salio kuendelea.', me: meInfo(req) });
-  if (u && !cashPayg && !walletChat && u.plan !== 'free' && u.credit_used >= plan.price) return res.status(402).json({ error: 'Salio la Wallet halitoshi. Ongeza salio kuendelea.', me: meInfo(req) });
+  if (u && !cashPayg && walletChat && await pgWalletAvailable(walletPool, u.id, 'chat') <= 0 && !(lim !== null && used(k) < lim)) return res.status(402).json({ error: 'Salio la Wallet halitoshi. Ongeza salio kuendelea.', me: await meInfo(req) });
+  if (u && !cashPayg && !walletChat && u.plan !== 'free' && u.credit_used >= plan.price) return res.status(402).json({ error: 'Salio la Wallet halitoshi. Ongeza salio kuendelea.', me: await meInfo(req) });
   if (lim !== null) bump(k);
 
   let system = BASE + ((u && u.plan !== 'free') ? '\nToa majibu kamili yenye maelezo ya kutosha.' : '\nJibu kwa ufupi, sentensi chache.');
@@ -1290,7 +1290,7 @@ app.post('/api/chat', async (req, res) => {
       if (act.specs.length) {
         const out = await agent({ u, plan, tools: act.specs, messages: [{ role: 'system', content: system + PLUGIN_NOTE + act.notes.join(' ') }, ...msgs], step: 0, queue: [], multiplier: durationMultiplier, sessionExpiresAt: studioSessionExpiresAt, walletChat, cashPayg, freeQuotaAvailable: lim !== null && used(k) <= lim });
         req.user = db.prepare('select * from users where id=?').get(u.id);
-        return res.json({ ...out, me: meInfo(req), sessionExpiresAt: studioSessionExpiresAt });
+        return res.json({ ...out, me: await meInfo(req), sessionExpiresAt: studioSessionExpiresAt });
       }
     } catch (e) { if (lim !== null) bump(k, -1); console.error('agent error:', e.message); return res.status(e.status || 502).json({ error: e.status === 402 ? e.message : 'Samahani, huduma ina shida kwa sasa. Jaribu tena baadaye.' }); }
   }
@@ -1322,7 +1322,7 @@ app.post('/api/chat', async (req, res) => {
     else if (u && chargeTzs > 0 && walletChat) await pgConsumeWalletCredits(walletPool, u.id, 'chat', chargeTzs, 'Matumizi ya AI Chat');
     else if (u && chargeTzs > 0 && u.plan !== 'free') db.prepare('update users set credit_used=credit_used+? where id=?').run(chargeTzs, u.id);
     if (u) req.user = db.prepare('select * from users where id=?').get(u.id);
-    res.json({ reply: d.choices[0].message.content, me: meInfo(req), sessionExpiresAt: studioSessionExpiresAt }); // jina la modeli halitumwi kwa mtumiaji
+    res.json({ reply: d.choices[0].message.content, me: await meInfo(req), sessionExpiresAt: studioSessionExpiresAt }); // jina la modeli halitumwi kwa mtumiaji
   } catch (e) {
     if (lim !== null) bump(k, -1);
     console.error('chat error:', e.message);
