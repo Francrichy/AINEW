@@ -37,4 +37,15 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Check Wallet and payment module syntax
+        run: |
+          node --check wallet-postgres.js
+          node --check pawapay.js
+          node --check billing.js
+          node --check server.js
+          node --check film-jobs.js
+          node --check studio-provider-adapters.js
+          node --check studio-async-provider-adapters.js
+          node --check studio-ltx25-adapter.js
+          node --check studio-pika-adapter.js
       - run: node --test test/wallet-postgres.test.js
