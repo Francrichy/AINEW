@@ -203,32 +203,21 @@ async function liveAvatarContext(character, language) {
   try { return await promise; } catch (error) { liveAvatarContextCache.delete(key); throw error; }
 }
 async function finishLiveTalkSession(userId, sessionId) {
-    const row = db.prepare("SELECT * FROM live_talk_sessions WHERE session_id=? AND user_id=?").get(sessionId, userId);
-    if (!row || row.status === 'closed' || row.status === 'cancelled') return { billedMinutes: row?.billed_minutes || 0, status: row?.status || 'missing' };
-    let minutes = 0;
-    if (row.connected_at) {
-      const endAt = Math.min(Date.now(), row.expires_at);
-      const elapsedMs = Math.max(0, endAt - row.connected_at);
-      minutes = Math.min(Math.ceil(elapsedMs / 60000), Math.max(1, Math.ceil(row.max_duration_seconds / 60)));
-      if (minutes > 0) {
-        if (row.billing_mode === 'cash') await pgConsumeWalletCredits(walletPool, userId, 'cash', minutes * Number(row.unit_price_tzs || 0), 'Live Talk (' + minutes + ' dakika)', 'live-talk:' + sessionId);
-        else await pgConsumeWalletCredits(walletPool, userId, 'live_talk', minutes, 'Matumizi ya Live Talk (' + minutes + ' dakika)', 'live-talk:' + sessionId);
-      }
-    }
-    db.prepare("UPDATE live_talk_sessions SET status=?,billed_minutes=?,ended_at=? WHERE session_id=? AND user_id=?")
-      .run(row.connected_at ? 'closed' : 'cancelled', minutes, Date.now(), sessionId, userId);
-    return { billedMinutes: minutes, status: row.connected_at ? 'closed' : 'cancelled' };
   try {
     const row = db.prepare("SELECT * FROM live_talk_sessions WHERE session_id=? AND user_id=?").get(sessionId, userId);
-    if (!row || row.status === 'closed' || row.status === 'cancelled') return { billedMinutes: row?.billed_minutes || 0, status: row?.status || 'missing' };
+    if (!row || row.status === 'closed' || row.status === 'cancelled') {
+      return { billedMinutes: row?.billed_minutes || 0, status: row?.status || 'missing' };
+    }
     let minutes = 0;
     if (row.connected_at) {
       const endAt = Math.min(Date.now(), row.expires_at);
       const elapsedMs = Math.max(0, endAt - row.connected_at);
       minutes = Math.min(Math.ceil(elapsedMs / 60000), Math.max(1, Math.ceil(row.max_duration_seconds / 60)));
       if (minutes > 0) {
-        if (row.billing_mode === 'cash') await pgConsumeWalletCredits(walletPool, userId, 'cash', minutes * Number(row.unit_price_tzs || 0), 'Live Talk (' + minutes + ' dakika)', 'live-talk:' + sessionId);
-        else await pgConsumeWalletCredits(walletPool, userId, 'live_talk', minutes, 'Matumizi ya Live Talk (' + minutes + ' dakika)', 'live-talk:' + sessionId);
+        const service = row.billing_mode === 'cash' ? 'cash' : 'live_talk';
+        const amount = row.billing_mode === 'cash' ? minutes * Number(row.unit_price_tzs || 0) : minutes;
+        await pgConsumeWalletCredits(walletPool, userId, service, amount,
+          'Live Talk (' + minutes + ' dakika)', 'live-talk:' + sessionId);
       }
     }
     db.prepare("UPDATE live_talk_sessions SET status=?,billed_minutes=?,ended_at=? WHERE session_id=? AND user_id=?")
@@ -384,17 +373,26 @@ app.post('/api/liveavatar/session-token', need, async (req, res) => {
 const limitFor = async u => u ? (u.plan === 'free' && await pgCashWalletBalance(walletPool, u.id) <= 0 ? FREE_DAILY : null) : ANON_DAILY;
 const keyFor = (req) => req.user ? 'u' + req.user.id : 'ip' + req.ip;
 
-async function await meInfo(req) {
+async function meInfo(req) {
   const u = req.user, k = keyFor(req), lim = await limitFor(u), p = PLANS[u ? u.plan : 'free'];
+  const services = ['cash','chat','video','live_talk','advertisement'];
+  const [cashBalance, videoMode, serviceBalances] = u
+    ? await Promise.all([
+        pgCashWalletBalance(walletPool, u.id),
+        pgWalletModeEnabled(walletPool, u.id, 'video'),
+        Promise.all(services.map(service => pgWalletAvailable(walletPool, u.id, service))),
+      ])
+    : [0, false, []];
   return {
     loggedIn: !!u, email: u?.email, name: u?.name, plan: u?.plan || 'free', planName: p.name,
-    dailyLeft: lim === null ? null : Math.max(0, lim - used(k)), dailyLimit: lim, imgLeft: Math.max(0, IMG_LIM(u) - used('img:' + k)),
-    creditLeft: u ? Math.max(0, Math.round(await pgCashWalletBalance(walletPool, u.id))) : null,
-    cashBalanceTzs: u ? Math.round(await pgCashWalletBalance(walletPool, u.id) * 100) / 100 : 0,
+    dailyLeft: lim === null ? null : Math.max(0, lim - used(k)), dailyLimit: lim,
+    imgLeft: Math.max(0, IMG_LIM(u) - used('img:' + k)),
+    creditLeft: u ? Math.max(0, Math.round(cashBalance)) : null,
+    cashBalanceTzs: Math.round(cashBalance * 100) / 100,
     botsMax: p.bots, expires: u?.expires || null, phone: u?.phone || null,
-    videoCredits: u ? (await pgWalletModeEnabled(walletPool, u.id, 'video') ? await pgWalletAvailable(walletPool, u.id, 'video') : (u.video_expires > Date.now() ? (u.video_credits || 0) : 0)) : 0,
+    videoCredits: u ? (videoMode ? serviceBalances[2] : (u.video_expires > Date.now() ? (u.video_credits || 0) : 0)) : 0,
     videoExpires: u?.video_expires > Date.now() ? u.video_expires : null,
-    walletCredits: u ? Object.fromEntries(['cash','chat','video','live_talk','advertisement'].map(service => [service, await pgWalletAvailable(walletPool, u.id, service)])) : {},
+    walletCredits: u ? Object.fromEntries(services.map((service, index) => [service, serviceBalances[index]])) : {},
     pending: u ? db.prepare("select plan,ref,created,amount_tzs from payments where user_id=? and status='pending'").all(u.id) : [],
   };
 }
