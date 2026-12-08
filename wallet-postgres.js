@@ -167,7 +167,8 @@ export async function consumeWalletCredits(pool, userId, service, amount, descri
     const prior = await client.query(
       'SELECT COALESCE(SUM(ABS(amount)),0) AS amount FROM ainew_wallet_ledger WHERE user_id=$1 AND service=$2 AND reference = ANY($3::text[])',
       [userId, service, [operationKey + ':subscription', operationKey + ':purchased']],
-    );    const priorAmount = number(prior.rows[0]?.amount);
+    );
+    const priorAmount = number(prior.rows[0]?.amount);
     if (priorAmount > 0) {
       if (Math.abs(priorAmount - charge) > 0.000001) {
         throw new Error('Kumbukumbu ya matumizi imetumika kwa kiasi tofauti.');
