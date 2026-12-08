@@ -92,7 +92,7 @@ export function registerStudioProviderRoutes(app, { db, pool, need, env }) {
     const rate = price('studio_speech_minute_tzs');
     const reservedMinutes = Math.ceil(expectedSeconds / 60);
     const reservedCharge = reservedMinutes * rate;
-    try { reserve(req.user.id, reservedCharge, 'Mlimani Speech Recognition reservation (' + reservedMinutes + ' dakika)'); }
+    try { await reserve(req.user.id, reservedCharge, 'Mlimani Speech Recognition reservation (' + reservedMinutes + ' dakika)'); }
     catch (error) { return res.status(error.status || 402).json({ error: error.message }); }
     let reserved = true;
     try {
@@ -115,7 +115,7 @@ export function registerStudioProviderRoutes(app, { db, pool, need, env }) {
       const channel = data.results?.channels?.[0]?.alternatives?.[0] || {};
       return res.json({ transcript: channel.transcript || '', confidence: channel.confidence ?? null, durationSeconds: duration, chargedTzs: actualCharge, language, words: channel.words || [] });
     } catch (error) {
-      if (reserved) { try { refund(req.user.id, reservedCharge, 'Refund ya Deepgram Speech Recognition iliyoshindwa'); } catch (e) { console.error('Deepgram refund failed:', e.message); } }
+      if (reserved) { try { await refund(req.user.id, reservedCharge, 'Refund ya Deepgram Speech Recognition iliyoshindwa'); } catch (e) { console.error('Deepgram refund failed:', e.message); } }
       console.error('Deepgram speech error:', error.message);
       return res.status(error.status || 502).json({ error: error.message.slice(0, 400) });
     }
@@ -134,7 +134,7 @@ export function registerStudioProviderRoutes(app, { db, pool, need, env }) {
     const charge = price('studio_image_tzs');
     const expected = Number(req.body?.expectedChargeTzs);
     if (!Number.isFinite(expected) || expected !== charge || charge <= 0) return res.status(409).json({ error: 'Bei haijaidhinishwa au imebadilika. Kagua makadirio mapya.' });
-    try { reserve(req.user.id, charge, 'Mlimani Studio Image reservation'); }
+    try { await reserve(req.user.id, charge, 'Mlimani Studio Image reservation'); }
     catch (error) { return res.status(error.status || 402).json({ error: error.message }); }
     let reserved = true;
     try {
@@ -152,7 +152,7 @@ export function registerStudioProviderRoutes(app, { db, pool, need, env }) {
       res.set({ 'Content-Type': response.headers.get('content-type') || 'image/png', 'Content-Disposition': 'attachment; filename="mlimani-image.png"', 'Cache-Control': 'private, no-store', 'X-Studio-Charged-Tzs': String(charge) });
       return res.send(image);
     } catch (error) {
-      if (reserved) { try { refund(req.user.id, charge, 'Refund ya Stability AI Image iliyoshindwa'); } catch (e) { console.error('Stability refund failed:', e.message); } }
+      if (reserved) { try { await refund(req.user.id, charge, 'Refund ya Stability AI Image iliyoshindwa'); } catch (e) { console.error('Stability refund failed:', e.message); } }
       console.error('Stability image error:', error.message);
       return res.status(502).json({ error: 'Imeshindikana kutengeneza picha. ' + error.message.slice(0, 300) });
     }
