@@ -275,7 +275,7 @@ export async function importLegacyWalletSnapshot(pool, snapshot, migrationKey = 
       );
     }
     for (const row of snapshot.payments) {
-      if (!row.ref || !Number.isInteger(Math.round(number(row.amount_tzs))) || Math.round(number(row.amount_tzs)) <= 0 || !row.user_id) continue;
+      if (!row.ref || Math.round(number(row.amount_tzs)) <= 0 || !row.user_id) continue;
       await client.query(
         `INSERT INTO ainew_wallet_payments
          (user_id,plan,phone,ref,created,amount_tzs,status,provider,updated_at)
