@@ -8,23 +8,33 @@ import { createWalletPayment, getWalletPayment, setWalletPaymentStatus, applyVer
 
 // Extract only the provider's human-readable rejection detail. Never persist the
 // raw provider payload because it may contain payer or request metadata.
+export function extractPawaPayRejectionDetails(payload) {
+  const queue = [payload];
+  const seen = new Set();
+  const messages = [];
+  const codes = [];
+  while (queue.length) {
+    const value = queue.shift();
+    if (!value || typeof value !== 'object' || seen.has(value)) continue;
+    seen.add(value);
+    if (Array.isArray(value)) { queue.push(...value); continue; }
+    for (const [key, child] of Object.entries(value)) {
+      const normalized = key.toLowerCase();
+      if (['rejectionmessage','errormessage','errordescription','description','detail','reason','message'].includes(normalized)
+        && typeof child === 'string' && child.trim()) messages.push(child);
+      if (['rejectioncode','errorcode','code'].includes(normalized)
+        && (typeof child === 'string' || typeof child === 'number') && String(child).trim()) codes.push(String(child));
+      if (child && typeof child === 'object') queue.push(child);
+    }
+  }
+  const clean = value => String(value || '').replace(/[\\x00-\\x1F\\x7F]/g, ' ')
+    .replace(/<\\/?[a-z][^<>]*>/gi, ' ').replace(/\\b(?:\\+?255)?[67]\\d{8}\\b/g, '[namba]')
+    .replace(/\\s+/g, ' ').trim().slice(0, 240);
+  return { message: clean(messages.find(v => clean(v))), code: clean(codes.find(v => clean(v))) };
+}
+
 export function extractPawaPayRejectionReason(payload) {
-  const raw = Array.isArray(payload) ? payload[0] : (payload?.data ?? payload);
-  const result = Array.isArray(raw) ? (raw[0] || {}) : (raw || {});
-  const rejection = result.rejectionReason;
-  const candidates = [
-    typeof rejection === 'string' ? rejection : rejection?.rejectionMessage,
-    rejection?.message,
-    result.rejectionMessage,
-    result.errorMessage,
-    result.message,
-    payload?.errorMessage,
-    payload?.message
-  ];
-  const reason = candidates.find(value => typeof value === 'string' && value.trim());
-  if (!reason) return '';
-  return reason.replace(/[\x00-\x1F\x7F]/g, ' ').replace(/<\/?[a-z][^<>]*>/gi, ' ')
-    .replace(/\s+/g, ' ').trim().slice(0, 300)
+  return extractPawaPayRejectionDetails(payload).message;
 }
 
 export function detectTanzaniaCorrespondent(phone) {
@@ -168,12 +178,24 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
         body: JSON.stringify({ depositId, amount: String(amount), currency: 'TZS', country: 'TZA', correspondent: detected.code, payer, customerTimestamp, statementDescription }),
         signal: AbortSignal.timeout(20000)
       });
-      const payload = await response.json().catch(() => ({}));
+      const responseText = await response.text();
+      let payload = {};
+      try { payload = responseText ? JSON.parse(responseText) : {}; }
+      catch { payload = { message: responseText }; }
       const result = Array.isArray(payload) ? (payload[0] || {}) : (payload?.data || payload);
       if (!response.ok || String(result.status || '').toUpperCase() !== 'ACCEPTED') {
-        const rejectionReason = extractPawaPayRejectionReason(payload) || 'PawaPay haikutoa maelezo ya sababu ya kukataa ombi.';
-        await setWalletPaymentStatus(pool, depositId, 'rejected', result.status || 'REJECTED', rejectionReason);
-        return res.status(422).json({ error: rejectionReason, rejectionReason, depositId, providerStatus: result.status || 'REJECTED' });
+        const details = extractPawaPayRejectionDetails(payload);
+        const providerStatus = String(result.status || (response.ok ? 'REJECTED' : 'HTTP_' + response.status)).toUpperCase();
+        const rejectionReason = details.message
+          || (details.code ? 'PawaPay imekataa ombi. Msimbo wa sababu: ' + details.code + '.' : 'PawaPay imekataa ombi (HTTP ' + response.status + ', hali ' + providerStatus + ') bila kutoa maelezo ya ziada.');
+        // Keep diagnostics useful but never log payer details, tokens, or the raw provider payload.
+        console.error('PawaPay deposit rejected:', JSON.stringify({
+          httpStatus: response.status, providerStatus,
+          rejectionCode: details.code || null,
+          responseFields: Object.keys(result || {}).slice(0, 20)
+        }));
+        await setWalletPaymentStatus(pool, depositId, 'rejected', providerStatus, rejectionReason);
+        return res.status(422).json({ error: rejectionReason, rejectionReason, depositId, providerStatus, providerCode: details.code || null });
       }
       return res.status(202).json({ ok: true, depositId, status: result.status, message: 'Ombi limetumwa. Thibitisha malipo kwenye simu yako.' });
     } catch (error) {
