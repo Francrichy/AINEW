@@ -24,11 +24,11 @@ export function registerStudioProviderRoutes(app, { db, pool, need, env }) {
 
   const reserve = async (userId, amount, description) => {
     if (!(amount > 0)) throw Object.assign(new Error('Bei ya huduma haijaidhinishwa na Admin.'), { status: 503 });
-    if (cashWalletBalance(pool, userId) < amount) throw Object.assign(new Error('Salio la Wallet halitoshi. Unahitaji TZS ' + amount.toLocaleString('en-US') + '.'), { status: 402 });
+    if (await cashWalletBalance(pool, userId) < amount) throw Object.assign(new Error('Salio la Wallet halitoshi. Unahitaji TZS ' + amount.toLocaleString('en-US') + '.'), { status: 402 });
     await consumeWalletCredits(pool, userId, 'cash', amount, description);
   };
   const refund = async (userId, amount, description) => {
-    if (amount > 0) creditCashWallet(pool, userId, amount, 'studio-provider-refund:' + randomUUID(), description);
+    if (amount > 0) await creditCashWallet(pool, userId, amount, 'studio-provider-refund:' + randomUUID(), description);
   };
 
   app.get('/api/studio/voice/estimate', need, async (req, res) => {
