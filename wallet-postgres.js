@@ -110,6 +110,8 @@ export async function creditCashWallet(pool, userId, amount, reference, descript
   if (!Number.isFinite(value) || value <= 0 || !ref) throw new Error('Kiasi au kumbukumbu ya malipo si sahihi.');
 
   return inTransaction(pool, async client => {
+    // Serialize requests sharing a payment reference before checking the ledger.
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ref]);
     const duplicate = await client.query(
       'SELECT id,user_id,amount,balance_after FROM ainew_wallet_ledger WHERE reference=$1 FOR UPDATE',
       [ref],
