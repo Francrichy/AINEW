@@ -7,7 +7,7 @@ import jwt from 'jsonwebtoken';
 import { randomUUID, randomBytes, createHash, createCipheriv, createDecipheriv } from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { initializeBilling, registerBillingRoutes, syncBillingPlans, creditCashWallet } from './billing.js';
+import { initializeBilling, registerBillingRoutes, syncBillingPlans } from './billing.js';
 import { registerFilmJobRoutes } from './film-jobs.js';
 import { buildAiProviderCatalog } from './ai-provider-registry.js';
 import { registerStudioLtx25Routes } from './studio-ltx25-adapter.js';
@@ -596,7 +596,7 @@ registerBillingRoutes(app, { db, pool: walletPool, need, admin, plans: PLANS, on
   if (key === 'markup_multiplier') MARKUP = Math.max(4, value);
   if (key === 'usd_tzs' && value > 0) USD_TZS = value;
 } });
-registerPawaPayRoutes(app, { db, pool: walletPool, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, creditCashWallet, notify });
+registerPawaPayRoutes(app, { db, pool: walletPool, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, notify });
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
   paid: db.prepare("select count(*) c from users where plan!='free' and expires>?").get(Date.now()).c,
