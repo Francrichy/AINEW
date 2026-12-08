@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractPawaPayRejectionDetails, extractPawaPayRejectionReason } from '../pawapay.js';
+import { buildPawaPayV2DepositPayload, extractPawaPayRejectionDetails, extractPawaPayRejectionReason } from '../pawapay.js';
 
 test('extracts nested PawaPay rejection message', () => {
   assert.equal(
@@ -36,4 +36,28 @@ test('searches nested provider error structures and redacts phone numbers', () =
 
 test('returns empty details when provider did not explain rejection', () => {
   assert.deepEqual(extractPawaPayRejectionDetails({ status: 'REJECTED' }), { message: '', code: '' });
+});
+
+test('builds a PawaPay V2 MMO deposit payload', () => {
+  assert.deepEqual(
+    buildPawaPayV2DepositPayload({
+      depositId: 'f4401bd2-1568-4140-bf2d-eb77d2b2b639',
+      amountTzs: 1000,
+      correspondent: 'VODACOM_TZA',
+      phone: '255754123456'
+    }),
+    {
+      depositId: 'f4401bd2-1568-4140-bf2d-eb77d2b2b639',
+      amount: '1000',
+      currency: 'TZS',
+      payer: {
+        type: 'MMO',
+        accountDetails: {
+          provider: 'VODACOM_TZA',
+          phoneNumber: '255754123456'
+        }
+      },
+      customerMessage: 'Mlimani Wallet'
+    }
+  );
 });
