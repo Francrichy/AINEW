@@ -9,6 +9,8 @@ import {
   consumeWalletCredits,
   listWalletLedger,
   importLegacyWalletSnapshot,
+  createWalletPayment,
+  applyVerifiedWalletTopup,
 } from '../wallet-postgres.js';
 
 const databaseUrl = process.env.AINEW_TEST_DATABASE_URL;
@@ -98,5 +100,30 @@ test('PostgreSQL wallet: legacy snapshot import runs once without overwriting ba
   assert.equal(first.imported, true);
   assert.equal(second.imported, false);
   assert.equal(await cashWalletBalance(pool, userId), 1200);
+  assert.equal((await listWalletLedger(pool, userId)).length, 1);
+});
+
+
+test('PostgreSQL wallet: verified PawaPay top-up credits once and marks payment approved atomically', { skip: !databaseUrl }, async t => {
+  const pool = new Pool({ connectionString: databaseUrl, max: 3 });
+  const userId = 8_400_000_000 + randomInt(1_000_000);
+  const depositId = 'test-pawapay-' + userId;
+  t.after(async () => {
+    await pool.query('DELETE FROM ainew_wallet_payments WHERE user_id=$1', [userId]);
+    await pool.query('DELETE FROM ainew_wallet_ledger WHERE user_id=$1', [userId]);
+    await pool.query('DELETE FROM ainew_wallet_balances WHERE user_id=$1', [userId]);
+    await pool.end();
+  });
+
+  await initializePostgresWallet(pool);
+  await createWalletPayment(pool, { userId, phone: '255700000000', depositId, amountTzs: 3000 });
+  const first = await applyVerifiedWalletTopup(pool, depositId, 3000);
+  const second = await applyVerifiedWalletTopup(pool, depositId, 3000);
+  const payment = await pool.query('SELECT status FROM ainew_wallet_payments WHERE ref=$1', [depositId]);
+
+  assert.equal(first.applied, true);
+  assert.equal(second.alreadyApplied, true);
+  assert.equal(payment.rows[0].status, 'approved');
+  assert.equal(await cashWalletBalance(pool, userId), 3000);
   assert.equal((await listWalletLedger(pool, userId)).length, 1);
 });
