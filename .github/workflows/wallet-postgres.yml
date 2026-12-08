@@ -11,6 +11,7 @@ on:
     paths:
       - 'wallet-postgres.js'
       - 'test/wallet-postgres.test.js'
+      - 'tests/billing.test.js'
       - '.github/workflows/wallet-postgres.yml'
 
 jobs:
