@@ -15,7 +15,7 @@ test('extracts a string rejectionReason', () => {
 
 test('extracts a provider message fallback and sanitizes markup', () => {
   assert.equal(
-    extractPawaPayRejectionReason({ errorMessage: '<b>Network unavailable</b>\\nTry later' }),
+    extractPawaPayRejectionReason({ errorMessage: '<b>Network unavailable</b>\nTry later' }),
     'Network unavailable Try later'
   );
 });
