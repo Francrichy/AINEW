@@ -161,7 +161,7 @@ export function registerFilmJobRoutes(app, { db, pool, need, env }) {
         jobId: id, status: created.status || 'queued', totalScenes: normalized.length,
         totalDurationSeconds: totalSeconds, requiredTokens: totalSeconds, tokenDefinition: 'Token 1 = sekunde 1 ya video iliyopangwa',
         chargedTzs: chargeTzs, paymentConfirmedBeforeGeneration: true,
-        walletBalanceTzs: cashWalletBalance(db, req.user.id)
+        walletBalanceTzs: await cashWalletBalance(pool, req.user.id)
       });
     } catch (error) {
       try {
@@ -237,7 +237,7 @@ export function registerFilmJobRoutes(app, { db, pool, need, env }) {
     }
     if (status === 'failed' && job.billing_status === 'charged') {
       try {
-        creditCashWallet(db, job.user_id, Number(job.charge_tzs), 'studio-film-refund:' + job.id, 'Refund ya filamu iliyoshindwa ' + job.id);
+        await creditCashWallet(pool, job.user_id, Number(job.charge_tzs), 'studio-film-refund:' + job.id, 'Refund ya filamu iliyoshindwa ' + job.id);
         db.prepare("UPDATE studio_film_jobs SET billing_status='refunded',status='failed',updated_at=? WHERE id=?").run(Date.now(), appJobId);
       } catch (error) {
         console.error('Studio film callback refund FAILED:', job.id, error.message);
