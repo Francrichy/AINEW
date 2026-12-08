@@ -40,7 +40,7 @@ test('registers authenticated estimate, create, status and download routes', () 
   ]);
 });
 
-test('film estimate states prepaid token requirement and wallet shortfall before generation', () => {
+test('film estimate states prepaid token requirement and wallet shortfall before generation', async () => {
   const routes = [];
   const app = {
     get: (path, ...handlers) => routes.push(['GET', path, handlers]),
@@ -49,6 +49,7 @@ test('film estimate states prepaid token requirement and wallet shortfall before
   const db = { exec: () => {}, prepare: () => ({ get: () => ({ customer_price: 5 }) }) };
   registerFilmJobRoutes(app, {
     db,
+    pool: { query: async () => ({ rows: [{ balance: 1000 }], rowCount: 1 }) },
     need: (_req, _res, next) => next(),
     env: {},
     cashWalletBalance: () => 1000,
@@ -58,7 +59,7 @@ test('film estimate states prepaid token requirement and wallet shortfall before
   const route = routes.find(([method, path]) => method === 'GET' && path === '/api/studio/film/estimate');
   let payload;
   const res = { status() { return this; }, json(value) { payload = value; return this; } };
-  route[2][1]({ query: { durationSeconds: '600' }, user: { id: 7 } }, res);
+  await route[2][1]({ query: { durationSeconds: '600' }, user: { id: 7 } }, res);
   assert.equal(payload.requiredTokens, 600);
   assert.equal(payload.tokenDefinition, 'Token 1 = sekunde 1 ya video iliyopangwa');
   assert.equal(payload.estimatedChargeTzs, 3000);
