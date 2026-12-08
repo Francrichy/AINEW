@@ -15,7 +15,7 @@ import { registerStudioPikaRoutes } from './studio-pika-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
 import { registerPawaPayRoutes } from './pawapay.js';
 import { createPersistentUserStore } from './auth-store.js';
-import { initializePostgresWallet, importLegacyWalletSnapshot } from './wallet-postgres.js';
+import { initializePostgresWallet, importLegacyWalletSnapshot, cashWalletBalance as pgCashWalletBalance, walletAvailable as pgWalletAvailable, walletModeEnabled as pgWalletModeEnabled, consumeWalletCredits as pgConsumeWalletCredits, creditCashWallet as pgCreditCashWallet } from './wallet-postgres.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
@@ -202,8 +202,7 @@ async function liveAvatarContext(character, language) {
   liveAvatarContextCache.set(key, promise);
   try { return await promise; } catch (error) { liveAvatarContextCache.delete(key); throw error; }
 }
-function finishLiveTalkSession(userId, sessionId) {
-  const tx = db.transaction(() => {
+async function finishLiveTalkSession(userId, sessionId) {
     const row = db.prepare("SELECT * FROM live_talk_sessions WHERE session_id=? AND user_id=?").get(sessionId, userId);
     if (!row || row.status === 'closed' || row.status === 'cancelled') return { billedMinutes: row?.billed_minutes || 0, status: row?.status || 'missing' };
     let minutes = 0;
@@ -212,16 +211,30 @@ function finishLiveTalkSession(userId, sessionId) {
       const elapsedMs = Math.max(0, endAt - row.connected_at);
       minutes = Math.min(Math.ceil(elapsedMs / 60000), Math.max(1, Math.ceil(row.max_duration_seconds / 60)));
       if (minutes > 0) {
-        if (row.billing_mode === 'cash') consumeWalletCredits(db, userId, 'cash', minutes * Number(row.unit_price_tzs || 0), 'Live Talk (' + minutes + ' dakika)');
-        else consumeWalletCredits(db, userId, 'live_talk', minutes, 'Matumizi ya Live Talk (' + minutes + ' dakika)');
+        if (row.billing_mode === 'cash') await pgConsumeWalletCredits(walletPool, userId, 'cash', minutes * Number(row.unit_price_tzs || 0), 'Live Talk (' + minutes + ' dakika)', 'live-talk:' + sessionId);
+        else await pgConsumeWalletCredits(walletPool, userId, 'live_talk', minutes, 'Matumizi ya Live Talk (' + minutes + ' dakika)', 'live-talk:' + sessionId);
       }
     }
     db.prepare("UPDATE live_talk_sessions SET status=?,billed_minutes=?,ended_at=? WHERE session_id=? AND user_id=?")
       .run(row.connected_at ? 'closed' : 'cancelled', minutes, Date.now(), sessionId, userId);
     return { billedMinutes: minutes, status: row.connected_at ? 'closed' : 'cancelled' };
-  });
-  try { return tx(); }
-  catch (error) {
+  try {
+    const row = db.prepare("SELECT * FROM live_talk_sessions WHERE session_id=? AND user_id=?").get(sessionId, userId);
+    if (!row || row.status === 'closed' || row.status === 'cancelled') return { billedMinutes: row?.billed_minutes || 0, status: row?.status || 'missing' };
+    let minutes = 0;
+    if (row.connected_at) {
+      const endAt = Math.min(Date.now(), row.expires_at);
+      const elapsedMs = Math.max(0, endAt - row.connected_at);
+      minutes = Math.min(Math.ceil(elapsedMs / 60000), Math.max(1, Math.ceil(row.max_duration_seconds / 60)));
+      if (minutes > 0) {
+        if (row.billing_mode === 'cash') await pgConsumeWalletCredits(walletPool, userId, 'cash', minutes * Number(row.unit_price_tzs || 0), 'Live Talk (' + minutes + ' dakika)', 'live-talk:' + sessionId);
+        else await pgConsumeWalletCredits(walletPool, userId, 'live_talk', minutes, 'Matumizi ya Live Talk (' + minutes + ' dakika)', 'live-talk:' + sessionId);
+      }
+    }
+    db.prepare("UPDATE live_talk_sessions SET status=?,billed_minutes=?,ended_at=? WHERE session_id=? AND user_id=?")
+      .run(row.connected_at ? 'closed' : 'cancelled', minutes, Date.now(), sessionId, userId);
+    return { billedMinutes: minutes, status: row.connected_at ? 'closed' : 'cancelled' };
+  } catch (error) {
     db.prepare("UPDATE live_talk_sessions SET status='billing_error',ended_at=? WHERE session_id=? AND user_id=? AND status IN ('pending','active')")
       .run(Date.now(), sessionId, userId);
     throw error;
@@ -239,22 +252,22 @@ app.post('/api/liveavatar/connected', need, (req, res) => {
   }
   res.json({ ok: true });
 });
-app.post('/api/liveavatar/end', need, (req, res) => {
+app.post('/api/liveavatar/end', need, async (req, res) => {
   const id = String(req.body?.billingSessionId || '');
   if (!/^[a-f0-9-]{36}$/i.test(id)) return res.status(400).json({ error: 'Kikao cha Live Talk si sahihi.' });
   try {
-    const result = finishLiveTalkSession(req.user.id, id);
+    const result = await finishLiveTalkSession(req.user.id, id);
     const session = db.prepare('SELECT billing_mode,unit_price_tzs FROM live_talk_sessions WHERE session_id=? AND user_id=?').get(id, req.user.id);
-    const remainingMinutes = session?.billing_mode === 'cash' && Number(session.unit_price_tzs) > 0 ? Math.floor(cashWalletBalance(db, req.user.id) / Number(session.unit_price_tzs)) : walletAvailable(db, req.user.id, 'live_talk');
-    res.json({ ok: true, ...result, remainingMinutes, walletBalanceTzs: cashWalletBalance(db, req.user.id) });
+    const remainingMinutes = session?.billing_mode === 'cash' && Number(session.unit_price_tzs) > 0 ? Math.floor(await pgCashWalletBalance(walletPool, req.user.id) / Number(session.unit_price_tzs)) : await pgWalletAvailable(walletPool, req.user.id, 'live_talk');
+    res.json({ ok: true, ...result, remainingMinutes, walletBalanceTzs: await pgCashWalletBalance(walletPool, req.user.id) });
   } catch (error) {
     res.status(error.code === 'INSUFFICIENT_WALLET' ? 402 : 500).json({ error: error.message || 'Imeshindikana kufunga kikao cha Live Talk.' });
   }
 });
-setInterval(() => {
+setInterval(async () => {
   const expired = db.prepare("SELECT session_id,user_id FROM live_talk_sessions WHERE status IN ('pending','active') AND expires_at<=?").all(Date.now());
   for (const row of expired) {
-    try { finishLiveTalkSession(row.user_id, row.session_id); }
+    try { await finishLiveTalkSession(row.user_id, row.session_id); }
     catch (error) { console.error('Live Talk billing cleanup:', error.message); }
   }
 }, 30000);
@@ -292,15 +305,15 @@ app.post('/api/liveavatar/session-token', need, async (req, res) => {
       production = true;
     }
     let maxSessionDuration = production ? 180 : 60;
-    const legacyMinutes = walletAvailable(db, req.user.id, 'live_talk');
-    const legacyLive = walletModeEnabled(db, req.user.id, 'live_talk') && legacyMinutes >= 1;
+    const legacyMinutes = await pgWalletAvailable(walletPool, req.user.id, 'live_talk');
+    const legacyLive = await pgWalletModeEnabled(walletPool, req.user.id, 'live_talk') && legacyMinutes >= 1;
     const liveMinutePrice = Number(db.prepare("SELECT customer_price FROM admin_pricing WHERE config_key='live_talk_minute_tzs'").get()?.customer_price || 0);
-    const cashLive = production && !legacyLive && liveMinutePrice > 0 && cashWalletBalance(db, req.user.id) >= liveMinutePrice;
+    const cashLive = production && !legacyLive && liveMinutePrice > 0 && await pgCashWalletBalance(walletPool, req.user.id) >= liveMinutePrice;
     const billLiveTalk = production && (legacyLive || cashLive);
     if (production && !legacyLive && liveMinutePrice <= 0) return res.status(503).json({ error: 'Bei ya Live Talk bado haijawekwa na Admin.' });
     if (production && !legacyLive && !cashLive) return res.status(402).json({ error: 'Salio la Wallet halitoshi kuanza Live Talk. Ongeza salio kuendelea.' });
     if (billLiveTalk) {
-      const availableMinutes = cashLive ? Math.floor(cashWalletBalance(db, req.user.id) / liveMinutePrice) : Math.floor(legacyMinutes);
+      const availableMinutes = cashLive ? Math.floor(await pgCashWalletBalance(walletPool, req.user.id) / liveMinutePrice) : Math.floor(legacyMinutes);
       const active = db.prepare("SELECT 1 FROM live_talk_sessions WHERE user_id=? AND status IN ('pending','active') AND expires_at>? LIMIT 1").get(req.user.id, Date.now());
       if (active) return res.status(409).json({ error: 'Una kikao cha Live Talk kinachoendelea. Maliza kwanza kabla ya kuanza kingine.' });
       maxSessionDuration = Math.min(180, availableMinutes * 60);
@@ -368,20 +381,20 @@ app.post('/api/liveavatar/session-token', need, async (req, res) => {
   }
 });
 
-const limitFor = u => u ? (u.plan === 'free' && cashWalletBalance(db, u.id) <= 0 ? FREE_DAILY : null) : ANON_DAILY;
+const limitFor = async u => u ? (u.plan === 'free' && await pgCashWalletBalance(walletPool, u.id) <= 0 ? FREE_DAILY : null) : ANON_DAILY;
 const keyFor = (req) => req.user ? 'u' + req.user.id : 'ip' + req.ip;
 
-function meInfo(req) {
-  const u = req.user, k = keyFor(req), lim = limitFor(u), p = PLANS[u ? u.plan : 'free'];
+async function await meInfo(req) {
+  const u = req.user, k = keyFor(req), lim = await limitFor(u), p = PLANS[u ? u.plan : 'free'];
   return {
     loggedIn: !!u, email: u?.email, name: u?.name, plan: u?.plan || 'free', planName: p.name,
     dailyLeft: lim === null ? null : Math.max(0, lim - used(k)), dailyLimit: lim, imgLeft: Math.max(0, IMG_LIM(u) - used('img:' + k)),
-    creditLeft: u ? Math.max(0, Math.round(cashWalletBalance(db, u.id))) : null,
-    cashBalanceTzs: u ? Math.round(cashWalletBalance(db, u.id) * 100) / 100 : 0,
+    creditLeft: u ? Math.max(0, Math.round(await pgCashWalletBalance(walletPool, u.id))) : null,
+    cashBalanceTzs: u ? Math.round(await pgCashWalletBalance(walletPool, u.id) * 100) / 100 : 0,
     botsMax: p.bots, expires: u?.expires || null, phone: u?.phone || null,
-    videoCredits: u ? (walletModeEnabled(db, u.id, 'video') ? walletAvailable(db, u.id, 'video') : (u.video_expires > Date.now() ? (u.video_credits || 0) : 0)) : 0,
+    videoCredits: u ? (await pgWalletModeEnabled(walletPool, u.id, 'video') ? await pgWalletAvailable(walletPool, u.id, 'video') : (u.video_expires > Date.now() ? (u.video_credits || 0) : 0)) : 0,
     videoExpires: u?.video_expires > Date.now() ? u.video_expires : null,
-    walletCredits: u ? Object.fromEntries(['cash','chat','video','live_talk','advertisement'].map(service => [service, walletAvailable(db, u.id, service)])) : {},
+    walletCredits: u ? Object.fromEntries(['cash','chat','video','live_talk','advertisement'].map(service => [service, await pgWalletAvailable(walletPool, u.id, service)])) : {},
     pending: u ? db.prepare("select plan,ref,created,amount_tzs from payments where user_id=? and status='pending'").all(u.id) : [],
   };
 }
@@ -453,7 +466,7 @@ app.post('/api/login', (req, res) => {
   if (!u || !bcrypt.compareSync(req.body?.password || '', u.pass)) return res.status(401).json({ error: 'Simu/barua pepe au nenosiri si sahihi.' });
   res.json({ token: sign(u) });
 });
-app.get('/api/me', (req, res) => res.json(meInfo(req)));
+app.get('/api/me', async (req, res) => res.json(await meInfo(req)));
 app.get('/api/plans', (_req, res) => {
   const price = key => Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(key)?.customer_price || 0);
   const video5sTzs = price('video_5s_tzs'), ad15sTzs = price('advertisement_15_tzs') || video5sTzs * 3;
@@ -464,12 +477,12 @@ app.get('/api/plans', (_req, res) => {
   });
 });
 app.get('/api/usage', need, (req, res) => {
-  const balance = cashWalletBalance(db, req.user.id);
+  const balance = await pgCashWalletBalance(walletPool, req.user.id);
   res.json({ plan:'pay_as_you_go', monthlyLimitTzs:0, usedTzs:0, remainingTzs:balance, cashBalanceTzs:balance, expires:null, currency:'TZS', wallet:true });
 });
 app.get('/api/developer', need, (req, res) => {
-  if (req.user.plan === 'free' && cashWalletBalance(db, req.user.id) <= 0) return res.status(402).json({error:'Ongeza salio la Wallet kutumia API.'});
-  res.json({baseUrl:(env.SITE_URL||'').replace(/\/$/,''),endpoint:'/v1/chat',authentication:'Bearer mlm_...',pricing:'Matumizi halisi ya tokens hukatwa kwenye Cash Wallet kwa TZS.',limits:{walletBalanceTzs:cashWalletBalance(db,req.user.id),maxTokens:API_MAX,requestsPerMinute:API_RPM},example:{method:'POST',path:'/v1/chat',headers:{Authorization:'Bearer YOUR_MLIMANI_API_KEY','Content-Type':'application/json'},body:{messages:[{role:'user',content:'Habari Mlimani'}]}}});
+  if (req.user.plan === 'free' && await pgCashWalletBalance(walletPool, req.user.id) <= 0) return res.status(402).json({error:'Ongeza salio la Wallet kutumia API.'});
+  res.json({baseUrl:(env.SITE_URL||'').replace(/\/$/,''),endpoint:'/v1/chat',authentication:'Bearer mlm_...',pricing:'Matumizi halisi ya tokens hukatwa kwenye Cash Wallet kwa TZS.',limits:{walletBalanceTzs:await pgCashWalletBalance(walletPool,req.user.id),maxTokens:API_MAX,requestsPerMinute:API_RPM},example:{method:'POST',path:'/v1/chat',headers:{Authorization:'Bearer YOUR_MLIMANI_API_KEY','Content-Type':'application/json'},body:{messages:[{role:'user',content:'Habari Mlimani'}]}}});
 });
 app.post('/api/partners/apply', (req,res) => {
  const b=req.body||{}, company=String(b.company||'').trim().slice(0,120), contact=String(b.contact||'').trim().slice(0,100), email=String(b.email||'').trim().slice(0,160), website=String(b.website||'').trim().slice(0,250), apiUrl=String(b.apiUrl||'').trim().slice(0,500), description=String(b.description||'').trim().slice(0,2000);
@@ -632,7 +645,7 @@ app.post('/api/image', async (req, res) => {
 const sha = k => createHash('sha256').update(k).digest('hex');
 const API_MAX = +(env.API_MAX_TOKENS || 2000), API_RPM = +(env.API_RPM || 30), hits = new Map();
 app.post('/api/keys', need, (req, res) => {
-  if (req.user.plan === 'free' && cashWalletBalance(db, req.user.id) <= 0) return res.status(402).json({ error: 'Ongeza salio la Wallet kutengeneza API key.' });
+  if (req.user.plan === 'free' && await pgCashWalletBalance(walletPool, req.user.id) <= 0) return res.status(402).json({ error: 'Ongeza salio la Wallet kutengeneza API key.' });
   if (db.prepare('select count(*) c from api_keys where user_id=? and revoked=0').get(req.user.id).c >= 5) return res.status(403).json({ error: 'Una funguo 5 tayari. Futa moja kwanza.' });
   const key = 'mlm_' + randomBytes(24).toString('hex');
   db.prepare('insert into api_keys(user_id,name,prefix,hash,created) values(?,?,?,?,?)').run(req.user.id, String(req.body?.name || 'Ufunguo').slice(0, 40), key.slice(0, 10), sha(key), Date.now());
@@ -648,7 +661,7 @@ app.post('/v1/chat', async (req, res) => {
   if (!row) return apiErr(res, 401, 'Ufunguo wa API si sahihi.');
   const u = db.prepare('select * from users where id=?').get(row.user_id);
   if (u.plan !== 'free' && u.expires < Date.now()) { db.prepare("update users set plan='free',credit_used=0 where id=?").run(u.id); u.plan = 'free'; }
-  if (u.plan === 'free' && cashWalletBalance(db, u.id) <= 0) return apiErr(res, 402, 'Ongeza salio la Wallet kutumia API.');
+  if (u.plan === 'free' && await pgCashWalletBalance(walletPool, u.id) <= 0) return apiErr(res, 402, 'Ongeza salio la Wallet kutumia API.');
   const now = Date.now(), h = (hits.get(row.id) || []).filter(t => now - t < 60e3);
   if (h.length >= API_RPM) return apiErr(res, 429, `Maombi mengi mno. Kikomo ni ${API_RPM} kwa dakika.`);
   hits.set(row.id, [...h, now]);
@@ -658,9 +671,9 @@ app.post('/v1/chat', async (req, res) => {
   const plan = PLANS[u.plan], id = 'mlm-' + randomUUID(), created = Math.floor(now / 1000);
   const shape = (content, usage) => ({ id, object: 'chat.completion', created, choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }], usage });
   if (ASK.test(msgs.at(-1).content)) return res.json(shape(REFUSAL, { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, cost_tzs: 0 }));
-  const cashPayg = cashWalletBalance(db, u.id) > 0;
-  const walletChat = walletModeEnabled(db, u.id, 'chat');
-  if (!cashPayg && (walletChat ? walletAvailable(db, u.id, 'chat') <= 0 : u.plan === 'free' || u.credit_used >= plan.price)) return apiErr(res, 402, 'Salio la Wallet halitoshi. Ongeza salio kuendelea.');
+  const cashPayg = await pgCashWalletBalance(walletPool, u.id) > 0;
+  const walletChat = await pgWalletModeEnabled(walletPool, u.id, 'chat');
+  if (!cashPayg && (walletChat ? await pgWalletAvailable(walletPool, u.id, 'chat') <= 0 : u.plan === 'free' || u.credit_used >= plan.price)) return apiErr(res, 402, 'Salio la Wallet halitoshi. Ongeza salio kuendelea.');
   try {
     const top = await cheapest(plan.tier);   // API hutumia modeli za kulipia tu, kwa uhakika
     if (!top.length) throw new Error('hakuna modeli');
@@ -672,8 +685,8 @@ app.post('/v1/chat', async (req, res) => {
     if (!r.ok || !d.choices?.[0]) throw new Error(d.error?.message || 'imeshindwa');
     const usd = d.usage?.cost ?? ((d.usage?.prompt_tokens || 0) * top[0].p + (d.usage?.completion_tokens || 0) * top[0].c);
     const tzs = usd * MARKUP * USD_TZS;
-    if (tzs > 0 && cashPayg) consumeWalletCredits(db, u.id, 'cash', tzs, 'Matumizi ya Mlimani API');
-    else if (tzs > 0 && walletChat) consumeWalletCredits(db, u.id, 'chat', tzs, 'Matumizi ya Mlimani API');
+    if (tzs > 0 && cashPayg) await pgConsumeWalletCredits(walletPool, u.id, 'cash', tzs, 'Matumizi ya Mlimani API');
+    else if (tzs > 0 && walletChat) await pgConsumeWalletCredits(walletPool, u.id, 'chat', tzs, 'Matumizi ya Mlimani API');
     else if (tzs > 0) db.prepare('update users set credit_used=credit_used+? where id=?').run(tzs, u.id);
     db.prepare('update api_keys set last_used=? where id=?').run(now, row.id);
     const pt = d.usage?.prompt_tokens || 0, ct = d.usage?.completion_tokens || 0;
@@ -845,7 +858,7 @@ app.get('/api/studio/music/estimate', need, (req, res) => {
   const durationSeconds = Math.max(15, Math.min(180, Math.round(Number(req.query.durationSeconds) || 60)));
   const rate = Number(db.prepare("SELECT customer_price FROM admin_pricing WHERE config_key='studio_music_minute_tzs'").get()?.customer_price || 0);
   const charge = Math.ceil(durationSeconds / 60) * rate;
-  res.json({ durationSeconds, billedMinutes: Math.ceil(durationSeconds / 60), customerPricePerMinuteTzs: rate, estimatedChargeTzs: charge, walletBalanceTzs: cashWalletBalance(db, req.user.id), enabled: Boolean(env.ELEVENLABS_API_KEY && rate > 0 && cashWalletBalance(db, req.user.id) >= charge) });
+  res.json({ durationSeconds, billedMinutes: Math.ceil(durationSeconds / 60), customerPricePerMinuteTzs: rate, estimatedChargeTzs: charge, walletBalanceTzs: await pgCashWalletBalance(walletPool, req.user.id), enabled: Boolean(env.ELEVENLABS_API_KEY && rate > 0 && await pgCashWalletBalance(walletPool, req.user.id) >= charge) });
 });
 app.post('/api/studio/music', need, async (req, res) => {
   const prompt = String(req.body?.prompt || '').trim().slice(0, 4000);
@@ -859,11 +872,11 @@ app.post('/api/studio/music', need, async (req, res) => {
   const charge = Math.ceil(durationSeconds / 60) * rate;
   const expectedCharge = Number(req.body?.expectedChargeTzs);
   if (!Number.isFinite(expectedCharge) || expectedCharge !== charge) return res.status(409).json({ error: 'Bei imebadilika. Tafadhali angalia makadirio mapya kabla ya kuendelea.', estimatedChargeTzs: charge });
-  if (cashWalletBalance(db, req.user.id) < charge) return res.status(402).json({ error: 'Salio la Wallet halitoshi. Unahitaji TZS ' + charge.toLocaleString('en-US') + ' kwa muziki huu.' });
+  if (await pgCashWalletBalance(walletPool, req.user.id) < charge) return res.status(402).json({ error: 'Salio la Wallet halitoshi. Unahitaji TZS ' + charge.toLocaleString('en-US') + ' kwa muziki huu.' });
   const k = 'studio_music:u' + req.user.id;
   if (used(k) >= Math.max(1, Number(env.STUDIO_MUSIC_DAILY || 5))) return res.status(429).json({ error: 'Umefikia kikomo cha Music Generator cha leo. Jaribu kesho.' });
   try {
-    consumeWalletCredits(db, req.user.id, 'cash', charge, 'Mlimani Studio Music reservation (' + durationSeconds + ' sekunde)');
+    await pgConsumeWalletCredits(walletPool, req.user.id, 'cash', charge, 'Mlimani Studio Music reservation (' + durationSeconds + ' sekunde)');
   } catch (billingError) {
     return res.status(402).json({ error: 'Salio limebadilika. Tafadhali angalia Wallet yako na ujaribu tena.' });
   }
@@ -894,7 +907,7 @@ app.post('/api/studio/music', need, async (req, res) => {
     return res.send(audio);
   } catch (error) {
     if (reserved) {
-      try { creditCashWallet(db, req.user.id, charge, 'studio-music-refund:' + randomUUID(), 'Refund ya Mlimani Studio Music iliyoshindwa'); }
+      try { await pgCreditCashWallet(walletPool, req.user.id, charge, 'studio-music-refund:' + randomUUID(), 'Refund ya Mlimani Studio Music iliyoshindwa'); }
       catch (refundError) { console.error('Studio music refund FAILED:', refundError.message); }
     }
     bump(k, -1);
@@ -920,7 +933,7 @@ const must = async r => { if (!r.ok) throw new Error('HTTP ' + r.status); return
 app.get('/api/connections', need, (req, res) => res.json(db.prepare('select provider,meta,created from connections where user_id=?').all(req.user.id).map(r => ({ provider: r.provider, meta: JSON.parse(r.meta || '{}'), created: r.created }))));
 app.post('/api/connections/:provider', need, async (req, res) => {
   const prov = req.params.provider, tok = String(req.body?.token || '').trim(), def = String(req.body?.default || '').trim().slice(0, 100);
-  if (!PLUGIN_PLANS.includes(req.user.plan) && !(req.user.plan === 'free' && cashWalletBalance(db, req.user.id) > 0)) return res.status(402).json({ error: 'Ongeza salio la Wallet ili kutumia miunganisho ya nje.' });
+  if (!PLUGIN_PLANS.includes(req.user.plan) && !(req.user.plan === 'free' && await pgCashWalletBalance(walletPool, req.user.id) > 0)) return res.status(402).json({ error: 'Ongeza salio la Wallet ili kutumia miunganisho ya nje.' });
   if (!['github', 'render'].includes(prov) || tok.length < 10) return res.status(400).json({ error: 'Weka token au API key sahihi.' });
   try {
     let meta = {};
@@ -1031,7 +1044,7 @@ async function activeTools(u) {
   const specs = [], notes = [], seen = new Set(); const add = (n, t) => { if (!seen.has(n)) { seen.add(n); specs.push(specOf(n, t)); } };
   for (const r of db.prepare('select provider,meta from connections where user_id=?').all(u.id)) {
     const m = JSON.parse(r.meta || '{}');
-    if ((r.provider === 'github' || r.provider === 'render') && (PLUGIN_PLANS.includes(u.plan) || (u.plan === 'free' && cashWalletBalance(db, u.id) > 0))) { for (const [n, t] of Object.entries(TOOLS)) if (t.p === r.provider) add(n, t); notes.push(r.provider === 'github' ? `GitHub repo ya kawaida: ${m.defaultRepo || 'haijawekwa'}.` : `Render huduma ya kawaida: ${m.defaultService || 'haijawekwa'}.`); }
+    if ((r.provider === 'github' || r.provider === 'render') && (PLUGIN_PLANS.includes(u.plan) || (u.plan === 'free' && await pgCashWalletBalance(walletPool, u.id) > 0))) { for (const [n, t] of Object.entries(TOOLS)) if (t.p === r.provider) add(n, t); notes.push(r.provider === 'github' ? `GitHub repo ya kawaida: ${m.defaultRepo || 'haijawekwa'}.` : `Render huduma ya kawaida: ${m.defaultService || 'haijawekwa'}.`); }
     else if (r.provider === 'mlimanifleet' && m.status === 'active' && Number(m.expiresAt) > Date.now()) { for (const item of (m.tools || [])) { const t = { p:'mlimanifleet', name:item.name, d:item.description, schema:item.inputSchema, w:item.name === 'mlimani_request_write_approval' }; dyn.set(item.name,t); add(item.name,t); } notes.push('Mlimani Fleet imeunganishwa kwa taarifa za kampuni hii tu. Vitendo vya kuandika vinahitaji idhini tofauti ya mmiliki ndani ya Fleet.'); }
     else if (r.provider.startsWith('cx:') && CX_PLANS.includes(u.plan) && m.status === 'active') { const cfg = cxConfig(r.provider.slice(3)); if (cfg) for (const slug of cfg.tools) { const t = await cxTool(cfg, slug); if (t) add(t.name, t); } }
   }
@@ -1046,7 +1059,7 @@ app.get('/api/plugins', need, requirePluginTest, (req, res) => {
   res.json({ categories: CATS, plugins: fullCatalog().map(p => {
     const c = conns.get(p.kind === 'composio' ? 'cx:' + p.id : p.id);
     return { id: p.id, icon: p.icon, name: p.name, desc: p.desc, cats: p.cats, kind: p.kind, soon: !!p.soon,
-      locked: p.kind === 'builtin' ? !BUILTIN_PLANS.includes(u.plan) : p.kind === 'composio' ? !(CX_PLANS.includes(u.plan) && (u.plan !== 'free' || CX_FREE_IDS.has(p.id))) : p.kind === 'fleet' ? false : !(PLUGIN_PLANS.includes(u.plan) || (u.plan === 'free' && cashWalletBalance(db, u.id) > 0)),
+      locked: p.kind === 'builtin' ? !BUILTIN_PLANS.includes(u.plan) : p.kind === 'composio' ? !(CX_PLANS.includes(u.plan) && (u.plan !== 'free' || CX_FREE_IDS.has(p.id))) : p.kind === 'fleet' ? false : !(PLUGIN_PLANS.includes(u.plan) || (u.plan === 'free' && await pgCashWalletBalance(walletPool, u.id) > 0)),
       freeEligible: p.kind === 'composio' && CX_FREE_IDS.has(p.id),
       enabled: p.kind === 'builtin' ? on.has(p.id) : p.kind === 'fleet' ? !!c && c.status === 'active' && Number(c.expiresAt) > Date.now() : !!c && (c.status ? c.status === 'active' : true), pending: p.kind === 'composio' && c?.status === 'pending', meta: c || null };
   }) });
@@ -1174,12 +1187,12 @@ const PLUGIN_NOTE = '\nUna zana za plugins za mtumiaji. Tumia zana inapohitajika
 
 async function orStep(st) {
   const fresh = db.prepare('select credit_used from users where id=?').get(st.u.id);
-  const freeToolMode = st.u.plan === 'free' && !st.cashPayg && st.freeQuotaAvailable === true && (!st.walletChat || walletAvailable(db, st.u.id, 'chat') <= 0);
+  const freeToolMode = st.u.plan === 'free' && !st.cashPayg && st.freeQuotaAvailable === true && (!st.walletChat || await pgWalletAvailable(walletPool, st.u.id, 'chat') <= 0);
   if (!freeToolMode) {
     if (st.cashPayg) {
-      if (cashWalletBalance(db, st.u.id) <= 0) throw Object.assign(new Error('Salio la Wallet limeisha. Ongeza salio kuendelea.'), { status: 402 });
+      if (await pgCashWalletBalance(walletPool, st.u.id) <= 0) throw Object.assign(new Error('Salio la Wallet limeisha. Ongeza salio kuendelea.'), { status: 402 });
     } else if (st.walletChat) {
-      if (walletAvailable(db, st.u.id, 'chat') <= 0) throw Object.assign(new Error('Salio la Chat Wallet limeisha.'), { status: 402 });
+      if (await pgWalletAvailable(walletPool, st.u.id, 'chat') <= 0) throw Object.assign(new Error('Salio la Chat Wallet limeisha.'), { status: 402 });
     } else if (fresh.credit_used >= st.plan.price) throw Object.assign(new Error('Salio la Wallet halitoshi. Ongeza salio kuendelea.'), { status: 402 });
   }
   const top = freeToolMode ? await freeToolModels() : await cheapest(st.plan.tier, { tools: true });
@@ -1201,8 +1214,8 @@ async function orStep(st) {
   if (!d) throw new Error(lastError || 'Huduma ya AI yenye zana haipatikani.');
   const usd = freeToolMode ? 0 : (d.usage?.cost ?? ((d.usage?.prompt_tokens || 0) * top[0].p + (d.usage?.completion_tokens || 0) * top[0].c));
   const chargeTzs = usd * MARKUP * USD_TZS * (st.multiplier || 1);
-  if (chargeTzs > 0 && st.cashPayg) consumeWalletCredits(db, st.u.id, 'cash', chargeTzs, 'Matumizi ya AI Chat');
-  else if (chargeTzs > 0 && st.walletChat) consumeWalletCredits(db, st.u.id, 'chat', chargeTzs, 'Matumizi ya AI Chat');
+  if (chargeTzs > 0 && st.cashPayg) await pgConsumeWalletCredits(walletPool, st.u.id, 'cash', chargeTzs, 'Matumizi ya AI Chat');
+  else if (chargeTzs > 0 && st.walletChat) await pgConsumeWalletCredits(walletPool, st.u.id, 'chat', chargeTzs, 'Matumizi ya AI Chat');
   else if (chargeTzs > 0) db.prepare('update users set credit_used=credit_used+? where id=?').run(chargeTzs, st.u.id);
   return d.choices[0].message;
 }
@@ -1241,7 +1254,7 @@ app.post('/api/chat', async (req, res) => {
   if (!msgs.length || msgs.at(-1).role !== 'user') return res.status(400).json({ error: 'Andika ujumbe.' });
 
   const u = req.user, plan = PLANS[u ? u.plan : 'free'], k = keyFor(req), lim = limitFor(u);
-  const cashPayg = !!(u && cashWalletBalance(db, u.id) > 0);
+  const cashPayg = !!(u && await pgCashWalletBalance(walletPool, u.id) > 0);
   const durationTier = req.body?.durationTier === 'extended' ? 'extended' : 'normal';
   const durationMultiplier = durationTier === 'extended' ? 4 : 1;
   if (durationMultiplier === 4 && (!u || (u.plan === 'free' && !cashPayg))) return res.status(403).json({ error: 'Ongeza salio la Wallet kutumia mazungumzo marefu.' });
@@ -1261,8 +1274,8 @@ app.post('/api/chat', async (req, res) => {
   }
   if (ASK.test(msgs.at(-1).content)) return res.json({ reply: REFUSAL, me: meInfo(req), sessionExpiresAt: studioSessionExpiresAt }); // haitumii token, haihesabiwi
   if (lim !== null && used(k) >= lim) return res.status(429).json({ error: u ? 'Umetumia ujumbe wako wa bure wa leo. Rudi kesho au chagua mpango wa kulipia.' : 'Ujumbe wa bure wa leo umeisha. Fungua akaunti kupata zaidi, au rudi kesho.', limit: true, me: meInfo(req) });
-  const walletChat = !!(u && walletModeEnabled(db, u.id, 'chat'));
-  if (u && !cashPayg && walletChat && walletAvailable(db, u.id, 'chat') <= 0 && !(lim !== null && used(k) < lim)) return res.status(402).json({ error: 'Salio la Wallet halitoshi. Ongeza salio kuendelea.', me: meInfo(req) });
+  const walletChat = !!(u && await pgWalletModeEnabled(walletPool, u.id, 'chat'));
+  if (u && !cashPayg && walletChat && await pgWalletAvailable(walletPool, u.id, 'chat') <= 0 && !(lim !== null && used(k) < lim)) return res.status(402).json({ error: 'Salio la Wallet halitoshi. Ongeza salio kuendelea.', me: meInfo(req) });
   if (u && !cashPayg && !walletChat && u.plan !== 'free' && u.credit_used >= plan.price) return res.status(402).json({ error: 'Salio la Wallet halitoshi. Ongeza salio kuendelea.', me: meInfo(req) });
   if (lim !== null) bump(k);
 
@@ -1306,8 +1319,8 @@ app.post('/api/chat', async (req, res) => {
     console.log(step.free ? 'IMETUMIA BURE' : 'IMETUMIA KULIPIA');
     const usd = step.free ? 0 : (d.usage?.cost ?? ((d.usage?.prompt_tokens || 0) * step.p + (d.usage?.completion_tokens || 0) * step.c));
     const chargeTzs = usd * MARKUP * USD_TZS * durationMultiplier;
-    if (u && chargeTzs > 0 && cashPayg) consumeWalletCredits(db, u.id, 'cash', chargeTzs, 'Matumizi ya AI Chat');
-    else if (u && chargeTzs > 0 && walletChat) consumeWalletCredits(db, u.id, 'chat', chargeTzs, 'Matumizi ya AI Chat');
+    if (u && chargeTzs > 0 && cashPayg) await pgConsumeWalletCredits(walletPool, u.id, 'cash', chargeTzs, 'Matumizi ya AI Chat');
+    else if (u && chargeTzs > 0 && walletChat) await pgConsumeWalletCredits(walletPool, u.id, 'chat', chargeTzs, 'Matumizi ya AI Chat');
     else if (u && chargeTzs > 0 && u.plan !== 'free') db.prepare('update users set credit_used=credit_used+? where id=?').run(chargeTzs, u.id);
     if (u) req.user = db.prepare('select * from users where id=?').get(u.id);
     res.json({ reply: d.choices[0].message.content, me: meInfo(req), sessionExpiresAt: studioSessionExpiresAt }); // jina la modeli halitumwi kwa mtumiaji
