@@ -15,6 +15,7 @@ import { registerStudioPikaRoutes } from './studio-pika-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
 import { registerPawaPayRoutes } from './pawapay.js';
 import { createPersistentUserStore } from './auth-store.js';
+import { initializePostgresWallet, importLegacyWalletSnapshot } from './wallet-postgres.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = process.env;
@@ -106,6 +107,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 try { db.exec('alter table users add column phone text'); } catch {}
 db.exec('create unique index if not exists users_phone on users(phone)');
 const persistentUsers = createPersistentUserStore({ db, env });
+const walletPool = persistentUsers.pool;
 
 // ---------- helpers ----------
 const IMG_LIM = u => u ? (u.plan === 'free' ? +(env.IMG_FREE_DAILY || 2) : +(env.IMG_PAID_DAILY || 20)) : +(env.IMG_ANON_DAILY || 1);
@@ -139,7 +141,7 @@ app.get('/api/ai/providers', need, (_req, res) => {
   res.json(buildAiProviderCatalog(env));
 });
 
-registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
+registerFilmJobRoutes(app, { db, pool: walletPool, need, env });
 
 
 const LIVEAVATAR_API = 'https://api.liveavatar.com';
@@ -579,11 +581,11 @@ app.get('/api/admin/liveavatar/check', admin, async (_req, res) => {
     res.status(502).json({ connected: false, error: error.message || 'LiveAvatar connection check failed.' });
   }
 });
-registerBillingRoutes(app, { db, need, admin, plans: PLANS, onPricingChange: async (key, value) => {
+registerBillingRoutes(app, { db, pool: walletPool, need, admin, plans: PLANS, onPricingChange: async (key, value) => {
   if (key === 'markup_multiplier') MARKUP = Math.max(4, value);
   if (key === 'usd_tzs' && value > 0) USD_TZS = value;
 } });
-registerPawaPayRoutes(app, { db, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, creditCashWallet, notify });
+registerPawaPayRoutes(app, { db, pool: walletPool, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, creditCashWallet, notify });
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
   paid: db.prepare("select count(*) c from users where plan!='free' and expires>?").get(Date.now()).c,
@@ -1317,4 +1319,12 @@ app.post('/api/chat', async (req, res) => {
 });
 
 await persistentUsers.ready;
+await initializePostgresWallet(walletPool);
+const legacyWalletSnapshot = {
+  balances: db.prepare('SELECT user_id,service,bucket,balance,expires_at,updated_at FROM wallet_balances ORDER BY user_id,service,bucket').all(),
+  ledger: db.prepare('SELECT id,user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at FROM credits_ledger ORDER BY id').all(),
+  payments: db.prepare("SELECT id,user_id,plan,phone,ref,created,amount_tzs,status FROM payments WHERE plan='wallet_topup' ORDER BY id").all(),
+};
+const walletMigration = await importLegacyWalletSnapshot(walletPool, legacyWalletSnapshot);
+console.log('Wallet PostgreSQL migration:', JSON.stringify(walletMigration));
 app.listen(env.PORT || 3000, () => console.log('Mlimani AI iko hewani'));
