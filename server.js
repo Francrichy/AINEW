@@ -7,7 +7,7 @@ import jwt from 'jsonwebtoken';
 import { randomUUID, randomBytes, createHash, createCipheriv, createDecipheriv } from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { initializeBilling, registerBillingRoutes, syncBillingPlans } from './billing.js';
+import { initializeBilling, registerBillingRoutes, syncBillingPlans, creditCashWallet } from './billing.js';
 import { registerFilmJobRoutes } from './film-jobs.js';
 import { buildAiProviderCatalog } from './ai-provider-registry.js';
 import { registerStudioLtx25Routes } from './studio-ltx25-adapter.js';
@@ -1252,7 +1252,7 @@ app.post('/api/chat', async (req, res) => {
     .map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').slice(0, 4000) })).filter(m => m.content);
   if (!msgs.length || msgs.at(-1).role !== 'user') return res.status(400).json({ error: 'Andika ujumbe.' });
 
-  const u = req.user, plan = PLANS[u ? u.plan : 'free'], k = keyFor(req), lim = limitFor(u);
+  const u = req.user, plan = PLANS[u ? u.plan : 'free'], k = keyFor(req), lim = await limitFor(u);
   const cashPayg = !!(u && await pgCashWalletBalance(walletPool, u.id) > 0);
   const durationTier = req.body?.durationTier === 'extended' ? 'extended' : 'normal';
   const durationMultiplier = durationTier === 'extended' ? 4 : 1;
