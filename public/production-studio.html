@@ -122,7 +122,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 /* Final simplified creator layout */
 .wallet-dialog{position:fixed;z-index:1000;inset:0;background:#000c;display:grid;place-items:center;padding:16px}
 .wallet-dialog.hidden{display:none!important}.wallet-card{width:min(480px,100%);max-height:90vh;overflow:auto;padding:22px;background:#111;border:1px solid #72501e;border-radius:18px;box-shadow:0 24px 90px #000b}
-.wallet-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.wallet-head h2{margin:0;color:#ffd27a}.wallet-head button{font-size:1.5rem;background:#21180e;border:1px solid #65421b;color:#ffd27a;border-radius:9px;padding:3px 12px;cursor:pointer}
+.wallet-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.wallet-history{position:relative;z-index:2;pointer-events:auto}.wallet-history button{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation}.wallet-head h2{margin:0;color:#ffd27a}.wallet-head button{font-size:1.5rem;background:#21180e;border:1px solid #65421b;color:#ffd27a;border-radius:9px;padding:3px 12px;cursor:pointer}
 #ai .quick-create> .panel:not(#ml2ImagePanel),#ai .quick-create>section.panel,#ai #prepareVideoPrompt,#ai .prompt-preview{display:none!important}
 #ai .quick-create>.grid{grid-template-columns:minmax(180px,320px);margin-top:16px}
 #ai .quick-create>.grid>div:has(#aspectRatio){display:none!important}
@@ -828,9 +828,10 @@ async function refreshTopWallet(){
   $('walletTopupButton').disabled=!ready;
   if(!ready&&$('walletTopupStatus').textContent==='Chagua kiasi na namba ya simu.')setStatus('walletTopupStatus','Malipo bado hayajawezeshwa kwa mitandao iliyoidhinishwa. Tafadhali wasiliana na Admin.');
  }catch(e){$('walletBalanceTop').textContent='Wallet';$('walletBalanceDetail').textContent='Imeshindikana kuthibitisha Wallet. '+e.message;$('walletLedger').textContent='Imeshindikana kupakia historia: '+e.message;$('walletTopupButton').disabled=true}
+ finally{const refreshButton=$('refreshWalletHistory');if(refreshButton){refreshButton.disabled=false;refreshButton.textContent='Refresh'}}
 }
 $('openWallet').onclick=()=>{$('walletDialog').classList.remove('hidden');refreshTopWallet()};
-$('refreshWalletHistory').onclick=refreshTopWallet;
+$('refreshWalletHistory').addEventListener('click',e=>{e.preventDefault();refreshTopWallet()});
 $('closeWallet').onclick=()=> $('walletDialog').classList.add('hidden');
 $('walletDialog').addEventListener('click',e=>{if(e.target===$('walletDialog'))$('walletDialog').classList.add('hidden')});
 $('walletTopupButton').onclick=async()=>{
