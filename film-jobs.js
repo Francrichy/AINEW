@@ -49,7 +49,7 @@ export function registerFilmJobRoutes(app, { db, pool, need, env }) {
     CREATE INDEX IF NOT EXISTS studio_film_jobs_user_created ON studio_film_jobs(user_id, created_at DESC);
   `);
 
-  app.get('/api/studio/film/estimate', need, (req, res) => {
+  app.get('/api/studio/film/estimate', need, async (req, res) => {
     const totalSeconds = Math.round(Number(req.query.durationSeconds));
     if (!Number.isInteger(totalSeconds) || totalSeconds < 60 || totalSeconds > 1800) {
       return json(res, 400, { error: 'Muda wa filamu uwe kati ya dakika 1 na 30.' });
@@ -102,7 +102,7 @@ export function registerFilmJobRoutes(app, { db, pool, need, env }) {
       return json(res, 503, { error: 'Bei ya filamu kwa sekunde bado haijaidhinishwa na Admin. Hakuna salio lililokatwa.' });
     }
     const chargeTzs = calculateFilmCharge(totalSeconds, secondRateTzs);
-    if (cashWalletBalance(db, req.user.id) < chargeTzs) {
+    if (await cashWalletBalance(pool, req.user.id) < chargeTzs) {
       return json(res, 402, { error: 'Salio la Wallet halitoshi. Unahitaji TZS ' + chargeTzs.toLocaleString('en-US') + ' kwa filamu hii.' });
     }
 
@@ -188,7 +188,7 @@ export function registerFilmJobRoutes(app, { db, pool, need, env }) {
         db.prepare("UPDATE studio_film_jobs SET status='completed',updated_at=? WHERE id=?").run(Date.now(), job.id);
       } else if (['failed', 'failed_to_start', 'cancelled'].includes(status) && job.billing_status === 'charged') {
         try {
-          creditCashWallet(db, req.user.id, Number(job.charge_tzs), 'studio-film-refund:' + job.id, 'Refund ya filamu iliyoshindwa ' + job.id);
+          await creditCashWallet(pool, req.user.id, Number(job.charge_tzs), 'studio-film-refund:' + job.id, 'Refund ya filamu iliyoshindwa ' + job.id);
           db.prepare("UPDATE studio_film_jobs SET billing_status='refunded',status='failed',updated_at=? WHERE id=?").run(Date.now(), job.id);
         } catch (error) {
           console.error('Studio film refund FAILED:', job.id, error.message);
