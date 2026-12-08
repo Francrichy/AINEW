@@ -37,6 +37,22 @@ export function extractPawaPayRejectionReason(payload) {
   return extractPawaPayRejectionDetails(payload).message;
 }
 
+export function buildPawaPayV2DepositPayload({ depositId, amountTzs, correspondent, phone, customerMessage = 'Mlimani Wallet' }) {
+  return {
+    depositId,
+    amount: String(Math.round(Number(amountTzs))),
+    currency: 'TZS',
+    payer: {
+      type: 'MMO',
+      accountDetails: {
+        provider: correspondent,
+        phoneNumber: phone
+      }
+    },
+    customerMessage
+  };
+}
+
 export function detectTanzaniaCorrespondent(phone) {
   const byPrefix = {
     '25561': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
@@ -168,14 +184,16 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
 
     const depositId = randomUUID();
     const customerTimestamp = new Date().toISOString();
-    const statementDescription = 'Mlimani Wallet';
-    const payer = { type: 'MSISDN', address: { value: phone } };
+    const customerMessage = 'Mlimani Wallet';
     await createWalletPayment(pool, { userId: req.user.id, phone, depositId, amountTzs: amount });
     try {
+      const depositPayload = buildPawaPayV2DepositPayload({
+        depositId, amountTzs: amount, correspondent: detected.code, phone, customerMessage
+      });
       const response = await fetch(base + '/v2/deposits', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + env.PAWAPAY_API_TOKEN, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ depositId, amount: String(amount), currency: 'TZS', country: 'TZA', correspondent: detected.code, payer, customerTimestamp, statementDescription }),
+        body: JSON.stringify(depositPayload),
         signal: AbortSignal.timeout(20000)
       });
       const responseText = await response.text();
