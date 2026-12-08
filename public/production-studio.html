@@ -172,6 +172,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
  <textarea id="ml2LabsTestPrompt" rows="3" maxlength="1200">A cinematic five-second establishing shot of Mount Kilimanjaro at sunrise, soft golden light, natural moving clouds, realistic cinematic photography, smooth camera movement, no text.</textarea>
  <div class="actions"><button type="button" class="btn primary" id="runMl2LabsTest" disabled>Anza jaribio la sekunde 5</button></div>
  <div id="ml2LabsTestStatus" class="status" aria-live="polite">Inakagua ruhusa ya majaribio na hifadhi...</div>
+ <div class="panel" id="ml2R2StoragePanel" style="margin:12px 0;padding:14px" aria-live="polite"><strong>Hali ya hifadhi ya video (Cloudflare R2)</strong><p id="ml2R2StorageStatus" class="help">Bado haijakaguliwa.</p><button type="button" class="btn soft" id="checkMl2R2Storage">Kagua hifadhi ya R2</button></div>
  <div class="ml2-preview-shell" id="ml2LabsPreviewShell">
   <div class="ml2-preview-head"><strong>VIDEO PREVIEW</strong><span class="pill">Mlimani Lab Studio</span></div>
   <div class="ml2-preview-empty" id="ml2LabsPreviewEmpty"><div class="preview-icon">▶</div><strong>Video yako itaonekana hapa</strong><p>Baada ya jaribio kukamilika, video itaonyeshwa hapa moja kwa moja. Unaweza kuacha ukurasa na kurudi; Studio itajaribu kurejesha jaribio lilelile.</p></div>
@@ -734,8 +735,27 @@ function setupCreatorToolDrawer(){
  $('closeCreatorTools').addEventListener('click',()=>{drawer.classList.remove('open');buttons.forEach(b=>b.setAttribute('aria-pressed','false'))});
 }
 
+async function refreshMl2R2StorageStatus(){
+ const status=$('ml2R2StorageStatus'),button=$('checkMl2R2Storage'),token=auth();
+ if(!status||!button)return;
+ if(!token){status.textContent='Ingia kwenye akaunti ili kukagua hifadhi ya R2.';return}
+ button.disabled=true;status.textContent='Inakagua muunganisho, uwezo wa kuhifadhi na kusoma...';
+ try{
+  const response=await fetch('/api/studio/storage/status',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(response.ok&&data.connected&&data.writable&&data.readable){
+   status.textContent='IMEFAULU: R2 imeunganishwa. Kuhifadhi: sawa. Kusoma: sawa. Usafishaji wa faili ya majaribio: '+(data.cleanup?'sawa':'haujathibitishwa')+'.';
+  }else if(response.status===503||data.configured===false){
+   status.textContent='R2 haijasanidiwa kikamilifu. Hakiki majina ya R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID na R2_SECRET_ACCESS_KEY kwenye Render.';
+  }else{
+   status.textContent='UKAGUZI HAUJAFAULU: R2 haijaweza kuthibitisha kusoma na kuhifadhi. '+(data.error||data.message||('HTTP '+response.status))+'.';
+  }
+ }catch(error){status.textContent='Imeshindikana kuwasiliana na kipimo cha R2: '+error.message}
+ finally{button.disabled=false}
+}
 $('labs').append($('ml2LabsTestPanel'));refreshStudioAccountStatus();
-const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());
+$('checkMl2R2Storage').addEventListener('click',refreshMl2R2StorageStatus);
+const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());refreshMl2R2StorageStatus();
 document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aiResolution').closest('div').classList.add('hidden');$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
 
 async function refreshTopWallet(){
