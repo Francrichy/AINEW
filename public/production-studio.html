@@ -146,7 +146,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 </style></head><body>
 <aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB STUDIO</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab Studio</div></aside>
 <header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab Studio">MLIMANI LAB STUDIO</a><nav><a href="/">← Home</a></nav><div class="account-state"><button type="button" id="openWallet">Wallet</button><span id="walletBalanceTop" class="account-label">Salio: —</span><span id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></span></div></header>
-<div id="walletDialog" class="wallet-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="walletTitle"><div class="wallet-card"><div class="wallet-head"><h2 id="walletTitle">Wallet ya Mlimani</h2><button type="button" id="closeWallet" aria-label="Funga">×</button></div><p id="walletBalanceDetail" class="status">Inakagua salio...</p><label for="walletTopupAmount">Kiasi cha kuongeza (TZS)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><label for="walletTopupPhone">Namba ya simu ya malipo</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><p class="help">Utaombwa kuthibitisha malipo kupitia USSD kwenye simu yako. Hakuna malipo yatakayotumwa bila uthibitisho wako.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Ongeza salio kwa PawaPay</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Chagua kiasi na namba ya simu.</div></div></div>
+<div id="walletDialog" class="wallet-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="walletTitle"><div class="wallet-card"><div class="wallet-head"><h2 id="walletTitle">Wallet ya Mlimani</h2><button type="button" id="closeWallet" aria-label="Funga">×</button></div><p id="walletBalanceDetail" class="status">Inakagua salio...</p><label for="walletTopupAmount">Kiasi cha kuongeza (TZS)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><label for="walletTopupPhone">Namba ya simu ya malipo</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><p class="help">Utaombwa kuthibitisha malipo kupitia USSD kwenye simu yako. Hakuna malipo yatakayotumwa bila uthibitisho wako.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Ongeza salio kwa PawaPay</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Chagua kiasi na namba ya simu.</div><div class="wallet-history"><div class="wallet-head"><h3>Historia ya miamala</h3><button type="button" class="btn soft" id="refreshWalletHistory">Refresh</button></div><div id="walletLedger" class="status">Inapakia historia ya Wallet...</div></div></div></div>
 <main><div class="intro"><span class="pill">MLIMANI LAB STUDIO</span><h1>Mlimani Lab Studio</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
 
 <section id="record" class="panel">
@@ -160,7 +160,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <div class="actions"><button class="btn gold" id="downloadRecording" disabled>Pakua video uliyorekodi</button><button class="btn soft" id="downloadUpload" disabled>Pakua nakala ya video uliyopakia</button><button class="btn primary" id="saveRecordingCloud" disabled>Hifadhi kwenye kifaa hiki</button><button class="btn primary" id="saveUploadCloud" disabled>Hifadhi kwenye kifaa hiki</button></div></div>
 <p class="help">Miradi yako ya kurekodi na kupakia video inapatikana kwenye ukurasa tofauti wa miradi.</p>
 </section>
-<section id="projects" class="panel hidden"><h2>My Projects</h2><p class="help">Angalia na pakua video ulizohifadhi kwenye kifaa hiki na browser hii. Miradi haitasawazishwa kwenye vifaa vingine.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua miradi yako...</div><div id="projectList"></div></section>
+<section id="projects" class="panel hidden"><h2>My Projects</h2><p class="help">Video ulizozalisha huhifadhiwa kwenye akaunti yako kupitia Cloudflare R2 na zinapatikana hata ukiingia tena kwenye kifaa kingine. Rekodi au faili ulizopakia mwenyewe na kuchagua kuhifadhi kwenye kifaa hubaki kwenye browser hiyo pekee.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua miradi yako...</div><div id="projectList"></div></section>
 <section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Andika prompt yako au pakia picha ya kuanzia. Chagua muda wa video, kagua makadirio ya gharama, kisha tengeneza.</p><div class="mode-switch" role="tablist" aria-label="Chagua aina ya utengenezaji"><button type="button" id="chatModeButton" class="active" aria-selected="true">Chat Mode</button><button type="button" id="directorModeButton" aria-selected="false">Director Mode · Filamu ndefu</button></div>
 <div class="ml2-mode-switch" role="group" aria-label="Video generation mode">
  <button type="button" class="ml2-mode-card active" id="ml2TextMode" data-ml2-mode="text-to-video" aria-pressed="true"><span class="ml2-mode-icon">✦</span><span><strong>Text to Video</strong><small>Turn a prompt into a new video</small></span></button>
@@ -802,11 +802,35 @@ const params=new URLSearchParams(location.search);const q=params.get('mode');con
 document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aiResolution').closest('div').classList.add('hidden');$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
 
 async function refreshTopWallet(){
- const token=auth();if(!token){$('walletBalanceTop').textContent='Wallet: Ingia';return}
- try{const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.loggedIn)throw new Error('Ingia tena');const bal=Number(d.cashBalanceTzs??d.walletBalanceTzs??0);$('walletBalanceTop').textContent='Salio: TZS '+bal.toLocaleString('sw-TZ');$('walletBalanceDetail').textContent='Salio lako la Wallet: TZS '+bal.toLocaleString('sw-TZ')}
- catch(e){$('walletBalanceTop').textContent='Wallet';$('walletBalanceDetail').textContent='Imeshindikana kuthibitisha salio. '+e.message}
+ const token=auth();if(!token){$('walletBalanceTop').textContent='Wallet: Ingia';$('walletLedger').textContent='Ingia ili kuona historia ya miamala.';$('walletTopupButton').disabled=true;return}
+ const headers={Authorization:'Bearer '+token};
+ try{
+  const [meResponse,ledgerResponse,configResponse]=await Promise.all([
+   fetch('/api/me',{headers,cache:'no-store'}),
+   fetch('/api/wallet/ledger?limit=20',{headers,cache:'no-store'}),
+   fetch('/api/pawapay/config',{headers,cache:'no-store'})
+  ]);
+  const d=await meResponse.json().catch(()=>({}));if(!meResponse.ok||!d.loggedIn)throw new Error('Ingia tena');
+  const bal=Number(d.cashBalanceTzs??d.walletBalanceTzs??0);$('walletBalanceTop').textContent='Salio: TZS '+bal.toLocaleString('sw-TZ');$('walletBalanceDetail').textContent='Salio lako la Wallet: TZS '+bal.toLocaleString('sw-TZ');
+  const ledger=await ledgerResponse.json().catch(()=>({}));if(!ledgerResponse.ok)throw new Error(ledger.error||'Historia ya Wallet haipatikani.');
+  const entries=Array.isArray(ledger.entries)?ledger.entries:[];
+  const labels={cash_topup:'Salio limeongezwa',usage_debit:'Matumizi',admin_credit:'Salio limeongezwa na Admin',admin_debit:'Marekebisho ya salio',subscription_credit:'Credits za mpango',subscription_replaced:'Credits za zamani zimebadilishwa'};
+  $('walletLedger').innerHTML='';
+  if(!entries.length){$('walletLedger').textContent='Bado hakuna miamala iliyorekodiwa.'}
+  else for(const entry of entries){
+   const row=document.createElement('div');row.className='wallet-ledger-row';
+   const left=document.createElement('div');const title=document.createElement('strong');title.textContent=labels[entry.entry_type]||entry.description||entry.entry_type;
+   const date=document.createElement('small');date.textContent=new Date(Number(entry.created_at)||Date.now()).toLocaleString('sw-TZ');left.append(title,date);
+   const amount=document.createElement('strong');const value=Number(entry.amount)||0;amount.textContent=(value>0?'+':'')+'TZS '+value.toLocaleString('sw-TZ');amount.className=value<0?'negative':'positive';
+   row.append(left,amount);$('walletLedger').append(row);
+  }
+  const config=await configResponse.json().catch(()=>({}));const ready=configResponse.ok&&config.readyForPayments===true;
+  $('walletTopupButton').disabled=!ready;
+  if(!ready&&$('walletTopupStatus').textContent==='Chagua kiasi na namba ya simu.')setStatus('walletTopupStatus','Malipo bado hayajawezeshwa kwa mitandao iliyoidhinishwa. Tafadhali wasiliana na Admin.');
+ }catch(e){$('walletBalanceTop').textContent='Wallet';$('walletBalanceDetail').textContent='Imeshindikana kuthibitisha Wallet. '+e.message;$('walletLedger').textContent='Imeshindikana kupakia historia: '+e.message;$('walletTopupButton').disabled=true}
 }
 $('openWallet').onclick=()=>{$('walletDialog').classList.remove('hidden');refreshTopWallet()};
+$('refreshWalletHistory').onclick=refreshTopWallet;
 $('closeWallet').onclick=()=> $('walletDialog').classList.add('hidden');
 $('walletDialog').addEventListener('click',e=>{if(e.target===$('walletDialog'))$('walletDialog').classList.add('hidden')});
 $('walletTopupButton').onclick=async()=>{
