@@ -214,8 +214,38 @@ export function registerBillingRoutes(app, { db, need, admin, plans: runtimePlan
   });
   router.get('/wallet/ledger', need, (req, res) => {
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
-    const rows = db.prepare('SELECT id,service,bucket,entry_type,amount,balance_after,reference,description,created_at FROM credits_ledger WHERE user_id=? ORDER BY id DESC LIMIT ?').all(req.user.id, limit);
-    res.json({ entries: rows });
+    // Combine wallet balance movements with PawaPay deposit attempts. A deposit
+    // appears here while pending/rejected; completed deposits are represented by
+    // the immutable cash_topup ledger entry to avoid showing them twice.
+    const ledgerRows = db.prepare(`
+      SELECT id,service,bucket,entry_type,amount,balance_after,reference,description,created_at
+      FROM credits_ledger WHERE user_id=?
+    `).all(req.user.id).map(row => ({ ...row, source: 'ledger' }));
+    const depositRows = db.prepare(`
+      SELECT id,phone,ref,status,created,amount_tzs
+      FROM payments
+      WHERE user_id=? AND plan='wallet_topup' AND status<>'approved'
+    `).all(req.user.id).map(row => ({
+      id: -Number(row.id),
+      service: 'cash',
+      bucket: 'purchased',
+      entry_type: row.status === 'rejected' ? 'cash_topup_rejected' : 'cash_topup_pending',
+      amount: Number(row.amount_tzs) || 0,
+      balance_after: null,
+      reference: row.ref,
+      description: row.status === 'rejected'
+        ? 'Ombi la kuongeza salio limekataliwa'
+        : 'Ombi la kuongeza salio linasubiri uthibitisho',
+      status: row.status,
+      phone: row.phone || null,
+      created_at: Number(row.created) || 0,
+      source: 'payment'
+    }));
+    const entries = [...ledgerRows, ...depositRows]
+      .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0))
+      .slice(0, limit);
+    res.set('Cache-Control', 'no-store');
+    res.json({ entries });
   });
   router.get('/subscription', need, (req, res) => {
     const subscription = db.prepare('SELECT s.*,p.name,p.monthly_price_tzs FROM user_subscriptions s LEFT JOIN subscription_plans p ON p.plan_key=s.plan_key WHERE s.user_id=? ORDER BY s.id DESC LIMIT 1').get(req.user.id) || null;
