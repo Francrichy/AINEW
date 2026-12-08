@@ -143,6 +143,18 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 
 #labs .labs-test-panel{display:block!important}
 @media(max-width:760px){header .account-state{justify-content:flex-end}#ai .quick-create>.grid{grid-template-columns:1fr}}
+
+/* Recent generated videos and compact avatar drawer */
+.recent-video-gallery{margin:18px 0 22px;padding:16px;border:1px solid #3b3022;border-radius:16px;background:linear-gradient(145deg,#15110c,#0d0d0e)}
+.recent-video-gallery h3{margin:0 0 5px;color:#ffd27a}.recent-video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.recent-video-card{min-width:0;border:1px solid #403528;border-radius:12px;background:#0a0a0b;padding:9px}.recent-video-card video{width:100%;aspect-ratio:16/9;object-fit:cover;max-height:none;background:#000;border-radius:8px;margin:0 0 8px}
+.recent-video-card strong{display:block;font-size:.88rem;line-height:1.35}.recent-video-card small{display:block;color:#aaa;font-size:.75rem;margin-top:5px}
+#ai .creator-tool-rail{display:flex!important}#ai .creator-tool-drawer{display:none}#ai .creator-tool-drawer.open{display:block!important}
+#ai .creator-tool-workspace{grid-template-columns:58px minmax(0,1fr);gap:12px}
+#ai .creator-tool-rail button{min-height:62px}
+#ai .quick-create>.grid{grid-template-columns:minmax(180px,320px) minmax(180px,320px);max-width:680px}
+#ai .quick-create>.grid>div:has(#aspectRatio){display:none!important}
+@media(max-width:760px){.recent-video-grid{grid-template-columns:1fr}.recent-video-card video{max-height:240px}#ai .quick-create>.grid{grid-template-columns:1fr}}
 </style></head><body>
 <aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB STUDIO</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab Studio</div></aside>
 <header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab Studio">MLIMANI LAB STUDIO</a><nav><a href="/">← Home</a></nav><div class="account-state"><button type="button" id="openWallet">Wallet</button><span id="walletBalanceTop" class="account-label">Salio: —</span><span id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></span></div></header>
@@ -161,7 +173,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <p class="help">Miradi yako ya kurekodi na kupakia video inapatikana kwenye ukurasa tofauti wa miradi.</p>
 </section>
 <section id="projects" class="panel hidden"><h2>My Projects</h2><p class="help">Video zako zinahifadhiwa kwenye akaunti yako na utaweza kuziona tena hata ukiingia kwenye kifaa kingine.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua miradi yako...</div><div id="projectList"></div></section>
-<section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Andika prompt yako au pakia picha ya kuanzia. Chagua muda wa video, kagua makadirio ya gharama, kisha tengeneza.</p><div class="mode-switch" role="tablist" aria-label="Chagua aina ya utengenezaji"><button type="button" id="chatModeButton" class="active" aria-selected="true">Chat Mode</button><button type="button" id="directorModeButton" aria-selected="false">Director Mode · Filamu ndefu</button></div>
+<section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Andika prompt yako au pakia picha ya kuanzia. Chagua muda wa video, kagua makadirio ya gharama, kisha tengeneza.</p>
+<section class="recent-video-gallery" id="recentVideoGallery" aria-label="Video zilizotengenezwa hivi karibuni">
+ <h3>Video zetu za hivi karibuni</h3><p class="help">Video tatu za mwisho zilizotengenezwa na kuhifadhiwa kwenye My Projects zitaonekana hapa.</p>
+ <div class="recent-video-grid" id="recentVideoSamples"><p class="help">Inapakia video zako...</p></div>
+</section><div class="mode-switch" role="tablist" aria-label="Chagua aina ya utengenezaji"><button type="button" id="chatModeButton" class="active" aria-selected="true">Chat Mode</button><button type="button" id="directorModeButton" aria-selected="false">Director Mode · Filamu ndefu</button></div>
 <div class="ml2-mode-switch" role="group" aria-label="Video generation mode">
  <button type="button" class="ml2-mode-card active" id="ml2TextMode" data-ml2-mode="text-to-video" aria-pressed="true"><span class="ml2-mode-icon">✦</span><span><strong>Text to Video</strong><small>Turn a prompt into a new video</small></span></button>
  <button type="button" class="ml2-mode-card" id="ml2ImageMode" data-ml2-mode="image-to-video" aria-pressed="false"><span class="ml2-mode-icon">▧</span><span><strong>Image to Video</strong><small>Animate an image or Mlimani avatar</small></span></button>
@@ -509,13 +525,34 @@ async function refreshStudioProjects(){
   }
  }catch(e){$('cloudStatus').textContent='Imeshindikana kupata My Projects: '+e.message;$('projectList').innerHTML=''}
 }
+async function refreshRecentVideoSamples(){
+ const wrap=$('recentVideoSamples'),token=auth();if(!wrap)return;
+ if(!token){wrap.innerHTML='<p class="help">Ingia ili kuona video zako za hivi karibuni.</p>';return}
+ try{
+  const response=await fetch('/api/studio/projects',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Imeshindikana kupakia video.');
+  const projects=(Array.isArray(data.projects)?data.projects:[]).filter(p=>p.type==='video'||p.source==='mlimani-video-generation').sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,3);
+  wrap.replaceChildren();
+  if(!projects.length){wrap.innerHTML='<p class="help">Bado hakuna video iliyohifadhiwa. Video ikikamilika itajitokeza hapa moja kwa moja.</p>';return}
+  for(const project of projects){
+   const card=document.createElement('article');card.className='recent-video-card';
+   const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';
+   const title=document.createElement('strong');title.textContent=project.title||'Mlimani Video';
+   const meta=document.createElement('small');meta.textContent=(project.resolution||'Video')+' · '+Number(project.durationSeconds||0)+' sekunde';
+   card.append(video,title,meta);wrap.append(card);
+   fetch('/api/studio/projects/'+encodeURIComponent(project.id)+'/preview',{headers:{Authorization:'Bearer '+token},cache:'no-store'})
+    .then(r=>r.json().then(d=>({ok:r.ok,data:d}))).then(result=>{if(result.ok&&result.data.url){video.src=result.data.url;video.load()}else meta.textContent+=' · Preview haipatikani kwa sasa'})
+    .catch(()=>{meta.textContent+=' · Preview haipatikani kwa sasa'});
+  }
+ }catch(error){wrap.innerHTML='<p class="help">Imeshindikana kupakia video zako: '+String(error.message||'Hitilafu')+'</p>'}
+}
 async function saveGeneratedVideoProject(jobId){
  const token=auth();if(!token||!jobId)return false;
  try{
   const r=await fetch('/api/studio/projects/from-video/'+encodeURIComponent(jobId),{method:'POST',headers:{Authorization:'Bearer '+token}});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||'Imeshindikana kuhifadhi project.');
-  await refreshStudioProjects();return true;
+  await refreshStudioProjects();await refreshRecentVideoSamples();return true;
  }catch(e){console.warn('My Projects auto-save:',e.message);return false}
 }
 async function saveStudioLocal(file,type,title,durationSeconds,statusId='recordStatus'){if(!auth()){setStatus(statusId,'Tafadhali ingia kwanza ili kuhifadhi mradi.');return}if(!file)return;const isRecord=statusId==='recordStatus';setStatus(statusId,'Tunaihifadhi kwenye kifaa hiki...');if(isRecord){$('saveRecordingCloud').disabled=true;$('saveUploadCloud').disabled=true;}try{const ownerKey=await localOwnerKey(),id=crypto.randomUUID?crypto.randomUUID():'local-'+Date.now()+'-'+Math.random().toString(16).slice(2);await localProjectRequest('readwrite','put',{id,ownerKey,title:String(title||file.name||'Mlimani Project'),type,filename:file.name||'mlimani-project',contentType:file.type||'application/octet-stream',sizeBytes:file.size,durationSeconds:Number(durationSeconds)||0,createdAt:Date.now(),blob:file});setStatus(statusId,'Imehifadhiwa kwenye Miradi yangu kwenye kifaa hiki. Pakua nakala ya ziada kwa usalama.');await refreshStudioProjects()}catch(e){setStatus(statusId,'Imeshindikana kuhifadhi kwenye kifaa hiki. Huenda nafasi ya browser haitoshi. Pakua video moja kwa moja badala yake.')}finally{if(isRecord){$('saveRecordingCloud').disabled=!recordedBlob;$('saveUploadCloud').disabled=!$('videoFile').files[0];}}}
@@ -759,21 +796,18 @@ function setupCreatorToolDrawer(){
  const quick=document.querySelector('#ai .quick-create');if(!quick||quick.dataset.drawerReady)return;quick.dataset.drawerReady='1';
  const workspace=document.createElement('div');workspace.className='creator-tool-workspace';
  const rail=document.createElement('aside');rail.className='creator-tool-rail';rail.setAttribute('aria-label','Zana za video');
- rail.innerHTML='<button type="button" data-tool="scene" aria-pressed="false"><span>▧</span>Mazingira</button><button type="button" data-tool="avatar" aria-pressed="false"><span>♙</span>Avatar</button><button type="button" data-tool="audio" aria-pressed="false"><span>♫</span>Sauti</button><button type="button" data-tool="settings" aria-pressed="false"><span>⚙</span>Settings</button>';
+ rail.innerHTML='<button type="button" data-tool="avatar" aria-pressed="false"><span>♙</span>Avatar</button>';
  const main=document.createElement('div');main.className='creator-tool-main';
  const drawer=document.createElement('aside');drawer.className='creator-tool-drawer';drawer.id='creatorToolDrawer';drawer.setAttribute('aria-label','Paneli ya zana');
  drawer.innerHTML='<div class="creator-tool-drawer-head"><h3 id="creatorToolTitle">Zana za video</h3><button type="button" id="closeCreatorTools">Funga ×</button></div><div id="creatorToolContent"></div>';
  quick.parentNode.insertBefore(workspace,quick);workspace.append(rail,main);main.append(quick);document.body.append(drawer);
  const content=drawer.querySelector('#creatorToolContent');
- const scene=document.querySelector('#sceneLibrary')?.closest('section.panel');
  const avatar=$('ml2ImagePanel');
- const voice=$('studioVoice')?.closest('.panel');
- const settings=$('aiResolution')?.closest('.grid');
  const move=(node,title)=>{if(!node)return;const section=document.createElement('section');section.dataset.drawerSection=title;section.append(node);content.append(section)};
- move(scene,'scene');move(avatar,'avatar');move(voice,'audio');move(settings,'settings');
- const titles={scene:'Chagua mazingira',avatar:'Avatar na picha ya kuanzia',audio:'Sauti na voice-over',settings:'Mipangilio ya video'};
+ move(avatar,'avatar');
+ const titles={avatar:'Avatar na picha ya kuanzia'};
  const buttons=[...rail.querySelectorAll('button')];
- function openTool(name){const section=content.querySelector('[data-drawer-section="'+name+'"]');if(!section)return;if(name==='avatar')section.querySelector('#ml2ImagePanel')?.classList.remove('hidden');drawer.classList.add('open');$('creatorToolTitle').textContent=titles[name];buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===name)));[...content.children].forEach(el=>el.hidden=el!==section)}
+ function openTool(name){const section=content.querySelector('[data-drawer-section="'+name+'"]');if(!section)return;section.querySelector('#ml2ImagePanel')?.classList.remove('hidden');drawer.classList.add('open');$('creatorToolTitle').textContent=titles[name]||'Avatar';buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===name)));[...content.children].forEach(el=>el.hidden=el!==section)}
  buttons.forEach(b=>b.addEventListener('click',()=>openTool(b.dataset.tool)));
  $('closeCreatorTools').addEventListener('click',()=>{drawer.classList.remove('open');buttons.forEach(b=>b.setAttribute('aria-pressed','false'))});
 }
@@ -796,10 +830,10 @@ async function refreshMl2R2StorageStatus(){
  }catch(error){status.textContent='Imeshindikana kuwasiliana na kipimo cha R2: '+error.message}
  finally{button.disabled=false}
 }
-$('labs').append($('ml2LabsTestPanel'));refreshStudioAccountStatus();
+$('labs').append($('ml2LabsTestPanel'));setupCreatorToolDrawer();refreshStudioAccountStatus();refreshRecentVideoSamples();
 $('checkMl2R2Storage').addEventListener('click',refreshMl2R2StorageStatus);
 const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());refreshMl2R2StorageStatus();
-document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aiResolution').closest('div').classList.add('hidden');$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
+document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
 
 async function refreshTopWallet(){
  const token=auth();if(!token){$('walletBalanceTop').textContent='Wallet: Ingia';$('walletLedger').textContent='Ingia ili kuona historia ya miamala.';$('walletTopupButton').disabled=true;return}
