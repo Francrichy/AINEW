@@ -768,6 +768,46 @@ app.post('/api/studio/projects/complete', need, async (req, res) => {
     res.json({ ok: true, project });
   } catch (error) { console.error('Studio project save:', error.message); res.status(error.name === 'NotFound' ? 404 : 502).json({ error: 'Imeshindikana kuthibitisha na kuhifadhi video kwenye Studio.' }); }
 });
+app.post('/api/studio/projects/from-video/:jobId', need, async (req, res) => {
+  if (!studioS3) return res.status(503).json({ error: 'Cloud storage haijaunganishwa.' });
+  const jobId = String(req.params.jobId || '');
+  if (!/^[a-f0-9-]{36}$/i.test(jobId)) return res.status(400).json({ error: 'Video ID si sahihi.' });
+  try {
+    const job = db.prepare("SELECT * FROM studio_pika_jobs WHERE id=? AND user_id=? AND status='completed'").get(jobId, req.user.id);
+    if (!job?.storage_key) return res.status(404).json({ error: 'Video iliyokamilika haijapatikana kwenye akaunti hii.' });
+    const expectedKey = 'studio/pika/' + String(req.user.id) + '/' + job.id + '.mp4';
+    if (job.storage_key !== expectedKey) return res.status(403).json({ error: 'Huna ruhusa ya kuhifadhi video hii.' });
+    const projectKey = studioPrefix(req.user.id) + 'projects/' + job.id + '.json';
+    try {
+      const existing = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: projectKey }));
+      const project = JSON.parse(await existing.Body.transformToString());
+      if (project.ownerId === req.user.id) return res.json({ ok: true, alreadySaved: true, project });
+    } catch (error) { if (error.name !== 'NoSuchKey' && error.$metadata?.httpStatusCode !== 404) throw error; }
+    const head = await studioS3.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey }));
+    const prompt = String(job.prompt || '').trim();
+    const project = {
+      id: job.id, ownerId: req.user.id,
+      title: (prompt || 'Mlimani AI Video').replace(/\\s+/g, ' ').slice(0, 90),
+      type: 'video', storageKey: expectedKey, filename: 'mlimani-video-' + job.id + '.mp4',
+      contentType: head.ContentType || 'video/mp4', sizeBytes: Number(head.ContentLength || 0),
+      durationSeconds: Number(job.duration_seconds || 0), resolution: job.resolution || '',
+      prompt, createdAt: Number(job.created_at || Date.now()), updatedAt: Date.now(), status: 'stored',
+      source: 'mlimani-video-generation'
+    };
+    await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: projectKey, Body: JSON.stringify(project), ContentType: 'application/json', Metadata: { owner: String(req.user.id) } }));
+    return res.json({ ok: true, project });
+  } catch (error) {
+    console.error('Studio generated video project save:', error.message);
+    return res.status(502).json({ error: 'Video imekamilika lakini imeshindikana kuiweka kwenye My Projects.' });
+  }
+});
+app.get('/api/studio/projects/:id/preview', need, async (req, res) => {
+  try {
+    const { project } = await readStudioProject(req.user.id, req.params.id);
+    const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: R2_BUCKET, Key: project.storageKey, ResponseContentDisposition: 'inline; filename="' + studioSafeName(project.filename) + '"' }), { expiresIn: 600 });
+    res.json({ url, expiresIn: 600, project });
+  } catch (error) { res.status(error.status || 502).json({ error: error.message || 'Imeshindikana kufungua preview.' }); }
+});
 app.get('/api/studio/projects', need, async (req, res) => {
   if (!studioS3) return res.status(503).json({ error: 'Cloud storage haijaunganishwa.' });
   try {
