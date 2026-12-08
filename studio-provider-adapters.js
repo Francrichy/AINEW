@@ -36,7 +36,7 @@ export function registerStudioProviderRoutes(app, { db, pool, need, env }) {
     const minutes = estimateVoiceMinutes(transcript);
     const rate = price('studio_voice_minute_tzs');
     const charge = minutes * rate;
-    res.json({ estimatedMinutes: minutes, customerPricePerMinuteTzs: rate, estimatedChargeTzs: charge, walletBalanceTzs: cashWalletBalance(db, req.user.id), enabled: Boolean(env.CARTESIA_API_KEY && (req.query.voiceId || env.CARTESIA_VOICE_ID) && rate > 0 && cashWalletBalance(db, req.user.id) >= charge), provider: 'Cartesia' });
+    res.json({ estimatedMinutes: minutes, customerPricePerMinuteTzs: rate, estimatedChargeTzs: charge, walletBalanceTzs: await cashWalletBalance(pool, req.user.id), enabled: Boolean(env.CARTESIA_API_KEY && (req.query.voiceId || env.CARTESIA_VOICE_ID) && rate > 0 && await cashWalletBalance(pool, req.user.id) >= charge), provider: 'Cartesia' });
   });
 
   app.post('/api/studio/voice', need, async (req, res) => {
@@ -78,7 +78,7 @@ export function registerStudioProviderRoutes(app, { db, pool, need, env }) {
     const minutes = Math.ceil(seconds / 60);
     const rate = price('studio_speech_minute_tzs');
     const charge = minutes * rate;
-    res.json({ durationSeconds: seconds, billedMinutes: minutes, customerPricePerMinuteTzs: rate, estimatedChargeTzs: charge, walletBalanceTzs: cashWalletBalance(db, req.user.id), enabled: Boolean(env.DEEPGRAM_API_KEY && rate > 0 && cashWalletBalance(db, req.user.id) >= charge), provider: 'Deepgram' });
+    res.json({ durationSeconds: seconds, billedMinutes: minutes, customerPricePerMinuteTzs: rate, estimatedChargeTzs: charge, walletBalanceTzs: await cashWalletBalance(pool, req.user.id), enabled: Boolean(env.DEEPGRAM_API_KEY && rate > 0 && await cashWalletBalance(pool, req.user.id) >= charge), provider: 'Deepgram' });
   });
 
   app.post('/api/studio/speech/transcribe', express.raw({ type: ['audio/*', 'video/*', 'application/octet-stream'], limit: '25mb' }), need, async (req, res) => {
@@ -123,7 +123,7 @@ export function registerStudioProviderRoutes(app, { db, pool, need, env }) {
 
   app.get('/api/studio/image/estimate', need, async (_req, res) => {
     const rate = price('studio_image_tzs');
-    res.json({ customerPricePerImageTzs: rate, estimatedChargeTzs: rate, walletBalanceTzs: cashWalletBalance(db, _req.user.id), enabled: Boolean(env.STABILITY_API_KEY && rate > 0 && cashWalletBalance(db, _req.user.id) >= rate), provider: 'Stability AI' });
+    res.json({ customerPricePerImageTzs: rate, estimatedChargeTzs: rate, walletBalanceTzs: await cashWalletBalance(pool, _req.user.id), enabled: Boolean(env.STABILITY_API_KEY && rate > 0 && await cashWalletBalance(pool, _req.user.id) >= rate), provider: 'Stability AI' });
   });
 
   app.post('/api/studio/image', need, async (req, res) => {
