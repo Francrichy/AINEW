@@ -8,6 +8,7 @@ import {
   creditCashWallet,
   consumeWalletCredits,
   listWalletLedger,
+  importLegacyWalletSnapshot,
 } from '../wallet-postgres.js';
 
 const databaseUrl = process.env.AINEW_TEST_DATABASE_URL;
@@ -71,5 +72,31 @@ test('PostgreSQL wallet: concurrent duplicate top-ups credit exactly once', { sk
 
   assert.equal(results.filter(result => result.credited).length, 1);
   assert.equal(await cashWalletBalance(pool, userId), 500);
+  assert.equal((await listWalletLedger(pool, userId)).length, 1);
+});
+
+
+test('PostgreSQL wallet: legacy snapshot import runs once without overwriting balances', { skip: !databaseUrl }, async t => {
+  const pool = new Pool({ connectionString: databaseUrl, max: 2 });
+  const userId = 8_300_000_000 + randomInt(1_000_000);
+  t.after(async () => {
+    await pool.query('DELETE FROM ainew_wallet_migrations WHERE migration_key=$1', ['test:legacy:' + userId]);
+    await pool.query('DELETE FROM ainew_wallet_ledger WHERE user_id=$1', [userId]);
+    await pool.query('DELETE FROM ainew_wallet_balances WHERE user_id=$1', [userId]);
+    await pool.query('DELETE FROM ainew_wallet_payments WHERE user_id=$1', [userId]);
+    await pool.end();
+  });
+
+  await initializePostgresWallet(pool);
+  const snapshot = {
+    balances: [{ user_id: userId, service: 'cash', bucket: 'purchased', balance: 1200, updated_at: Date.now() }],
+    ledger: [{ id: 44, user_id: userId, service: 'cash', bucket: 'purchased', entry_type: 'cash_topup', amount: 1200, balance_after: 1200, reference: 'legacy:' + userId, description: 'legacy import', created_at: Date.now() }],
+    payments: [{ id: 44, user_id: userId, plan: 'wallet_topup', phone: null, ref: 'deposit:' + userId, created: Date.now(), amount_tzs: 1200, status: 'approved' }],
+  };
+  const first = await importLegacyWalletSnapshot(pool, snapshot, 'test:legacy:' + userId);
+  const second = await importLegacyWalletSnapshot(pool, snapshot, 'test:legacy:' + userId);
+  assert.equal(first.imported, true);
+  assert.equal(second.imported, false);
+  assert.equal(await cashWalletBalance(pool, userId), 1200);
   assert.equal((await listWalletLedger(pool, userId)).length, 1);
 });
