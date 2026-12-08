@@ -175,7 +175,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <section id="projects" class="panel hidden"><h2>My Projects</h2><p class="help">Video zako zinahifadhiwa kwenye akaunti yako na utaweza kuziona tena hata ukiingia kwenye kifaa kingine.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua miradi yako...</div><div id="projectList"></div></section>
 <section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Andika prompt yako au pakia picha ya kuanzia. Chagua muda wa video, kagua makadirio ya gharama, kisha tengeneza.</p>
 <section class="recent-video-gallery" id="recentVideoGallery" aria-label="Video zilizotengenezwa hivi karibuni">
- <h3>Video zetu za hivi karibuni</h3><p class="help">Video tatu za mwisho zilizotengenezwa na kuhifadhiwa kwenye My Projects zitaonekana hapa.</p>
+ <h3>Video zetu za hivi karibuni</h3><p class="help">Video tatu ulizotengeneza leo na kuzihifadhi kwenye My Projects zitaonekana hapa.</p>
  <div class="recent-video-grid" id="recentVideoSamples"><p class="help">Inapakia video zako...</p></div>
 </section><div class="mode-switch" role="tablist" aria-label="Chagua aina ya utengenezaji"><button type="button" id="chatModeButton" class="active" aria-selected="true">Chat Mode</button><button type="button" id="directorModeButton" aria-selected="false">Director Mode · Filamu ndefu</button></div>
 <div class="ml2-mode-switch" role="group" aria-label="Video generation mode">
@@ -531,7 +531,9 @@ async function refreshRecentVideoSamples(){
  try{
   const response=await fetch('/api/studio/projects',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Imeshindikana kupakia video.');
-  const projects=(Array.isArray(data.projects)?data.projects:[]).filter(p=>p.type==='video'||p.source==='mlimani-video-generation').sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,3);
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Dar_es_Salaam',year:'numeric',month:'2-digit',day:'2-digit'});
+  const todayKey=today.format(new Date());
+  const projects=(Array.isArray(data.projects)?data.projects:[]).filter(p=>(p.type==='video'||p.source==='mlimani-video-generation')&&p.createdAt&&today.format(new Date(Number(p.createdAt)))===todayKey).sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0)).slice(0,3);
   wrap.replaceChildren();
   if(!projects.length){wrap.innerHTML='<p class="help">Bado hakuna video iliyohifadhiwa. Video ikikamilika itajitokeza hapa moja kwa moja.</p>';return}
   for(const project of projects){
