@@ -11,7 +11,6 @@ import {
   importLegacyWalletSnapshot,
   createWalletPayment,
   applyVerifiedWalletTopup,
-  consumeWalletCredits,
 } from '../wallet-postgres.js';
 
 const databaseUrl = process.env.AINEW_TEST_DATABASE_URL;
