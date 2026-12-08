@@ -5,6 +5,27 @@ import { createWalletPayment, getWalletPayment, setWalletPaymentStatus, applyVer
 
 // Tanzania mobile prefixes follow TCRA's 2026 numbering plan. PawaPay
 // correspondents are limited to the four MNOs enabled for this checkout.
+
+// Extract only the provider's human-readable rejection detail. Never persist the
+// raw provider payload because it may contain payer or request metadata.
+export function extractPawaPayRejectionReason(payload) {
+  const result = Array.isArray(payload) ? (payload[0] || {}) : (payload?.data || payload || {});
+  const rejection = result.rejectionReason;
+  const candidates = [
+    typeof rejection === 'string' ? rejection : rejection?.rejectionMessage,
+    rejection?.message,
+    result.rejectionMessage,
+    result.errorMessage,
+    result.message,
+    payload?.errorMessage,
+    payload?.message
+  ];
+  const reason = candidates.find(value => typeof value === 'string' && value.trim());
+  if (!reason) return '';
+  return reason.replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/<[^>]*>/g, ' ')
+    .replace(/\\s+/g, ' ').trim().slice(0, 300);
+}
+
 export function detectTanzaniaCorrespondent(phone) {
   const byPrefix = {
     '25561': { code: 'HALOTEL_TZA', name: 'Halotel / HaloPesa' },
@@ -58,9 +79,9 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
       environment: env.PAWAPAY_ENV === 'sandbox' ? 'sandbox' : 'live',
       callbackPath: '/api/webhooks/pawapay/deposits',
       supports: ['wallet_topup'],
-      correspondents: String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean),
-      readyForPayments: configured() && String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').some(x => x.trim()),
-      note: 'Wallet checkout is enabled only when the API token and merchant-approved Tanzania correspondents are configured.'
+      correspondents: ['HALOTEL_TZA', 'TIGO_TZA', 'AIRTEL_TZA', 'VODACOM_TZA'],
+      readyForPayments: configured(),
+      note: 'Mitandao yote minne inayotambuliwa inaruhusiwa kutuma ombi; PawaPay ndiyo huthibitisha mitandao iliyoidhinishwa kwenye akaunti ya biashara.'
     });
   });
 
@@ -126,14 +147,13 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
     let phone = phoneRaw;
     if (/^0[67]\d{8}$/.test(phone)) phone = '255' + phone.slice(1);
     else if (/^[67]\d{8}$/.test(phone)) phone = '255' + phone;
-    const allowed = String(env.PAWAPAY_TZA_CORRESPONDENTS || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
     if (!Number.isInteger(amount) || amount < 1000 || amount > 2000000) return res.status(400).json({ error: 'Kiasi kiwe kati ya TZS 1,000 na TZS 2,000,000.' });
     if (!/^255[67]\d{8}$/.test(phone)) return res.status(400).json({ error: 'Namba ya simu si sahihi. Tumia namba ya Tanzania.' });
     // Determine the originally assigned mobile network from the TCRA prefix plan.
     const detected = detectTanzaniaCorrespondent(phone);
     if (!detected) return res.status(400).json({ error: 'Hatujatambua mtandao wa namba hii. Hakikisha ni namba ya simu ya Tanzania inayotumika.' });
-    const correspondent = detected.code;
-    if (!allowed.includes(correspondent)) return res.status(400).json({ error: 'Mtandao uliotambuliwa (' + detected.name + ') haujawezeshwa kwenye akaunti yako ya PawaPay. Wasiliana na Admin.' });
+    // Do not block a recognized MNO using our local allow-list. Send the request
+    // to PawaPay and surface its authoritative merchant/network rejection reason.
 
     const depositId = randomUUID();
     const customerTimestamp = new Date().toISOString();
@@ -150,8 +170,9 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
       const payload = await response.json().catch(() => ({}));
       const result = Array.isArray(payload) ? (payload[0] || {}) : (payload?.data || payload);
       if (!response.ok || String(result.status || '').toUpperCase() !== 'ACCEPTED') {
-        await setWalletPaymentStatus(pool, depositId, 'rejected', result.status || 'REJECTED');
-        return res.status(502).json({ error: result.rejectionReason?.rejectionMessage || payload.errorMessage || 'PawaPay haikukubali ombi la deposit.', depositId, providerStatus: result.status || 'REJECTED' });
+        const rejectionReason = extractPawaPayRejectionReason(payload) || 'PawaPay haikutoa maelezo ya sababu ya kukataa ombi.';
+        await setWalletPaymentStatus(pool, depositId, 'rejected', result.status || 'REJECTED', rejectionReason);
+        return res.status(422).json({ error: rejectionReason, rejectionReason, depositId, providerStatus: result.status || 'REJECTED' });
       }
       return res.status(202).json({ ok: true, depositId, status: result.status, message: 'Ombi limetumwa. Thibitisha malipo kwenye simu yako.' });
     } catch (error) {
@@ -167,11 +188,19 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
     const payment = await getWalletPayment(pool, depositId, req.user.id);
     if (!payment) return res.status(404).json({ error: 'Ombi la malipo halijapatikana.' });
     if (payment.status === 'approved') return res.json({ status: 'COMPLETED', credited: true });
-    if (payment.status !== 'pending') return res.json({ status: payment.status.toUpperCase(), credited: false });
+    if (payment.status !== 'pending') return res.json({ status: payment.status.toUpperCase(), credited: false, rejectionReason: payment.rejection_reason || undefined });
     try {
       const verified = await getDeposit(depositId);
       if (String(verified.depositId || '') !== depositId) return res.status(409).json({ error: 'PawaPay deposit ID mismatch.' });
-      if (String(verified.status || '').toUpperCase() !== 'COMPLETED') return res.json({ status: verified.status || 'PENDING', credited: false });
+      const providerStatus = String(verified.status || 'PENDING').toUpperCase();
+      if (providerStatus !== 'COMPLETED') {
+        if (['REJECTED','FAILED','CANCELLED','EXPIRED'].includes(providerStatus)) {
+          const rejectionReason = extractPawaPayRejectionReason(verified) || 'PawaPay imekataa ombi bila kutoa maelezo ya ziada.';
+          await setWalletPaymentStatus(pool, depositId, 'rejected', providerStatus, rejectionReason);
+          return res.json({ status: providerStatus, credited: false, rejectionReason });
+        }
+        return res.json({ status: providerStatus, credited: false });
+      }
       if (String(verified.country || '').toUpperCase() !== 'TZA' || String(verified.currency || '').toUpperCase() !== 'TZS') return res.status(409).json({ error: 'Nchi au sarafu ya muamala hailingani.' });
       const expected = Number(payment.amount_tzs || 0);
       const received = Number(verified.depositAmount || verified.depositedAmount || verified.amount || 0);
