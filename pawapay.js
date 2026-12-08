@@ -23,8 +23,8 @@ export function extractPawaPayRejectionReason(payload) {
   ];
   const reason = candidates.find(value => typeof value === 'string' && value.trim());
   if (!reason) return '';
-  return reason.replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/<[^>]*>/g, ' ')
-    .replace(/\\s+/g, ' ').trim().slice(0, 300);
+  return reason.replace(/[\x00-\x1F\x7F]/g, ' ').replace(/<\/?[a-z][^<>]*>/gi, ' ')
+    .replace(/\s+/g, ' ').trim().slice(0, 300)
 }
 
 export function detectTanzaniaCorrespondent(phone) {
