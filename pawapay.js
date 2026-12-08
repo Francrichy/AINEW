@@ -183,7 +183,6 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
     // to PawaPay and surface its authoritative merchant/network rejection reason.
 
     const depositId = randomUUID();
-    const customerTimestamp = new Date().toISOString();
     const customerMessage = 'Mlimani Wallet';
     await createWalletPayment(pool, { userId: req.user.id, phone, depositId, amountTzs: amount });
     try {
