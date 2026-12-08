@@ -221,26 +221,39 @@ export function registerBillingRoutes(app, { db, need, admin, plans: runtimePlan
       SELECT id,service,bucket,entry_type,amount,balance_after,reference,description,created_at
       FROM credits_ledger WHERE user_id=?
     `).all(req.user.id).map(row => ({ ...row, source: 'ledger' }));
+    const ledgerReferences = new Set(ledgerRows.map(row => String(row.reference || '')).filter(Boolean));
     const depositRows = db.prepare(`
       SELECT id,phone,ref,status,created,amount_tzs
       FROM payments
-      WHERE user_id=? AND plan='wallet_topup' AND status<>'approved'
-    `).all(req.user.id).map(row => ({
-      id: -Number(row.id),
-      service: 'cash',
-      bucket: 'purchased',
-      entry_type: row.status === 'rejected' ? 'cash_topup_rejected' : 'cash_topup_pending',
-      amount: Number(row.amount_tzs) || 0,
-      balance_after: null,
-      reference: row.ref,
-      description: row.status === 'rejected'
-        ? 'Ombi la kuongeza salio limekataliwa'
-        : 'Ombi la kuongeza salio linasubiri uthibitisho',
-      status: row.status,
-      phone: row.phone || null,
-      created_at: Number(row.created) || 0,
-      source: 'payment'
-    }));
+      WHERE user_id=? AND plan='wallet_topup'
+    `).all(req.user.id)
+      // A completed deposit is normally already in credits_ledger. Keep the
+      // payment visible if that ledger write is missing, but never duplicate it.
+      .filter(row => !(String(row.status).toLowerCase() === 'approved' && ledgerReferences.has(String(row.ref || ''))))
+      .map(row => {
+        const status = String(row.status || '').toLowerCase();
+        const entryType = status === 'approved'
+          ? 'cash_topup'
+          : status === 'rejected' ? 'cash_topup_rejected' : 'cash_topup_pending';
+        return {
+          id: -Number(row.id),
+          service: 'cash',
+          bucket: 'purchased',
+          entry_type: entryType,
+          amount: Number(row.amount_tzs) || 0,
+          balance_after: null,
+          reference: row.ref,
+          description: status === 'approved'
+            ? 'Malipo ya kuongeza salio yamethibitishwa'
+            : status === 'rejected'
+              ? 'Ombi la kuongeza salio limekataliwa'
+              : 'Ombi la kuongeza salio linasubiri uthibitisho',
+          status: row.status,
+          phone: row.phone || null,
+          created_at: Number(row.created) || 0,
+          source: 'payment'
+        };
+      });
     const entries = [...ledgerRows, ...depositRows]
       .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0))
       .slice(0, limit);
