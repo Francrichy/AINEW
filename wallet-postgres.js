@@ -327,3 +327,94 @@ export async function listWalletHistory(pool, userId, limit = 30) {
     .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0))
     .slice(0, safeLimit);
 }
+
+
+export async function createWalletPayment(pool, { userId, phone, depositId, amountTzs }) {
+  const now = Date.now();
+  const result = await pool.query(
+    `INSERT INTO ainew_wallet_payments(user_id,plan,phone,ref,created,amount_tzs,status,provider,updated_at)
+     VALUES($1,'wallet_topup',$2,$3,$4,$5,'pending','pawapay',$4)
+     RETURNING id,user_id,plan,phone,ref,created,amount_tzs,status`,
+    [userId, phone, depositId, now, Math.round(Number(amountTzs))],
+  );
+  return result.rows[0];
+}
+
+export async function getWalletPayment(pool, depositId, userId = null) {
+  const result = await pool.query(
+    `SELECT * FROM ainew_wallet_payments
+      WHERE ref=$1 AND ($2::bigint IS NULL OR user_id=$2)
+      LIMIT 1`,
+    [depositId, userId],
+  );
+  return result.rows[0] || null;
+}
+
+export async function setWalletPaymentStatus(pool, depositId, status, providerStatus = null) {
+  const result = await pool.query(
+    `UPDATE ainew_wallet_payments SET status=$1,provider_status=$2,updated_at=$3
+      WHERE ref=$4 AND status='pending' RETURNING id`,
+    [status, providerStatus, Date.now(), depositId],
+  );
+  return result.rowCount === 1;
+}
+
+export async function applyVerifiedWalletTopup(pool, depositId, expectedAmount) {
+  const amount = Math.round(Number(expectedAmount));
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Kiasi cha top-up si sahihi.');
+  return inTransaction(pool, async client => {
+    const lockedPayment = await client.query(
+      'SELECT * FROM ainew_wallet_payments WHERE ref=$1 FOR UPDATE',
+      [depositId],
+    );
+    const payment = lockedPayment.rows[0];
+    if (!payment || payment.plan !== 'wallet_topup') return { applied: false, reason: 'not_found' };
+    if (String(payment.status).toLowerCase() === 'approved') {
+      return { applied: false, alreadyApplied: true, userId: payment.user_id };
+    }
+    if (String(payment.status).toLowerCase() !== 'pending') {
+      return { applied: false, reason: 'not_pending' };
+    }
+    if (number(payment.amount_tzs) !== amount) throw new Error('Kiasi cha malipo hakilingani na ombi la awali.');
+
+    const reference = 'pawapay:' + depositId;
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [reference]);
+    const existing = await client.query(
+      'SELECT id FROM ainew_wallet_ledger WHERE reference=$1',
+      [reference],
+    );
+    if (!existing.rowCount) {
+      const now = Date.now();
+      await client.query(
+        `INSERT INTO ainew_wallet_balances(user_id,service,bucket,balance,expires_at,updated_at)
+         VALUES($1,'cash','purchased',0,NULL,$2)
+         ON CONFLICT(user_id,service,bucket) DO NOTHING`,
+        [payment.user_id, now],
+      );
+      const lockedBalance = await client.query(
+        `SELECT balance FROM ainew_wallet_balances
+          WHERE user_id=$1 AND service='cash' AND bucket='purchased'
+          FOR UPDATE`,
+        [payment.user_id],
+      );
+      const balance = number(lockedBalance.rows[0]?.balance) + amount;
+      await client.query(
+        `UPDATE ainew_wallet_balances SET balance=$1,expires_at=NULL,updated_at=$2
+          WHERE user_id=$3 AND service='cash' AND bucket='purchased'`,
+        [balance, now, payment.user_id],
+      );
+      await client.query(
+        `INSERT INTO ainew_wallet_ledger
+         (user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
+         VALUES($1,'cash','purchased','cash_topup',$2,$3,$4,$5,$6)`,
+        [payment.user_id, amount, balance, reference, 'Wallet top-up kupitia PawaPay', now],
+      );
+    }
+    await client.query(
+      `UPDATE ainew_wallet_payments SET status='approved',provider_status='COMPLETED',updated_at=$1
+        WHERE id=$2`,
+      [Date.now(), payment.id],
+    );
+    return { applied: true, userId: payment.user_id };
+  });
+}
