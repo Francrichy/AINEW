@@ -154,7 +154,7 @@ function markupMultiplier(db) {
   return Number.isFinite(configured) && configured >= 1 ? configured : 4;
 }
 
-export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET, pluginTestAllowed = () => false, persistentStore = null }) {
+export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R2_BUCKET, pluginTestAllowed = () => false, persistentStore = null }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_pika_jobs (
       id TEXT PRIMARY KEY,
@@ -250,7 +250,7 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
 
   const failAndRefund = async (job, reason) => {
     if (job.billing_status === 'charged') {
-      creditCashWallet(db, job.user_id, Number(job.charge_tzs), 'studio-pika-refund:' + job.id, 'Refund ya video iliyoshindwa ' + job.id);
+      await creditCashWallet(pool, job.user_id, Number(job.charge_tzs), 'studio-pika-refund:' + job.id, 'Refund ya video iliyoshindwa ' + job.id);
     }
     if (job.speech_storage_key && studioS3 && R2_BUCKET) {
       await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key })).catch(() => {});
@@ -341,13 +341,13 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
     }
   });
 
-  app.get('/api/studio/pika/estimate', need, (req, res) => {
+  app.get('/api/studio/pika/estimate', need, async (req, res) => {
     try {
       const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio, voiceText: req.query.voiceText, voice: req.query.voice });
       const speechRate = Number(env.AZURE_TTS_USD_PER_MILLION_CHARS);
       if (input.voiceText && (!Number.isFinite(speechRate) || speechRate <= 0)) throw Object.assign(new Error('Bei ya Azure Speech haijawekwa. Admin anahitaji kusanidi AZURE_TTS_USD_PER_MILLION_CHARS.'), { status: 503 });
       const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate);
-      const walletBalanceTzs = cashWalletBalance(db, req.user.id);
+      const walletBalanceTzs = await cashWalletBalance(pool, req.user.id);
       const configured = Boolean(pikaConfig(env) && studioS3 && R2_BUCKET);
       const speechConfigured = !input.voiceText || Boolean(azureSpeechConfig(env));
       res.set('Cache-Control', 'no-store');
@@ -395,11 +395,8 @@ export function registerStudioPikaRoutes(app, { db, need, env, cashWalletBalance
     let pikaSubmissionAttempted = false;
     try {
       const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
-      const charge = db.transaction(() => {
-        consumeWalletCredits(db, req.user.id, 'cash', pricing.estimatedChargeTzs, 'Mlimani Lab 2.0 reservation ' + id);
-        db.prepare("UPDATE studio_pika_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
-      });
-      charge();
+      await consumeWalletCredits(pool, req.user.id, 'cash', pricing.estimatedChargeTzs, 'Mlimani Lab 2.0 reservation ' + id);
+      db.prepare("UPDATE studio_pika_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
       if (input.voiceText) {
         const speechBytes = await synthesizeSwahiliSpeech({ text: input.voiceText, voiceId: input.voiceId, env });
         const speechKey = 'studio/pika-speech/' + String(req.user.id) + '/' + id + '.mp3';
