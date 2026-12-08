@@ -7,7 +7,6 @@ on:
       - 'test/wallet-postgres.test.js'
       - '.github/workflows/wallet-postgres.yml'
   push:
-    branches: [main]
     paths:
       - 'wallet-postgres.js'
       - 'test/wallet-postgres.test.js'
