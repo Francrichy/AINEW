@@ -287,3 +287,43 @@ export async function importLegacyWalletSnapshot(pool, snapshot, migrationKey = 
     };
   });
 }
+
+
+export async function listWalletHistory(pool, userId, limit = 30) {
+  const safeLimit = Math.min(100, Math.max(1, Math.trunc(Number(limit) || 30)));
+  const [ledger, payments] = await Promise.all([
+    listWalletLedger(pool, userId, 100),
+    pool.query(
+      `SELECT id,phone,ref,status,created,amount_tzs
+         FROM ainew_wallet_payments
+        WHERE user_id=$1 AND plan='wallet_topup'
+        ORDER BY created DESC,id DESC LIMIT $2`,
+      [userId, safeLimit],
+    ),
+  ]);
+  const ledgerReferences = new Set(ledger.map(row => String(row.reference || '')));
+  const paymentRows = payments.rows
+    .filter(row => !(String(row.status).toLowerCase() === 'approved' && ledgerReferences.has(String(row.ref || ''))))
+    .map(row => {
+      const status = String(row.status || '').toLowerCase();
+      return {
+        id: -number(row.id),
+        service: 'cash',
+        bucket: 'purchased',
+        entry_type: status === 'approved' ? 'cash_topup' : status === 'rejected' ? 'cash_topup_rejected' : 'cash_topup_pending',
+        amount: number(row.amount_tzs),
+        balance_after: null,
+        reference: row.ref,
+        description: status === 'approved' ? 'Malipo ya kuongeza salio yamethibitishwa'
+          : status === 'rejected' ? 'Ombi la kuongeza salio limekataliwa'
+            : 'Ombi la kuongeza salio linasubiri uthibitisho',
+        status: row.status,
+        phone: row.phone || null,
+        created_at: number(row.created),
+        source: 'payment',
+      };
+    });
+  return [...ledger.map(row => ({ ...row, source: 'ledger' })), ...paymentRows]
+    .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0))
+    .slice(0, safeLimit);
+}
