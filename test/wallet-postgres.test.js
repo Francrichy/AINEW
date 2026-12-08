@@ -52,3 +52,24 @@ test('PostgreSQL wallet: insufficient debit rolls back without changing balance'
   );
   assert.equal(await cashWalletBalance(pool, userId), 1000);
 });
+
+
+test('PostgreSQL wallet: concurrent duplicate top-ups credit exactly once', { skip: !databaseUrl }, async t => {
+  const pool = new Pool({ connectionString: databaseUrl, max: 4 });
+  const userId = 8_200_000_000 + randomInt(1_000_000);
+  t.after(async () => {
+    await pool.query('DELETE FROM ainew_wallet_ledger WHERE user_id=$1', [userId]);
+    await pool.query('DELETE FROM ainew_wallet_balances WHERE user_id=$1', [userId]);
+    await pool.end();
+  });
+
+  await initializePostgresWallet(pool);
+  const reference = 'test:wallet:concurrent:' + userId;
+  const results = await Promise.all(
+    Array.from({ length: 8 }, () => creditCashWallet(pool, userId, 500, reference)),
+  );
+
+  assert.equal(results.filter(result => result.credited).length, 1);
+  assert.equal(await cashWalletBalance(pool, userId), 500);
+  assert.equal((await listWalletLedger(pool, userId)).length, 1);
+});
