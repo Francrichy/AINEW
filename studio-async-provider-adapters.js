@@ -1,3 +1,4 @@
+import { cashWalletBalance, consumeWalletCredits, creditCashWallet } from './wallet-postgres.js';
 import { randomUUID } from 'node:crypto';
 
 const DEFAULT_REPLICATE_ANIMATION_MODEL = 'minimax/video-01-live';
