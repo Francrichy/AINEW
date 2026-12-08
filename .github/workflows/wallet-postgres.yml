@@ -49,3 +49,4 @@ jobs:
           node --check studio-ltx25-adapter.js
           node --check studio-pika-adapter.js
       - run: node --test test/wallet-postgres.test.js
+      - run: npm test
