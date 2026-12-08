@@ -31,7 +31,7 @@ async function workerFetch(config, path, options = {}) {
   return data;
 }
 
-export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet }) {
+export function registerFilmJobRoutes(app, { db, pool, need, env }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_film_jobs (
       id TEXT PRIMARY KEY,
@@ -56,7 +56,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
     }
     const secondRateTzs = priceForSecond(db);
     const estimatedChargeTzs = calculateFilmCharge(totalSeconds, secondRateTzs);
-    const walletBalanceTzs = cashWalletBalance(db, req.user.id);
+    const walletBalanceTzs = await cashWalletBalance(pool, req.user.id);
     const config = workerConfig(env);
     const shortfallTzs = Math.max(0, estimatedChargeTzs - walletBalanceTzs);
     return res.json({
@@ -114,7 +114,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       .run(id, req.user.id, title, totalSeconds, normalized.length, chargeTzs, now, now);
 
     try {
-      consumeWalletCredits(db, req.user.id, 'cash', chargeTzs, 'Mlimani Studio Film reservation ' + id);
+      await consumeWalletCredits(pool, req.user.id, 'cash', chargeTzs, 'Mlimani Studio Film reservation ' + id);
       db.prepare("UPDATE studio_film_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
       const submitOptions = {
         method: 'POST',
@@ -164,7 +164,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       });
     } catch (error) {
       try {
-        creditCashWallet(db, req.user.id, chargeTzs, 'studio-film-refund:' + id, 'Refund ya filamu iliyoshindwa kuanzishwa');
+        await creditCashWallet(pool, req.user.id, chargeTzs, 'studio-film-refund:' + id, 'Refund ya filamu iliyoshindwa kuanzishwa');
         db.prepare("UPDATE studio_film_jobs SET billing_status='refunded',status='failed_to_start',updated_at=? WHERE id=?").run(Date.now(), id);
       } catch (refundError) {
         console.error('Studio film refund FAILED:', id, refundError.message);
