@@ -228,3 +228,62 @@ export async function listWalletLedger(pool, userId, limit = 30) {
 export async function withPostgresWalletTransaction(pool, callback) {
   return inTransaction(pool, callback);
 }
+
+
+/**
+ * One-time, non-destructive import of recoverable SQLite Wallet rows.
+ * Existing PostgreSQL balances are never overwritten and ledger references
+ * remain unique so a restart cannot replay credits.
+ */
+export async function importLegacyWalletSnapshot(pool, snapshot, migrationKey = 'sqlite_wallet_to_postgres_v1') {
+  if (!snapshot || !Array.isArray(snapshot.balances) || !Array.isArray(snapshot.ledger) || !Array.isArray(snapshot.payments)) {
+    throw new Error('Legacy Wallet snapshot haijakamilika.');
+  }
+  return inTransaction(pool, async client => {
+    const seen = await client.query(
+      'SELECT 1 FROM ainew_wallet_migrations WHERE migration_key=$1',
+      [migrationKey],
+    );
+    if (seen.rowCount) return { imported: false, reason: 'already_migrated' };
+
+    for (const row of snapshot.balances) {
+      await client.query(
+        `INSERT INTO ainew_wallet_balances(user_id,service,bucket,balance,expires_at,updated_at)
+         VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(user_id,service,bucket) DO NOTHING`,
+        [row.user_id, row.service, row.bucket, number(row.balance), row.expires_at ?? null, number(row.updated_at) || Date.now()],
+      );
+    }
+    for (const row of snapshot.ledger) {
+      const reference = String(row.reference || 'legacy-ledger:' + row.id);
+      await client.query(
+        `INSERT INTO ainew_wallet_ledger
+         (user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+         ON CONFLICT(reference) DO NOTHING`,
+        [row.user_id, row.service, row.bucket, row.entry_type, number(row.amount),
+          number(row.balance_after), reference, cleanDescription(row.description), number(row.created_at) || Date.now()],
+      );
+    }
+    for (const row of snapshot.payments) {
+      if (!row.ref) continue;
+      await client.query(
+        `INSERT INTO ainew_wallet_payments
+         (user_id,plan,phone,ref,created,amount_tzs,status,provider,updated_at)
+         VALUES($1,$2,$3,$4,$5,$6,$7,'pawapay',$8)
+         ON CONFLICT(ref) DO NOTHING`,
+        [row.user_id, row.plan, row.phone || null, String(row.ref), number(row.created),
+          Math.round(number(row.amount_tzs)), String(row.status || 'pending'), number(row.created) || Date.now()],
+      );
+    }
+    await client.query(
+      'INSERT INTO ainew_wallet_migrations(migration_key,applied_at) VALUES($1,$2)',
+      [migrationKey, Date.now()],
+    );
+    return {
+      imported: true,
+      balances: snapshot.balances.length,
+      ledger: snapshot.ledger.length,
+      payments: snapshot.payments.length,
+    };
+  });
+}
