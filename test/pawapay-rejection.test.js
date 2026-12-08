@@ -9,6 +9,10 @@ test('extracts nested PawaPay rejection message', () => {
   );
 });
 
+test('extracts PawaPay failureReason returned on rejected deposits', () => {
+  assert.equal(extractPawaPayRejectionReason({ depositId: 'f4401bd2-1568-4140-bf2d-eb77d2b2b639', status: 'REJECTED', failureReason: 'Merchant account is not enabled for this provider' }), 'Merchant account is not enabled for this provider');
+});
+
 test('extracts a string rejectionReason', () => {
   assert.equal(extractPawaPayRejectionReason({ rejectionReason: 'Merchant account not enabled' }), 'Merchant account not enabled');
 });
