@@ -1,3 +1,4 @@
+import { cashWalletBalance, consumeWalletCredits, creditCashWallet } from './wallet-postgres.js';
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -31,7 +32,7 @@ async function workerFetch(config, path, options = {}) {
   return data;
 }
 
-export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet }) {
+export function registerFilmJobRoutes(app, { db, pool, need, env }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_film_jobs (
       id TEXT PRIMARY KEY,
@@ -49,14 +50,14 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
     CREATE INDEX IF NOT EXISTS studio_film_jobs_user_created ON studio_film_jobs(user_id, created_at DESC);
   `);
 
-  app.get('/api/studio/film/estimate', need, (req, res) => {
+  app.get('/api/studio/film/estimate', need, async (req, res) => {
     const totalSeconds = Math.round(Number(req.query.durationSeconds));
     if (!Number.isInteger(totalSeconds) || totalSeconds < 60 || totalSeconds > 1800) {
       return json(res, 400, { error: 'Muda wa filamu uwe kati ya dakika 1 na 30.' });
     }
     const secondRateTzs = priceForSecond(db);
     const estimatedChargeTzs = calculateFilmCharge(totalSeconds, secondRateTzs);
-    const walletBalanceTzs = cashWalletBalance(db, req.user.id);
+    const walletBalanceTzs = await cashWalletBalance(pool, req.user.id);
     const config = workerConfig(env);
     const shortfallTzs = Math.max(0, estimatedChargeTzs - walletBalanceTzs);
     return res.json({
@@ -102,7 +103,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       return json(res, 503, { error: 'Bei ya filamu kwa sekunde bado haijaidhinishwa na Admin. Hakuna salio lililokatwa.' });
     }
     const chargeTzs = calculateFilmCharge(totalSeconds, secondRateTzs);
-    if (cashWalletBalance(db, req.user.id) < chargeTzs) {
+    if (await cashWalletBalance(pool, req.user.id) < chargeTzs) {
       return json(res, 402, { error: 'Salio la Wallet halitoshi. Unahitaji TZS ' + chargeTzs.toLocaleString('en-US') + ' kwa filamu hii.' });
     }
 
@@ -114,7 +115,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
       .run(id, req.user.id, title, totalSeconds, normalized.length, chargeTzs, now, now);
 
     try {
-      consumeWalletCredits(db, req.user.id, 'cash', chargeTzs, 'Mlimani Studio Film reservation ' + id);
+      await consumeWalletCredits(pool, req.user.id, 'cash', chargeTzs, 'Mlimani Studio Film reservation ' + id);
       db.prepare("UPDATE studio_film_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
       const submitOptions = {
         method: 'POST',
@@ -160,11 +161,11 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
         jobId: id, status: created.status || 'queued', totalScenes: normalized.length,
         totalDurationSeconds: totalSeconds, requiredTokens: totalSeconds, tokenDefinition: 'Token 1 = sekunde 1 ya video iliyopangwa',
         chargedTzs: chargeTzs, paymentConfirmedBeforeGeneration: true,
-        walletBalanceTzs: cashWalletBalance(db, req.user.id)
+        walletBalanceTzs: await cashWalletBalance(pool, req.user.id)
       });
     } catch (error) {
       try {
-        creditCashWallet(db, req.user.id, chargeTzs, 'studio-film-refund:' + id, 'Refund ya filamu iliyoshindwa kuanzishwa');
+        await creditCashWallet(pool, req.user.id, chargeTzs, 'studio-film-refund:' + id, 'Refund ya filamu iliyoshindwa kuanzishwa');
         db.prepare("UPDATE studio_film_jobs SET billing_status='refunded',status='failed_to_start',updated_at=? WHERE id=?").run(Date.now(), id);
       } catch (refundError) {
         console.error('Studio film refund FAILED:', id, refundError.message);
@@ -188,7 +189,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
         db.prepare("UPDATE studio_film_jobs SET status='completed',updated_at=? WHERE id=?").run(Date.now(), job.id);
       } else if (['failed', 'failed_to_start', 'cancelled'].includes(status) && job.billing_status === 'charged') {
         try {
-          creditCashWallet(db, req.user.id, Number(job.charge_tzs), 'studio-film-refund:' + job.id, 'Refund ya filamu iliyoshindwa ' + job.id);
+          await creditCashWallet(pool, req.user.id, Number(job.charge_tzs), 'studio-film-refund:' + job.id, 'Refund ya filamu iliyoshindwa ' + job.id);
           db.prepare("UPDATE studio_film_jobs SET billing_status='refunded',status='failed',updated_at=? WHERE id=?").run(Date.now(), job.id);
         } catch (error) {
           console.error('Studio film refund FAILED:', job.id, error.message);
@@ -236,7 +237,7 @@ export function registerFilmJobRoutes(app, { db, need, env, cashWalletBalance, c
     }
     if (status === 'failed' && job.billing_status === 'charged') {
       try {
-        creditCashWallet(db, job.user_id, Number(job.charge_tzs), 'studio-film-refund:' + job.id, 'Refund ya filamu iliyoshindwa ' + job.id);
+        await creditCashWallet(pool, job.user_id, Number(job.charge_tzs), 'studio-film-refund:' + job.id, 'Refund ya filamu iliyoshindwa ' + job.id);
         db.prepare("UPDATE studio_film_jobs SET billing_status='refunded',status='failed',updated_at=? WHERE id=?").run(Date.now(), appJobId);
       } catch (error) {
         console.error('Studio film callback refund FAILED:', job.id, error.message);

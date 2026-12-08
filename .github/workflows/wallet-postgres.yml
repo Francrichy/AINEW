@@ -1,0 +1,54 @@
+name: PostgreSQL Wallet Tests
+
+on:
+  pull_request:
+    paths:
+      - 'wallet-postgres.js'
+      - 'test/wallet-postgres.test.js'
+      - 'tests/billing.test.js'
+      - '.github/workflows/wallet-postgres.yml'
+  push:
+    paths:
+      - 'wallet-postgres.js'
+      - 'test/wallet-postgres.test.js'
+      - 'tests/billing.test.js'
+      - '.github/workflows/wallet-postgres.yml'
+
+jobs:
+  wallet-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: wallet_test
+          POSTGRES_PASSWORD: wallet_test
+          POSTGRES_DB: wallet_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wallet_test -d wallet_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      AINEW_TEST_DATABASE_URL: postgres://wallet_test:wallet_test@localhost:5432/wallet_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Check Wallet and payment module syntax
+        run: |
+          node --check wallet-postgres.js
+          node --check pawapay.js
+          node --check billing.js
+          node --check server.js
+          node --check film-jobs.js
+          node --check studio-provider-adapters.js
+          node --check studio-async-provider-adapters.js
+          node --check studio-ltx25-adapter.js
+          node --check studio-pika-adapter.js
+      - run: node --test test/wallet-postgres.test.js
+      - run: npm test

@@ -1,3 +1,4 @@
+import { cashWalletBalance, consumeWalletCredits, creditCashWallet } from './wallet-postgres.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { readFile } from 'node:fs/promises';
@@ -87,7 +88,7 @@ async function createConditioningImage({ input, userId, jobId, studioS3, bucket 
   }
 }
 
-export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet, studioS3, R2_BUCKET }) {
+export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, R2_BUCKET }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS studio_ltx25_jobs (
       id TEXT PRIMARY KEY,
@@ -118,20 +119,20 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
   `);
 
   const pricePerSecond = resolution => Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(PRICE_KEYS[resolution])?.customer_price || 0);
-  const failAndRefund = (job, reason) => {
+  const failAndRefund = async (job, reason) => {
     if (job.billing_status === 'charged') {
-      creditCashWallet(db, job.user_id, Number(job.charge_tzs), 'studio-ltx25-refund:' + job.id, 'Refund ya LTX-2.5 iliyoshindwa ' + job.id);
+      await creditCashWallet(pool, job.user_id, Number(job.charge_tzs), 'studio-ltx25-refund:' + job.id, 'Refund ya LTX-2.5 iliyoshindwa ' + job.id);
     }
     db.prepare("UPDATE studio_ltx25_jobs SET status='failed',billing_status=CASE WHEN billing_status='charged' THEN 'refunded' ELSE billing_status END,error=?,updated_at=? WHERE id=?")
       .run(String(reason || 'LTX generation failed').slice(0, 500), Date.now(), job.id);
   };
 
-  app.get('/api/studio/ltx25/estimate', need, (req, res) => {
+  app.get('/api/studio/ltx25/estimate', need, async (req, res) => {
     try {
       const input = validateLtx25Request({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, aspectRatio: req.query.aspectRatio, resolution: req.query.resolution });
       const rate = pricePerSecond(input.resolution);
       const charge = calculateLtx25Charge(input.durationSeconds, rate);
-      const balance = cashWalletBalance(db, req.user.id);
+      const balance = await cashWalletBalance(pool, req.user.id);
       const configured = Boolean(runpodConfig(env) && studioS3 && R2_BUCKET);
       res.set('Cache-Control', 'no-store');
       res.json({
@@ -164,7 +165,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
       charge = calculateLtx25Charge(input.durationSeconds, rate);
       if (rate <= 0 || charge <= 0) throw Object.assign(new Error('Bei ya LTX-2.5 haijaidhinishwa na Admin.'), { status: 503 });
       if (Number(req.body?.expectedChargeTzs) !== charge) throw Object.assign(new Error('Bei imebadilika. Kagua makadirio mapya kabla ya kuendelea.'), { status: 409 });
-      if (cashWalletBalance(db, req.user.id) < charge) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
+      if (await cashWalletBalance(pool, req.user.id) < charge) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message });
     }
@@ -177,11 +178,8 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
 
     try {
       const conditioningImage = await createConditioningImage({ input, userId: req.user.id, jobId: id, studioS3, bucket: R2_BUCKET });
-      const reserveAndCharge = db.transaction(() => {
-        consumeWalletCredits(db, req.user.id, 'cash', charge, 'Mlimani Studio LTX-2.5 reservation ' + id);
-        db.prepare("UPDATE studio_ltx25_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
-      });
-      reserveAndCharge();
+      await consumeWalletCredits(pool, req.user.id, 'cash', charge, 'Mlimani Studio LTX-2.5 reservation ' + id);
+      db.prepare("UPDATE studio_ltx25_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
       const submitted = await runpodFetch(config, '/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -207,14 +205,14 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
         durationSeconds: input.durationSeconds,
         resolution: input.resolution,
         chargedTzs: charge,
-        walletBalanceTzs: cashWalletBalance(db, req.user.id)
+        walletBalanceTzs: await cashWalletBalance(pool, req.user.id)
       });
     } catch (error) {
       try {
         const job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
         if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
           // A definitive provider 4xx means RunPod rejected the submission.
-          failAndRefund(job, 'RunPod imekataa ombi: ' + error.message);
+          await failAndRefund(job, 'RunPod imekataa ombi: ' + error.message);
           return res.status(error.status).json({ error: 'RunPod imekataa kuanza video. Salio limerudishwa ikiwa lilikuwa limekatwa.' });
         }
         if (job?.billing_status === 'charged') {
@@ -269,13 +267,13 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
       if (remoteStatus === 'COMPLETED') {
         const output = remote.output || {};
         if (output.status !== 'completed' || !output.output?.storage_key) {
-          failAndRefund(job, output.message || output.error || 'LTX worker haikukamilisha video.');
+          await failAndRefund(job, output.message || output.error || 'LTX worker haikukamilisha video.');
           job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(job.id);
           return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: job.error, billingStatus: job.billing_status });
         }
         const expectedKey = 'studio/ltx25/' + String(req.user.id) + '/' + job.id + '.mp4';
         if (output.output.storage_key !== expectedKey || output.job_id !== job.id) {
-          failAndRefund(job, 'Matokeo ya LTX hayalingani na akaunti au kazi iliyoombwa.');
+          await failAndRefund(job, 'Matokeo ya LTX hayalingani na akaunti au kazi iliyoombwa.');
           return res.status(502).json({ error: 'Matokeo ya video hayakupita ukaguzi wa usalama.' });
         }
         db.prepare("UPDATE studio_ltx25_jobs SET status='completed',billing_status='captured',storage_key=?,updated_at=? WHERE id=? AND user_id=?")
@@ -290,7 +288,7 @@ export function registerStudioLtx25Routes(app, { db, need, env, cashWalletBalanc
         });
       }
       if (['FAILED', 'CANCELLED', 'TIMED_OUT'].includes(remoteStatus)) {
-        failAndRefund(job, remote.error || 'RunPod job ' + remoteStatus);
+        await failAndRefund(job, remote.error || 'RunPod job ' + remoteStatus);
         job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(job.id);
         return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: job.error, billingStatus: job.billing_status });
       }

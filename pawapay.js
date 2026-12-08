@@ -1,6 +1,7 @@
 import express from 'express';
 import { randomUUID } from 'crypto';
 import { registerPawaPayStatusCallbacks } from './pawapay-status-callbacks.js';
+import { createWalletPayment, getWalletPayment, setWalletPaymentStatus, applyVerifiedWalletTopup } from './wallet-postgres.js';
 
 // Tanzania mobile prefixes follow TCRA's 2026 numbering plan. PawaPay
 // correspondents are limited to the four MNOs enabled for this checkout.
@@ -30,7 +31,7 @@ export function detectTanzaniaCorrespondent(phone) {
 // PawaPay callbacks are treated only as notifications. The callback body itself
 // never authorizes a credit: we query PawaPay's authenticated API for the
 // canonical deposit record before changing a user's balance or subscription.
-export function registerPawaPayRoutes(app, { db, need, env, activate, activateVideo, videoPackages, creditCashWallet, notify }) {
+export function registerPawaPayRoutes(app, { db, pool, need, env, activate, activateVideo, videoPackages, notify }) {
   const router = express.Router();
   const base = String(env.PAWAPAY_API_URL || (env.PAWAPAY_ENV === 'sandbox'
     ? 'https://api.sandbox.pawapay.io'
@@ -68,7 +69,9 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     if (!/^[a-f0-9-]{36}$/i.test(depositId)) return res.status(400).json({ error: 'depositId si sahihi.' });
 
     // Only deposits explicitly created and linked by our application can be applied.
-    const payment = db.prepare("SELECT * FROM payments WHERE ref=? AND status='pending'").get(depositId);
+    const walletPayment = await getWalletPayment(pool, depositId);
+    const legacyPayment = db.prepare("SELECT * FROM payments WHERE ref=? AND status='pending'").get(depositId);
+    const payment = walletPayment || (legacyPayment?.plan !== 'wallet_topup' ? legacyPayment : null);
     if (!payment) return res.status(200).json({ received: true, ignored: true });
 
     try {
@@ -87,11 +90,17 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
         return res.status(409).json({ error: 'Kiasi kilichopokelewa hakilingani na kiasi kilichotarajiwa.' });
       }
 
+      if (walletPayment) {
+        const result = await applyVerifiedWalletTopup(pool, depositId, expected);
+        if (result.applied) await notify('PawaPay: malipo yamethibitishwa. Deposit ' + depositId + ', kiasi TZS ' + expected);
+        return res.status(200).json({ received: true, applied: result.applied, alreadyApplied: Boolean(result.alreadyApplied) });
+      }
+
       const apply = db.transaction(() => {
         const current = db.prepare("SELECT * FROM payments WHERE id=? AND status='pending'").get(payment.id);
         if (!current) return false;
         if (current.plan === 'wallet_topup') {
-          creditCashWallet(db, current.user_id, expected, 'pawapay:' + depositId, 'Wallet top-up kupitia PawaPay');
+          throw new Error('Wallet top-up ya zamani haipo kwenye hifadhi ya PostgreSQL.');
         } else if (videoPackages[current.plan]) {
           activateVideo(current.user_id, current.plan);
         } else {
@@ -130,8 +139,7 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
     const customerTimestamp = new Date().toISOString();
     const statementDescription = 'Mlimani Wallet';
     const payer = { type: 'MSISDN', address: { value: phone } };
-    db.prepare("INSERT INTO payments(user_id,plan,phone,ref,created,amount_tzs,status) VALUES(?,'wallet_topup',?,?,?,?, 'pending')")
-      .run(req.user.id, phone, depositId, Date.now(), amount);
+    await createWalletPayment(pool, { userId: req.user.id, phone, depositId, amountTzs: amount });
     try {
       const response = await fetch(base + '/v2/deposits', {
         method: 'POST',
@@ -142,7 +150,7 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
       const payload = await response.json().catch(() => ({}));
       const result = Array.isArray(payload) ? (payload[0] || {}) : (payload?.data || payload);
       if (!response.ok || String(result.status || '').toUpperCase() !== 'ACCEPTED') {
-        db.prepare("UPDATE payments SET status='rejected' WHERE ref=? AND status='pending'").run(depositId);
+        await setWalletPaymentStatus(pool, depositId, 'rejected', result.status || 'REJECTED');
         return res.status(502).json({ error: result.rejectionReason?.rejectionMessage || payload.errorMessage || 'PawaPay haikukubali ombi la deposit.', depositId, providerStatus: result.status || 'REJECTED' });
       }
       return res.status(202).json({ ok: true, depositId, status: result.status, message: 'Ombi limetumwa. Thibitisha malipo kwenye simu yako.' });
@@ -156,7 +164,7 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
   // Customer status refresh is authenticated and scoped to the customer's own deposit.
   router.get('/deposits/:depositId', need, async (req, res) => {
     const depositId = String(req.params.depositId || '').trim();
-    const payment = db.prepare("SELECT * FROM payments WHERE ref=? AND user_id=? AND plan='wallet_topup'").get(depositId, req.user.id);
+    const payment = await getWalletPayment(pool, depositId, req.user.id);
     if (!payment) return res.status(404).json({ error: 'Ombi la malipo halijapatikana.' });
     if (payment.status === 'approved') return res.json({ status: 'COMPLETED', credited: true });
     if (payment.status !== 'pending') return res.json({ status: payment.status.toUpperCase(), credited: false });
@@ -168,14 +176,9 @@ export function registerPawaPayRoutes(app, { db, need, env, activate, activateVi
       const expected = Number(payment.amount_tzs || 0);
       const received = Number(verified.depositAmount || verified.depositedAmount || verified.amount || 0);
       if (!(expected > 0) || received < expected) return res.status(409).json({ error: 'Kiasi kilichopokelewa hakilingani na kiasi kilichotarajiwa.' });
-      const applied = db.transaction(() => {
-        const current = db.prepare("SELECT * FROM payments WHERE id=? AND status='pending'").get(payment.id);
-        if (!current) return false;
-        creditCashWallet(db, current.user_id, expected, 'pawapay:' + depositId, 'Wallet top-up kupitia PawaPay');
-        return db.prepare("UPDATE payments SET status='approved' WHERE id=? AND status='pending'").run(current.id).changes === 1;
-      })();
-      if (applied) await notify('PawaPay: malipo yamethibitishwa. Deposit ' + depositId + ', kiasi TZS ' + expected);
-      return res.json({ status: 'COMPLETED', credited: applied || payment.status === 'approved' });
+      const applied = await applyVerifiedWalletTopup(pool, depositId, expected);
+      if (applied.applied) await notify('PawaPay: malipo yamethibitishwa. Deposit ' + depositId + ', kiasi TZS ' + expected);
+      return res.json({ status: 'COMPLETED', credited: applied.applied || applied.alreadyApplied || payment.status === 'approved' });
     } catch (error) {
       console.error('PawaPay customer status check:', error.message);
       return res.status(503).json({ error: 'Imeshindikana kuthibitisha hali ya malipo kwa sasa.' });

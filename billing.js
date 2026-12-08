@@ -2,6 +2,7 @@ import express from 'express';
 import { randomUUID } from 'crypto';
 import { registerStudioProviderRoutes } from './studio-provider-adapters.js';
 import { registerStudioAsyncProviderRoutes } from './studio-async-provider-adapters.js';
+import { cashWalletBalance as pgCashWalletBalance, listWalletHistory, adjustWalletBalance } from './wallet-postgres.js';
 
 const DEFAULT_PRICING = [
   ['chat', 'Chat', 'chat', 'per_1000_tokens', 0, 0, 'TZS', 'Gharama na bei bado hazijathibitishwa'],
@@ -129,148 +130,49 @@ export function initializeBilling(db) {
 }
 
 
-// Wallet helpers. Subscription credits are enabled per service only after an explicit grant;
-// older accounts keep their existing legacy balance until their next plan activation.
-export function walletModeEnabled(db, userId, service) {
-  return !!db.prepare("SELECT 1 FROM credits_ledger WHERE user_id=? AND service=? AND entry_type='subscription_credit' LIMIT 1").get(userId, service);
-}
-
-export function cashWalletBalance(db, userId) {
-  return walletAvailable(db, userId, 'cash');
-}
-
-export function creditCashWallet(db, userId, amount, reference, description = 'Kuongeza salio la Wallet') {
-  const value = Number(amount);
-  const ref = String(reference || '').trim();
-  if (!Number.isFinite(value) || value <= 0 || !ref) throw new Error('Kiasi au kumbukumbu ya malipo si sahihi.');
-  const tx = db.transaction(() => {
-    const existing = db.prepare('SELECT id,balance_after FROM credits_ledger WHERE reference=?').get(ref);
-    if (existing) return { credited: false, balance: cashWalletBalance(db, userId), ledgerId: existing.id };
-    const now = Date.now();
-    const row = db.prepare("SELECT balance FROM wallet_balances WHERE user_id=? AND service='cash' AND bucket='purchased'").get(userId);
-    const balance = Math.max(0, Number(row?.balance) || 0) + value;
-    db.prepare(`INSERT INTO wallet_balances(user_id,service,bucket,balance,expires_at,updated_at)
-      VALUES(?,'cash','purchased',?,NULL,?)
-      ON CONFLICT(user_id,service,bucket) DO UPDATE SET balance=excluded.balance,expires_at=NULL,updated_at=excluded.updated_at`)
-      .run(userId, balance, now);
-    const result = db.prepare(`INSERT INTO credits_ledger(user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
-      VALUES(?,'cash','purchased','cash_topup',?,?,?,?,?)`)
-      .run(userId, value, balance, ref, String(description).slice(0,300), now);
-    return { credited: true, balance, ledgerId: Number(result.lastInsertRowid) };
-  });
-  return tx();
-}
-
-export function walletAvailable(db, userId, service) {
-  const now = Date.now();
-  const rows = db.prepare("SELECT bucket,balance,expires_at FROM wallet_balances WHERE user_id=? AND service=?").all(userId, service);
-  return rows.reduce((sum, row) => {
-    if (row.expires_at != null && row.expires_at <= now) return sum;
-    return sum + Math.max(0, Number(row.balance) || 0);
-  }, 0);
-}
-
-// Atomically consume subscription credits first, then purchased credits, and write one
-// immutable ledger entry for each bucket touched.
-export function consumeWalletCredits(db, userId, service, amount, description = 'Matumizi ya huduma') {
-  const charge = Number(amount);
-  if (!Number.isFinite(charge) || charge <= 0) return { consumed: 0, remaining: walletAvailable(db, userId, service) };
-  const tx = db.transaction(() => {
-    const now = Date.now();
-    const rows = db.prepare("SELECT bucket,balance,expires_at FROM wallet_balances WHERE user_id=? AND service=? ORDER BY CASE bucket WHEN 'subscription' THEN 0 ELSE 1 END").all(userId, service);
-    let remaining = charge;
-    const touched = [];
-    for (const row of rows) {
-      if (row.expires_at != null && row.expires_at <= now) continue;
-      const before = Math.max(0, Number(row.balance) || 0);
-      const take = Math.min(before, remaining);
-      if (take <= 0) continue;
-      const after = Math.max(0, before - take);
-      db.prepare('UPDATE wallet_balances SET balance=?,updated_at=? WHERE user_id=? AND service=? AND bucket=?')
-        .run(after, now, userId, service, row.bucket);
-      db.prepare('INSERT INTO credits_ledger(user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
-        .run(userId, service, row.bucket, 'usage_debit', -take, after, 'usage:' + randomUUID(), String(description).slice(0,300), now);
-      touched.push({ bucket: row.bucket, amount: take, balance: after });
-      remaining = Math.max(0, remaining - take);
-    }
-    if (remaining > 0.000001) throw Object.assign(new Error('Salio la Wallet halitoshi. Tafadhali ongeza credits au chagua mpango mwingine.'), { code: 'INSUFFICIENT_WALLET' });
-    return { consumed: charge, remaining: walletAvailable(db, userId, service), touched };
-  });
-  return tx();
-}
-
+// SQLite Wallet tables are retained only as a one-time migration source.
 export function syncBillingPlans(db, plans) {
   const rows = db.prepare('SELECT plan_key,name,monthly_price_tzs,bots FROM subscription_plans').all();
   for (const row of rows) if (plans[row.plan_key]) Object.assign(plans[row.plan_key], { name: row.name, price: row.monthly_price_tzs, bots: row.bots });
 }
 
-export function registerBillingRoutes(app, { db, need, admin, plans: runtimePlans, onPricingChange }) {
-  registerStudioProviderRoutes(app, { db, need, env: process.env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
-  registerStudioAsyncProviderRoutes(app, { db, need, env: process.env, cashWalletBalance, consumeWalletCredits, creditCashWallet });
+export function registerBillingRoutes(app, { db, pool, need, admin, plans: runtimePlans, onPricingChange }) {
+  registerStudioProviderRoutes(app, { db, pool, need, env: process.env });
+  registerStudioAsyncProviderRoutes(app, { db, pool, need, env: process.env });
   const router = express.Router();
-  router.get('/wallet', need, (req, res) => {
-    const balances = db.prepare('SELECT service,bucket,balance,expires_at,updated_at FROM wallet_balances WHERE user_id=? ORDER BY service,bucket').all(req.user.id);
-    res.json({ balances, cashBalanceTzs: cashWalletBalance(db, req.user.id) });
+  router.get('/wallet', need, async (req, res) => {
+    try {
+      const result = await pool.query('SELECT service,bucket,balance,expires_at,updated_at FROM ainew_wallet_balances WHERE user_id=$1 ORDER BY service,bucket', [req.user.id]);
+      const balances = result.rows.map(row => ({ ...row, balance: Number(row.balance) }));
+      res.set('Cache-Control', 'no-store');
+      res.json({ balances, cashBalanceTzs: await pgCashWalletBalance(pool, req.user.id) });
+    } catch (error) {
+      console.error('Wallet PostgreSQL read:', error.message);
+      res.status(503).json({ error: 'Wallet haipatikani kwa sasa.' });
+    }
   });
-  router.get('/wallet/ledger', need, (req, res) => {
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
-    // Combine wallet balance movements with PawaPay deposit attempts. A deposit
-    // appears here while pending/rejected; completed deposits are represented by
-    // the immutable cash_topup ledger entry to avoid showing them twice.
-    const ledgerRows = db.prepare(`
-      SELECT id,service,bucket,entry_type,amount,balance_after,reference,description,created_at
-      FROM credits_ledger WHERE user_id=?
-    `).all(req.user.id).map(row => ({ ...row, source: 'ledger' }));
-    const ledgerReferences = new Set(ledgerRows.map(row => String(row.reference || '')).filter(Boolean));
-    const depositRows = db.prepare(`
-      SELECT id,phone,ref,status,created,amount_tzs
-      FROM payments
-      WHERE user_id=? AND plan='wallet_topup'
-    `).all(req.user.id)
-      // A completed deposit is normally already in credits_ledger. Keep the
-      // payment visible if that ledger write is missing, but never duplicate it.
-      .filter(row => !(String(row.status).toLowerCase() === 'approved' && ledgerReferences.has(String(row.ref || ''))))
-      .map(row => {
-        const status = String(row.status || '').toLowerCase();
-        const entryType = status === 'approved'
-          ? 'cash_topup'
-          : status === 'rejected' ? 'cash_topup_rejected' : 'cash_topup_pending';
-        return {
-          id: -Number(row.id),
-          service: 'cash',
-          bucket: 'purchased',
-          entry_type: entryType,
-          amount: Number(row.amount_tzs) || 0,
-          balance_after: null,
-          reference: row.ref,
-          description: status === 'approved'
-            ? 'Malipo ya kuongeza salio yamethibitishwa'
-            : status === 'rejected'
-              ? 'Ombi la kuongeza salio limekataliwa'
-              : 'Ombi la kuongeza salio linasubiri uthibitisho',
-          status: row.status,
-          phone: row.phone || null,
-          created_at: Number(row.created) || 0,
-          source: 'payment'
-        };
-      });
-    const entries = [...ledgerRows, ...depositRows]
-      .sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0))
-      .slice(0, limit);
-    res.set('Cache-Control', 'no-store');
-    res.json({ entries });
+  router.get('/wallet/ledger', need, async (req, res) => {
+    try {
+      const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
+      const entries = await listWalletHistory(pool, req.user.id, limit);
+      res.set('Cache-Control', 'no-store');
+      res.json({ entries });
+    } catch (error) {
+      console.error('Wallet PostgreSQL history:', error.message);
+      res.status(503).json({ error: 'Historia ya miamala haipatikani kwa sasa.' });
+    }
   });
   router.get('/subscription', need, (req, res) => {
     const subscription = db.prepare('SELECT s.*,p.name,p.monthly_price_tzs FROM user_subscriptions s LEFT JOIN subscription_plans p ON p.plan_key=s.plan_key WHERE s.user_id=? ORDER BY s.id DESC LIMIT 1').get(req.user.id) || null;
     res.json({ subscription });
   });
 
-  router.get('/admin/billing/overview', admin, (_req, res) => {
+  router.get('/admin/billing/overview', admin, async (_req, res) => {
     const totals = {
       users: db.prepare('SELECT COUNT(*) AS n FROM users').get().n,
       activeSubscriptions: db.prepare("SELECT COUNT(*) AS n FROM user_subscriptions WHERE status='active' AND ends_at>?").get(Date.now()).n,
-      walletRows: db.prepare('SELECT COUNT(*) AS n FROM wallet_balances').get().n,
-      ledgerEntries: db.prepare('SELECT COUNT(*) AS n FROM credits_ledger').get().n
+      walletRows: Number((await pool.query('SELECT COUNT(*) AS n FROM ainew_wallet_balances')).rows[0].n),
+      ledgerEntries: Number((await pool.query('SELECT COUNT(*) AS n FROM ainew_wallet_ledger')).rows[0].n)
     };
     res.json({ totals });
   });
@@ -318,23 +220,29 @@ export function registerBillingRoutes(app, { db, need, admin, plans: runtimePlan
     if (runtimePlans?.[key]) Object.assign(runtimePlans[key], { name, price: vals[0], bots: vals[3] });
     res.json({ ok:true, plan:db.prepare('SELECT * FROM subscription_plans WHERE plan_key=?').get(key) });
   });
-  router.post('/admin/billing/adjust', admin, (req, res) => {
-    const b=req.body||{}, userId=Number(b.user_id), service=String(b.service||'').trim(), bucket=b.bucket==='purchased'?'purchased':'subscription', amount=Number(b.amount);
-    if(!Number.isInteger(userId)||userId<1||!db.prepare('SELECT 1 FROM users WHERE id=?').get(userId)) return res.status(400).json({error:'Mtumiaji hajapatikana.'});
-    if(!/^[a-z][a-z0-9_]{1,40}$/.test(service)||!Number.isFinite(amount)||amount===0) return res.status(400).json({error:'Huduma au kiasi si sahihi.'});
-    const reference='admin:'+randomUUID();
-    const tx=db.transaction(()=>{
-      const row=db.prepare('SELECT balance FROM wallet_balances WHERE user_id=? AND service=? AND bucket=?').get(userId,service,bucket);
-      const before=row?.balance||0, after=before+amount;
-      if(after<0) throw new Error('Salio haliwezi kuwa chini ya sifuri.');
-      db.prepare(`INSERT INTO wallet_balances(user_id,service,bucket,balance,expires_at,updated_at) VALUES(?,?,?,?,?,?)
-        ON CONFLICT(user_id,service,bucket) DO UPDATE SET balance=excluded.balance,expires_at=excluded.expires_at,updated_at=excluded.updated_at`)
-        .run(userId,service,bucket,after,bucket==='subscription'?(Number(b.expires_at)||null):null,Date.now());
-      db.prepare('INSERT INTO credits_ledger(user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
-        .run(userId,service,bucket,amount>0?'admin_credit':'admin_debit',amount,after,reference,String(b.description||'Marekebisho ya Admin').slice(0,300),Date.now());
-      return after;
-    });
-    try { const balance=tx(); res.json({ok:true,balance,reference}); } catch(e) { res.status(400).json({error:e.message}); }
+  router.post('/admin/billing/adjust', admin, async (req, res) => {
+    const b = req.body || {};
+    const userId = Number(b.user_id);
+    const service = String(b.service || '').trim();
+    const bucket = b.bucket === 'purchased' ? 'purchased' : 'subscription';
+    const amount = Number(b.amount);
+    if (!Number.isInteger(userId) || userId < 1 || !db.prepare('SELECT 1 FROM users WHERE id=?').get(userId)) {
+      return res.status(400).json({ error: 'Mtumiaji hajapatikana.' });
+    }
+    if (!/^[a-z][a-z0-9_]{1,40}$/.test(service) || !Number.isFinite(amount) || amount === 0) {
+      return res.status(400).json({ error: 'Huduma au kiasi si sahihi.' });
+    }
+    try {
+      const result = await adjustWalletBalance(pool, {
+        userId, service, bucket, amount,
+        expiresAt: bucket === 'subscription' ? (Number(b.expires_at) || null) : null,
+        description: String(b.description || 'Marekebisho ya Admin').slice(0, 300),
+        reference: 'admin:' + randomUUID(),
+      });
+      return res.json({ ok: true, ...result });
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
+    }
   });
   app.use('/api', router);
 }

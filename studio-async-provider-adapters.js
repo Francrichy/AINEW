@@ -1,3 +1,4 @@
+import { cashWalletBalance, consumeWalletCredits, creditCashWallet } from './wallet-postgres.js';
 import { randomUUID } from 'node:crypto';
 
 const DEFAULT_REPLICATE_ANIMATION_MODEL = 'minimax/video-01-live';
@@ -34,7 +35,7 @@ const parseBody = async response => {
   return body;
 };
 
-export function registerStudioAsyncProviderRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet }) {
+export function registerStudioAsyncProviderRoutes(app, { db, pool, need, env }) {
   const now = () => Date.now();
   const getPrice = key => Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(key)?.customer_price || 0);
   const ensurePrice = (key, label, service, unit, notes) => db.prepare(`INSERT OR IGNORE INTO admin_pricing
@@ -62,13 +63,13 @@ export function registerStudioAsyncProviderRoutes(app, { db, need, env, cashWall
     CREATE INDEX IF NOT EXISTS studio_async_jobs_user_created ON studio_async_jobs(user_id, created_at DESC);
   `);
 
-  const reserve = (userId, amount, label) => {
+  const reserve = async (userId, amount, label) => {
     if (!(amount > 0)) throw Object.assign(new Error('Bei ya huduma haijaidhinishwa na Admin.'), { status: 503 });
-    if (cashWalletBalance(db, userId) < amount) throw Object.assign(new Error('Salio la Wallet halitoshi. Unahitaji TZS ' + amount.toLocaleString('en-US') + '.'), { status: 402 });
-    consumeWalletCredits(db, userId, 'cash', amount, label);
+    if (await cashWalletBalance(pool, userId) < amount) throw Object.assign(new Error('Salio la Wallet halitoshi. Unahitaji TZS ' + amount.toLocaleString('en-US') + '.'), { status: 402 });
+    await consumeWalletCredits(pool, userId, 'cash', amount, label);
   };
-  const refund = (job, reason) => {
-    creditCashWallet(db, job.user_id, Number(job.charge_tzs), 'studio-async-refund:' + job.id, reason);
+  const refund = async (job, reason) => {
+    await creditCashWallet(pool, job.user_id, Number(job.charge_tzs), 'studio-async-refund:' + job.id, reason);
     db.prepare("UPDATE studio_async_jobs SET billing_status='refunded',status='failed',error=?,updated_at=? WHERE id=?")
       .run(String(reason).slice(0, 500), now(), job.id);
   };
@@ -108,13 +109,13 @@ export function registerStudioAsyncProviderRoutes(app, { db, need, env, cashWall
     };
   }
 
-  app.get('/api/studio/animation/estimate', need, (req, res) => {
+  app.get('/api/studio/animation/estimate', need, async (req, res) => {
     const rate = getPrice('studio_animation_tzs');
     const model = String(env.REPLICATE_ANIMATION_MODEL || DEFAULT_REPLICATE_ANIMATION_MODEL).trim();
     const version = String(env.REPLICATE_ANIMATION_VERSION || '').trim();
     const modelConfigured = /^[a-z0-9-]+\/[a-z0-9-]+$/i.test(model) || /^[a-f0-9]{64}$/i.test(version);
     const configured = Boolean(env.REPLICATE_API_TOKEN && modelConfigured);
-    res.json({ provider: 'Replicate', customerPricePerAnimationTzs: rate, estimatedChargeTzs: rate, walletBalanceTzs: cashWalletBalance(db, req.user.id), configured, enabled: Boolean(configured && rate > 0 && cashWalletBalance(db, req.user.id) >= rate) });
+    res.json({ provider: 'Replicate', customerPricePerAnimationTzs: rate, estimatedChargeTzs: rate, walletBalanceTzs: await cashWalletBalance(pool, req.user.id), configured, enabled: Boolean(configured && rate > 0 && await cashWalletBalance(pool, req.user.id) >= rate) });
   });
 
   app.post('/api/studio/animation/jobs', need, async (req, res) => {
@@ -138,7 +139,7 @@ export function registerStudioAsyncProviderRoutes(app, { db, need, env, cashWall
     try { input = buildReplicateInput(env.REPLICATE_ANIMATION_INPUT_TEMPLATE || DEFAULT_REPLICATE_ANIMATION_TEMPLATE, { prompt, imageUrl, durationSeconds: duration, aspectRatio }); }
     catch (error) { return res.status(503).json({ error: error.message }); }
     const id = randomUUID();
-    try { reserve(req.user.id, charge, 'Mlimani Animation Studio reservation ' + id); }
+    try { await reserve(req.user.id, charge, 'Mlimani Animation Studio reservation ' + id); }
     catch (error) { return jsonError(res, error); }
     const stamp = now();
     try {
@@ -151,13 +152,13 @@ export function registerStudioAsyncProviderRoutes(app, { db, need, env, cashWall
     } catch (error) {
       const job = db.prepare('SELECT * FROM studio_async_jobs WHERE id=?').get(id);
       if (job) {
-        try { refund(job, 'Refund ya Replicate Animation: ' + error.message); }
+        try { await refund(job, 'Refund ya Replicate Animation: ' + error.message); }
         catch (refundError) {
           console.error('Replicate refund failed:', id, refundError.message);
           db.prepare("UPDATE studio_async_jobs SET billing_status='refund_review',status='failed',error=?,updated_at=? WHERE id=?").run('Refund review required', now(), id);
         }
       } else {
-        try { creditCashWallet(db, req.user.id, charge, 'studio-async-refund:' + id, 'Refund ya Replicate Animation iliyoshindwa kuanzishwa'); }
+        try { await creditCashWallet(pool, req.user.id, charge, 'studio-async-refund:' + id, 'Refund ya Replicate Animation iliyoshindwa kuanzishwa'); }
         catch (refundError) { console.error('Replicate reservation refund failed:', id, refundError.message); }
       }
       return jsonError(res, error, 'Imeshindikana kuanzisha Animation Studio.');
@@ -171,7 +172,7 @@ export function registerStudioAsyncProviderRoutes(app, { db, need, env, cashWall
       return res.json({ jobId: job.id, provider: job.provider, jobType: job.job_type, status: job.status, outputUrl: job.output_url, error: job.error, billingStatus: job.billing_status, chargedTzs: job.charge_tzs });
     }
     if (job.provider !== 'replicate') {
-      try { refund(job, 'Huduma ya zamani ya Motion/Talking Avatar imeondolewa; salio limerudishwa.'); }
+      try { await refund(job, 'Huduma ya zamani ya Motion/Talking Avatar imeondolewa; salio limerudishwa.'); }
       catch (error) {
         console.error('Retired Studio provider refund failed:', job.id, error.message);
         db.prepare("UPDATE studio_async_jobs SET billing_status='refund_review',status='failed',error=?,updated_at=? WHERE id=?")
@@ -184,7 +185,7 @@ export function registerStudioAsyncProviderRoutes(app, { db, need, env, cashWall
       const data = await getReplicate(job.provider_job_id);
       const normalized = normalizeJob(data);
       if (normalized.status === 'failed') {
-        try { refund(job, normalized.error || 'Mtoa huduma ameshindwa kutengeneza video.'); }
+        try { await refund(job, normalized.error || 'Mtoa huduma ameshindwa kutengeneza video.'); }
         catch (error) {
           console.error('Studio async refund failed:', job.id, error.message);
           db.prepare("UPDATE studio_async_jobs SET billing_status='refund_review',status='failed',error=?,updated_at=? WHERE id=?").run('Refund review required', now(), job.id);
