@@ -31,7 +31,7 @@ export function detectTanzaniaCorrespondent(phone) {
 // PawaPay callbacks are treated only as notifications. The callback body itself
 // never authorizes a credit: we query PawaPay's authenticated API for the
 // canonical deposit record before changing a user's balance or subscription.
-export function registerPawaPayRoutes(app, { db, pool, need, env, activate, activateVideo, videoPackages, creditCashWallet, notify }) {
+export function registerPawaPayRoutes(app, { db, pool, need, env, activate, activateVideo, videoPackages, notify }) {
   const router = express.Router();
   const base = String(env.PAWAPAY_API_URL || (env.PAWAPAY_ENV === 'sandbox'
     ? 'https://api.sandbox.pawapay.io'
@@ -70,7 +70,8 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
 
     // Only deposits explicitly created and linked by our application can be applied.
     const walletPayment = await getWalletPayment(pool, depositId);
-    const payment = walletPayment || db.prepare("SELECT * FROM payments WHERE ref=? AND status='pending'").get(depositId);
+    const legacyPayment = db.prepare("SELECT * FROM payments WHERE ref=? AND status='pending'").get(depositId);
+    const payment = walletPayment || (legacyPayment?.plan !== 'wallet_topup' ? legacyPayment : null);
     if (!payment) return res.status(200).json({ received: true, ignored: true });
 
     try {
@@ -99,7 +100,7 @@ export function registerPawaPayRoutes(app, { db, pool, need, env, activate, acti
         const current = db.prepare("SELECT * FROM payments WHERE id=? AND status='pending'").get(payment.id);
         if (!current) return false;
         if (current.plan === 'wallet_topup') {
-          creditCashWallet(db, current.user_id, expected, 'pawapay:' + depositId, 'Wallet top-up kupitia PawaPay');
+          throw new Error('Wallet top-up ya zamani haipo kwenye hifadhi ya PostgreSQL.');
         } else if (videoPackages[current.plan]) {
           activateVideo(current.user_id, current.plan);
         } else {
