@@ -164,7 +164,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
       charge = calculateLtx25Charge(input.durationSeconds, rate);
       if (rate <= 0 || charge <= 0) throw Object.assign(new Error('Bei ya LTX-2.5 haijaidhinishwa na Admin.'), { status: 503 });
       if (Number(req.body?.expectedChargeTzs) !== charge) throw Object.assign(new Error('Bei imebadilika. Kagua makadirio mapya kabla ya kuendelea.'), { status: 409 });
-      if (cashWalletBalance(db, req.user.id) < charge) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
+      if (await cashWalletBalance(pool, req.user.id) < charge) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message });
     }
@@ -204,14 +204,14 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
         durationSeconds: input.durationSeconds,
         resolution: input.resolution,
         chargedTzs: charge,
-        walletBalanceTzs: cashWalletBalance(db, req.user.id)
+        walletBalanceTzs: await cashWalletBalance(pool, req.user.id)
       });
     } catch (error) {
       try {
         const job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
         if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
           // A definitive provider 4xx means RunPod rejected the submission.
-          await failAndRefund(job, 'RunPod imekataa ombi: ' + error.message);
+          await await failAndRefund(job, 'RunPod imekataa ombi: ' + error.message);
           return res.status(error.status).json({ error: 'RunPod imekataa kuanza video. Salio limerudishwa ikiwa lilikuwa limekatwa.' });
         }
         if (job?.billing_status === 'charged') {
@@ -266,13 +266,13 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
       if (remoteStatus === 'COMPLETED') {
         const output = remote.output || {};
         if (output.status !== 'completed' || !output.output?.storage_key) {
-          failAndRefund(job, output.message || output.error || 'LTX worker haikukamilisha video.');
+          await failAndRefund(job, output.message || output.error || 'LTX worker haikukamilisha video.');
           job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(job.id);
           return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: job.error, billingStatus: job.billing_status });
         }
         const expectedKey = 'studio/ltx25/' + String(req.user.id) + '/' + job.id + '.mp4';
         if (output.output.storage_key !== expectedKey || output.job_id !== job.id) {
-          failAndRefund(job, 'Matokeo ya LTX hayalingani na akaunti au kazi iliyoombwa.');
+          await failAndRefund(job, 'Matokeo ya LTX hayalingani na akaunti au kazi iliyoombwa.');
           return res.status(502).json({ error: 'Matokeo ya video hayakupita ukaguzi wa usalama.' });
         }
         db.prepare("UPDATE studio_ltx25_jobs SET status='completed',billing_status='captured',storage_key=?,updated_at=? WHERE id=? AND user_id=?")
@@ -287,7 +287,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
         });
       }
       if (['FAILED', 'CANCELLED', 'TIMED_OUT'].includes(remoteStatus)) {
-        failAndRefund(job, remote.error || 'RunPod job ' + remoteStatus);
+        await failAndRefund(job, remote.error || 'RunPod job ' + remoteStatus);
         job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(job.id);
         return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: job.error, billingStatus: job.billing_status });
       }
