@@ -165,10 +165,9 @@ export async function consumeWalletCredits(pool, userId, service, amount, descri
   return inTransaction(pool, async client => {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [operationKey]);
     const prior = await client.query(
-      'SELECT COALESCE(SUM(ABS(amount)),0) AS amount FROM ainew_wallet_ledger WHERE user_id=$1 AND service=$2 AND LEFT(reference,LENGTH($3))=$3 || \':\'',
-      [userId, service, operationKey],
-    );
-    const priorAmount = number(prior.rows[0]?.amount);
+      'SELECT COALESCE(SUM(ABS(amount)),0) AS amount FROM ainew_wallet_ledger WHERE user_id=$1 AND service=$2 AND reference = ANY($3::text[])',
+      [userId, service, [operationKey + ':subscription', operationKey + ':purchased']],
+    );    const priorAmount = number(prior.rows[0]?.amount);
     if (priorAmount > 0) {
       if (Math.abs(priorAmount - charge) > 0.000001) {
         throw new Error('Kumbukumbu ya matumizi imetumika kwa kiasi tofauti.');
