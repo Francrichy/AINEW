@@ -389,7 +389,7 @@ async function monitorMl2LabsTest(jobId){
   }
   const file=await fetch('/api/studio/video/jobs/'+encodeURIComponent(jobId)+'/file',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   if(!file.ok)throw new Error('Video imeripotiwa kukamilika lakini MP4 haikuweza kupatikana kwenye R2.');
-  const blob=await file.blob();if(ml2LabsVideoUrl)URL.revokeObjectURL(ml2LabsVideoUrl);
+  const blob=await file.blob();const projectSaved=await saveGeneratedVideoProject(jobId);if(ml2LabsVideoUrl)URL.revokeObjectURL(ml2LabsVideoUrl);
   ml2LabsVideoUrl=URL.createObjectURL(blob);$('ml2LabsTestVideo').src=ml2LabsVideoUrl;$('ml2LabsPreviewEmpty').classList.add('hidden');$('ml2LabsTestOutput').classList.remove('hidden');
   $('downloadMl2LabsTest').onclick=()=>{const link=document.createElement('a');link.href=ml2LabsVideoUrl;link.download='mlimani-lab-2-5s-test.mp4';link.click()};
   setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 5 · Wallet TZS 0. Kagua MP4 hapa chini.');
@@ -475,7 +475,49 @@ $('downloadUpload').onclick=()=>{const f=$('videoFile').files[0];if(!f)return;co
 function openStudioDb(){return new Promise((resolve,reject)=>{const request=indexedDB.open('mlimani-studio-projects',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'id'})};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Hifadhi ya kifaa haipatikani.'))})}
 async function localOwnerKey(){const token=auth();if(!token)return '';const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')}
 async function localProjectRequest(mode,action,value){const db=await openStudioDb();return new Promise((resolve,reject)=>{const tx=db.transaction('projects',mode),store=tx.objectStore('projects'),request=action==='list'?store.getAll():action==='put'?store.put(value):store.delete(value);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)}})}
-async function refreshStudioProjects(){if(!auth()){$('cloudStatus').textContent='Ingia kwenye akaunti ili kuona miradi yako iliyohifadhiwa kwenye kifaa hiki.';$('projectList').innerHTML='';return}try{const ownerKey=await localOwnerKey(),all=await localProjectRequest('readonly','list'),projects=all.filter(p=>p.ownerKey===ownerKey).sort((a,b)=>b.createdAt-a.createdAt);$('cloudStatus').textContent='Hifadhi ya kifaa iko tayari bila gharama ya Cloud. Miradi yako: '+projects.length;$('projectList').innerHTML='';for(const p of projects){const item=document.createElement('div');item.className='status';const name=document.createElement('strong');name.textContent=p.title+' · '+(p.sizeBytes/1048576).toFixed(1)+' MB';const meta=document.createElement('div');meta.className='help';meta.textContent=new Date(p.createdAt).toLocaleString()+' · '+p.type+' · Kifaa hiki';const actions=document.createElement('div');actions.className='actions';const dl=document.createElement('button');dl.className='btn soft';dl.textContent='Pakua';dl.onclick=()=>{const url=URL.createObjectURL(p.blob),a=document.createElement('a');a.href=url;a.download=p.filename||'mlimani-studio-project';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)};const del=document.createElement('button');del.className='btn danger';del.textContent='Futa';del.onclick=async()=>{if(!window.confirm('Una uhakika unataka kufuta '+p.title+' kwenye kifaa hiki?'))return;await localProjectRequest('readwrite','delete',p.id);refreshStudioProjects()};actions.append(dl,del);item.append(name,meta,actions);$('projectList').append(item)}}catch(e){$('cloudStatus').textContent='Hifadhi ya kifaa haikuweza kufunguliwa. Pakua video zako moja kwa moja ili usizipoteze.';$('projectList').innerHTML=''}}
+async function refreshStudioProjects(){
+ if(!auth()){$('cloudStatus').textContent='Ingia kwenye akaunti ili kuona miradi yako.';$('projectList').innerHTML='';return}
+ const token=auth();$('projectList').innerHTML='';
+ try{
+  const cloudResponse=await fetch('/api/studio/projects',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const cloudData=await cloudResponse.json().catch(()=>({}));
+  if(!cloudResponse.ok)throw new Error(cloudData.error||'Imeshindikana kupata miradi ya Cloud.');
+  const cloudProjects=Array.isArray(cloudData.projects)?cloudData.projects:[];
+  $('cloudStatus').textContent='Miradi iliyohifadhiwa kwenye akaunti yako: '+cloudProjects.length+' · Cloudflare R2';
+  for(const p of cloudProjects){
+   const item=document.createElement('div');item.className='status';
+   const name=document.createElement('strong');name.textContent=p.title||'Mlimani Video';
+   const meta=document.createElement('div');meta.className='help';meta.textContent=new Date(p.createdAt||Date.now()).toLocaleString()+' · '+(p.resolution||'Video')+' · '+(p.durationSeconds||0)+' sekunde · '+((Number(p.sizeBytes||0)/1048576).toFixed(1))+' MB · Cloud';
+   const actions=document.createElement('div');actions.className='actions';
+   const preview=document.createElement('button');preview.className='btn soft';preview.textContent='Preview';
+   preview.onclick=async()=>{preview.disabled=true;try{const r=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/preview',{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Preview haipatikani.');let v=item.querySelector('video');if(!v){v=document.createElement('video');v.controls=true;v.playsInline=true;v.style.maxHeight='360px';item.append(v)}v.src=d.url;v.load();}catch(e){meta.textContent=e.message}finally{preview.disabled=false}};
+   const download=document.createElement('button');download.className='btn soft';download.textContent='Pakua';
+   download.onclick=async()=>{download.disabled=true;try{const r=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/download',{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Download haipatikani.');const a=document.createElement('a');a.href=d.url;a.download=p.filename||'mlimani-video.mp4';a.click()}catch(e){meta.textContent=e.message}finally{download.disabled=false}};
+   const del=document.createElement('button');del.className='btn danger';del.textContent='Futa';
+   del.onclick=async()=>{if(!window.confirm('Una uhakika unataka kufuta '+(p.title||'video hii')+' kwenye My Projects?'))return;del.disabled=true;try{const r=await fetch('/api/studio/projects/'+encodeURIComponent(p.id),{method:'DELETE',headers:{Authorization:'Bearer '+token}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Imeshindikana kufuta project.');await refreshStudioProjects()}catch(e){meta.textContent=e.message;del.disabled=false}};
+   actions.append(preview,download,del);item.append(name,meta,actions);$('projectList').append(item);
+  }
+  const ownerKey=await localOwnerKey(),all=await localProjectRequest('readonly','list'),localProjects=all.filter(p=>p.ownerKey===ownerKey).sort((a,b)=>b.createdAt-a.createdAt);
+  for(const p of localProjects){
+   const item=document.createElement('div');item.className='status';
+   const name=document.createElement('strong');name.textContent=p.title+' · '+(p.sizeBytes/1048576).toFixed(1)+' MB';
+   const meta=document.createElement('div');meta.className='help';meta.textContent=new Date(p.createdAt).toLocaleString()+' · '+p.type+' · Kifaa hiki pekee';
+   const actions=document.createElement('div');actions.className='actions';
+   const dl=document.createElement('button');dl.className='btn soft';dl.textContent='Pakua';dl.onclick=()=>{const url=URL.createObjectURL(p.blob),a=document.createElement('a');a.href=url;a.download=p.filename||'mlimani-studio-project';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)};
+   const del=document.createElement('button');del.className='btn danger';del.textContent='Futa';del.onclick=async()=>{if(!window.confirm('Una uhakika unataka kufuta '+p.title+' kwenye kifaa hiki?'))return;await localProjectRequest('readwrite','delete',p.id);refreshStudioProjects()};
+   actions.append(dl,del);item.append(name,meta,actions);$('projectList').append(item);
+  }
+ }catch(e){$('cloudStatus').textContent='Imeshindikana kupata My Projects: '+e.message;$('projectList').innerHTML=''}
+}
+async function saveGeneratedVideoProject(jobId){
+ const token=auth();if(!token||!jobId)return false;
+ try{
+  const r=await fetch('/api/studio/projects/from-video/'+encodeURIComponent(jobId),{method:'POST',headers:{Authorization:'Bearer '+token}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Imeshindikana kuhifadhi project.');
+  await refreshStudioProjects();return true;
+ }catch(e){console.warn('My Projects auto-save:',e.message);return false}
+}
 async function saveStudioLocal(file,type,title,durationSeconds,statusId='recordStatus'){if(!auth()){setStatus(statusId,'Tafadhali ingia kwanza ili kuhifadhi mradi.');return}if(!file)return;const isRecord=statusId==='recordStatus';setStatus(statusId,'Tunaihifadhi kwenye kifaa hiki...');if(isRecord){$('saveRecordingCloud').disabled=true;$('saveUploadCloud').disabled=true;}try{const ownerKey=await localOwnerKey(),id=crypto.randomUUID?crypto.randomUUID():'local-'+Date.now()+'-'+Math.random().toString(16).slice(2);await localProjectRequest('readwrite','put',{id,ownerKey,title:String(title||file.name||'Mlimani Project'),type,filename:file.name||'mlimani-project',contentType:file.type||'application/octet-stream',sizeBytes:file.size,durationSeconds:Number(durationSeconds)||0,createdAt:Date.now(),blob:file});setStatus(statusId,'Imehifadhiwa kwenye Miradi yangu kwenye kifaa hiki. Pakua nakala ya ziada kwa usalama.');await refreshStudioProjects()}catch(e){setStatus(statusId,'Imeshindikana kuhifadhi kwenye kifaa hiki. Huenda nafasi ya browser haitoshi. Pakua video moja kwa moja badala yake.')}finally{if(isRecord){$('saveRecordingCloud').disabled=!recordedBlob;$('saveUploadCloud').disabled=!$('videoFile').files[0];}}}
 $('saveRecordingCloud').onclick=()=>recordedBlob&&saveStudioLocal(new File([recordedBlob],'mlimani-recording.webm',{type:recordedBlob.type}),'video','Rekodi yangu',Math.floor((Date.now()-recordStart)/1000));
 $('saveUploadCloud').onclick=()=>{const f=$('videoFile').files[0];if(f)saveStudioLocal(f,'video',f.name,0)};
@@ -671,6 +713,7 @@ async function generateAiVideo({skipConfirm=false}={}){
   if(!file.ok)throw new Error('Video imekamilika lakini imeshindikana kuipakua.');
   generatedVideoBlob=await file.blob();
   lastCompletedVideoJobId=jobId;
+  const projectSaved=await saveGeneratedVideoProject(jobId);
   if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);
   generatedVideoUrl=URL.createObjectURL(generatedVideoBlob);
   $('aiVideoOutput').classList.remove('hidden');$('aiVideoPreview').src=generatedVideoUrl;$('aiVideoPreview').classList.remove('hidden');
