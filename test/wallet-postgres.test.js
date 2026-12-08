@@ -129,6 +129,9 @@ test('PostgreSQL wallet: verified PawaPay top-up credits once and marks payment 
   assert.equal(payment.rows[0].status, 'approved');
   assert.equal(await cashWalletBalance(pool, userId), 3000);
   assert.equal((await listWalletLedger(pool, userId)).length, 1);
+  const history = await listWalletHistory(pool, userId, 20);
+  assert.equal(history.length, 1);
+  assert.equal(history[0].source, 'ledger');
 });
 
 
