@@ -1,0 +1,42 @@
+name: PostgreSQL Wallet Tests
+
+on:
+  pull_request:
+    paths:
+      - 'wallet-postgres.js'
+      - 'test/wallet-postgres.test.js'
+      - '.github/workflows/wallet-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'wallet-postgres.js'
+      - 'test/wallet-postgres.test.js'
+      - '.github/workflows/wallet-postgres.yml'
+
+jobs:
+  wallet-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: wallet_test
+          POSTGRES_PASSWORD: wallet_test
+          POSTGRES_DB: wallet_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wallet_test -d wallet_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      AINEW_TEST_DATABASE_URL: postgres://wallet_test:wallet_test@localhost:5432/wallet_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: node --test test/wallet-postgres.test.js
