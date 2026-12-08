@@ -20,7 +20,7 @@ export function extractPawaPayRejectionDetails(payload) {
     if (Array.isArray(value)) { queue.push(...value); continue; }
     for (const [key, child] of Object.entries(value)) {
       const normalized = key.toLowerCase();
-      if (['rejectionmessage','errormessage','errordescription','description','detail','reason','message'].includes(normalized)
+      if (['rejectionreason','rejectionmessage','errormessage','errordescription','description','detail','reason','message'].includes(normalized)
         && typeof child === 'string' && child.trim()) messages.push(child);
       if (['rejectioncode','errorcode','code'].includes(normalized)
         && (typeof child === 'string' || typeof child === 'number') && String(child).trim()) codes.push(String(child));
