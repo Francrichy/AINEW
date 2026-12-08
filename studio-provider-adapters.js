@@ -12,7 +12,7 @@ export function estimateVoiceMinutes(text) {
   return Math.max(1, Math.ceil(words / 150));
 }
 
-export function registerStudioProviderRoutes(app, { db, need, env, cashWalletBalance, consumeWalletCredits, creditCashWallet }) {
+export function registerStudioProviderRoutes(app, { db, pool, need, env }) {
   const now = () => Date.now();
   const price = key => Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(key)?.customer_price || 0);
   const ensurePrice = (key, label, service, unit, notes) => db.prepare(`INSERT OR IGNORE INTO admin_pricing
@@ -21,16 +21,16 @@ export function registerStudioProviderRoutes(app, { db, need, env, cashWalletBal
   ensurePrice('studio_speech_minute_tzs', 'Mlimani Studio Speech Recognition kwa dakika', 'studio_speech', 'per_minute', 'Bei ya mteja kwa dakika ya audio; weka baada ya kuthibitisha gharama za Deepgram na ubora wa Kiswahili.');
   ensurePrice('studio_image_tzs', 'Mlimani Studio Image kwa picha', 'studio_image', 'per_image', 'Bei ya mteja kwa picha; weka baada ya kuthibitisha gharama za Stability AI.');
 
-  const reserve = (userId, amount, description) => {
+  const reserve = async (userId, amount, description) => {
     if (!(amount > 0)) throw Object.assign(new Error('Bei ya huduma haijaidhinishwa na Admin.'), { status: 503 });
-    if (cashWalletBalance(db, userId) < amount) throw Object.assign(new Error('Salio la Wallet halitoshi. Unahitaji TZS ' + amount.toLocaleString('en-US') + '.'), { status: 402 });
-    consumeWalletCredits(db, userId, 'cash', amount, description);
+    if (cashWalletBalance(pool, userId) < amount) throw Object.assign(new Error('Salio la Wallet halitoshi. Unahitaji TZS ' + amount.toLocaleString('en-US') + '.'), { status: 402 });
+    await consumeWalletCredits(pool, userId, 'cash', amount, description);
   };
-  const refund = (userId, amount, description) => {
-    if (amount > 0) creditCashWallet(db, userId, amount, 'studio-provider-refund:' + randomUUID(), description);
+  const refund = async (userId, amount, description) => {
+    if (amount > 0) creditCashWallet(pool, userId, amount, 'studio-provider-refund:' + randomUUID(), description);
   };
 
-  app.get('/api/studio/voice/estimate', need, (req, res) => {
+  app.get('/api/studio/voice/estimate', need, async (req, res) => {
     const transcript = String(req.query.text || '').slice(0, 10000);
     const minutes = estimateVoiceMinutes(transcript);
     const rate = price('studio_voice_minute_tzs');
@@ -49,7 +49,7 @@ export function registerStudioProviderRoutes(app, { db, need, env, cashWalletBal
     const charge = minutes * price('studio_voice_minute_tzs');
     const expected = Number(req.body?.expectedChargeTzs);
     if (!Number.isFinite(expected) || expected !== charge) return res.status(409).json({ error: 'Bei imebadilika. Kagua makadirio mapya kabla ya kuendelea.', estimatedChargeTzs: charge });
-    try { reserve(req.user.id, charge, 'Mlimani Studio Voice reservation (' + minutes + ' dakika)'); }
+    try { await reserve(req.user.id, charge, 'Mlimani Studio Voice reservation (' + minutes + ' dakika)'); }
     catch (error) { return res.status(error.status || 402).json({ error: error.message }); }
     let reserved = true;
     try {
@@ -66,13 +66,13 @@ export function registerStudioProviderRoutes(app, { db, need, env, cashWalletBal
       res.set({ 'Content-Type': response.headers.get('content-type') || 'audio/mpeg', 'Content-Disposition': 'attachment; filename="mlimani-voice.mp3"', 'Cache-Control': 'private, no-store', 'X-Studio-Charged-Tzs': String(charge) });
       return res.send(audio);
     } catch (error) {
-      if (reserved) { try { refund(req.user.id, charge, 'Refund ya Cartesia Voice iliyoshindwa'); } catch (e) { console.error('Cartesia refund failed:', e.message); } }
+      if (reserved) { try { await refund(req.user.id, charge, 'Refund ya Cartesia Voice iliyoshindwa'); } catch (e) { console.error('Cartesia refund failed:', e.message); } }
       console.error('Cartesia voice error:', error.message);
       return res.status(502).json({ error: 'Imeshindikana kutengeneza sauti. ' + error.message.slice(0, 300) });
     }
   });
 
-  app.get('/api/studio/speech/estimate', need, (req, res) => {
+  app.get('/api/studio/speech/estimate', need, async (req, res) => {
     const seconds = Math.max(1, Math.min(600, Math.round(Number(req.query.durationSeconds) || 60)));
     const minutes = Math.ceil(seconds / 60);
     const rate = price('studio_speech_minute_tzs');
@@ -107,9 +107,9 @@ export function registerStudioProviderRoutes(app, { db, need, env, cashWalletBal
       const duration = Math.max(0, Number(data.metadata?.duration) || expectedSeconds);
       const actualCharge = Math.ceil(Math.max(1, duration) / 60) * rate;
       if (actualCharge > reservedCharge) {
-        try { consumeWalletCredits(db, req.user.id, 'cash', actualCharge - reservedCharge, 'Mlimani Speech Recognition adjustment'); }
+        try { await consumeWalletCredits(pool, req.user.id, 'cash', actualCharge - reservedCharge, 'Mlimani Speech Recognition adjustment'); }
         catch { throw Object.assign(new Error('Muda halisi wa faili ni mrefu kuliko makadirio na salio halitoshi. Hakuna transcript iliyotolewa.'), { status: 402 }); }
-      } else if (reservedCharge > actualCharge) refund(req.user.id, reservedCharge - actualCharge, 'Refund ya dakika za Speech Recognition ambazo hazikutumika');
+      } else if (reservedCharge > actualCharge) await refund(req.user.id, reservedCharge - actualCharge, 'Refund ya dakika za Speech Recognition ambazo hazikutumika');
       reserved = false;
       const channel = data.results?.channels?.[0]?.alternatives?.[0] || {};
       return res.json({ transcript: channel.transcript || '', confidence: channel.confidence ?? null, durationSeconds: duration, chargedTzs: actualCharge, language, words: channel.words || [] });
@@ -120,7 +120,7 @@ export function registerStudioProviderRoutes(app, { db, need, env, cashWalletBal
     }
   });
 
-  app.get('/api/studio/image/estimate', need, (_req, res) => {
+  app.get('/api/studio/image/estimate', need, async (_req, res) => {
     const rate = price('studio_image_tzs');
     res.json({ customerPricePerImageTzs: rate, estimatedChargeTzs: rate, walletBalanceTzs: cashWalletBalance(db, _req.user.id), enabled: Boolean(env.STABILITY_API_KEY && rate > 0 && cashWalletBalance(db, _req.user.id) >= rate), provider: 'Stability AI' });
   });
