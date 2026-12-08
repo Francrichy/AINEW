@@ -11,6 +11,9 @@ import {
   importLegacyWalletSnapshot,
   createWalletPayment,
   applyVerifiedWalletTopup,
+  listWalletHistory,
+  setWalletPaymentStatus,
+  adjustWalletBalance,
 } from '../wallet-postgres.js';
 
 const databaseUrl = process.env.AINEW_TEST_DATABASE_URL;
@@ -146,4 +149,67 @@ test('PostgreSQL wallet: repeated debit with the same operation key is charged o
   assert.equal(first.consumed, 750);
   assert.equal(second.alreadyConsumed, true);
   assert.equal(await cashWalletBalance(pool, userId), 1250);
+});
+
+
+test('PostgreSQL wallet: concurrent debits cannot overspend a shared balance', { skip: !databaseUrl }, async t => {
+  const pool = new Pool({ connectionString: databaseUrl, max: 4 });
+  const userId = 8_600_000_000 + randomInt(1_000_000);
+  t.after(async () => {
+    await pool.query('DELETE FROM ainew_wallet_ledger WHERE user_id=$1', [userId]);
+    await pool.query('DELETE FROM ainew_wallet_balances WHERE user_id=$1', [userId]);
+    await pool.end();
+  });
+
+  await initializePostgresWallet(pool);
+  await creditCashWallet(pool, userId, 1000, 'test:wallet:concurrent-debit:' + userId);
+  const results = await Promise.allSettled([
+    consumeWalletCredits(pool, userId, 'cash', 800, 'debit A', 'test:debit:A:' + userId),
+    consumeWalletCredits(pool, userId, 'cash', 800, 'debit B', 'test:debit:B:' + userId),
+  ]);
+
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(results.filter(result => result.status === 'rejected' && result.reason.code === 'INSUFFICIENT_WALLET').length, 1);
+  assert.equal(await cashWalletBalance(pool, userId), 200);
+});
+
+test('PostgreSQL wallet: pending and rejected top-ups remain visible in transaction history', { skip: !databaseUrl }, async t => {
+  const pool = new Pool({ connectionString: databaseUrl, max: 2 });
+  const userId = 8_700_000_000 + randomInt(1_000_000);
+  const pendingRef = 'test-history-pending-' + userId;
+  const rejectedRef = 'test-history-rejected-' + userId;
+  t.after(async () => {
+    await pool.query('DELETE FROM ainew_wallet_payments WHERE user_id=$1', [userId]);
+    await pool.query('DELETE FROM ainew_wallet_ledger WHERE user_id=$1', [userId]);
+    await pool.query('DELETE FROM ainew_wallet_balances WHERE user_id=$1', [userId]);
+    await pool.end();
+  });
+
+  await initializePostgresWallet(pool);
+  await createWalletPayment(pool, { userId, phone: '255700000000', depositId: pendingRef, amountTzs: 1500 });
+  await createWalletPayment(pool, { userId, phone: '255700000000', depositId: rejectedRef, amountTzs: 2500 });
+  await setWalletPaymentStatus(pool, rejectedRef, 'rejected', 'REJECTED');
+  const history = await listWalletHistory(pool, userId, 20);
+
+  assert.deepEqual(new Set(history.map(row => row.status)), new Set(['pending', 'rejected']));
+  assert.equal(history.length, 2);
+});
+
+test('PostgreSQL wallet: Admin adjustments are transactional and cannot make a balance negative', { skip: !databaseUrl }, async t => {
+  const pool = new Pool({ connectionString: databaseUrl, max: 2 });
+  const userId = 8_800_000_000 + randomInt(1_000_000);
+  t.after(async () => {
+    await pool.query('DELETE FROM ainew_wallet_ledger WHERE user_id=$1', [userId]);
+    await pool.query('DELETE FROM ainew_wallet_balances WHERE user_id=$1', [userId]);
+    await pool.end();
+  });
+
+  await initializePostgresWallet(pool);
+  await adjustWalletBalance(pool, { userId, service: 'cash', bucket: 'purchased', amount: 500, reference: 'test:admin:add:' + userId });
+  await adjustWalletBalance(pool, { userId, service: 'cash', bucket: 'purchased', amount: -200, reference: 'test:admin:remove:' + userId });
+  await assert.rejects(
+    adjustWalletBalance(pool, { userId, service: 'cash', bucket: 'purchased', amount: -400, reference: 'test:admin:overdraw:' + userId }),
+    /chini ya sifuri/,
+  );
+  assert.equal(await cashWalletBalance(pool, userId), 300);
 });
