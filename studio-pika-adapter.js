@@ -381,7 +381,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
       if (input.voiceText && (!Number.isFinite(speechRate) || speechRate <= 0)) throw Object.assign(new Error('Bei ya Azure Speech haijawekwa. Admin anahitaji kusanidi AZURE_TTS_USD_PER_MILLION_CHARS.'), { status: 503 });
       pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate);
       if (Number(req.body?.expectedChargeTzs) !== pricing.estimatedChargeTzs) throw Object.assign(new Error('Bei imebadilika. Kagua makadirio mapya kabla ya kuendelea.'), { status: 409 });
-      if (cashWalletBalance(db, req.user.id) < pricing.estimatedChargeTzs) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
+      if (await cashWalletBalance(pool, req.user.id) < pricing.estimatedChargeTzs) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message });
     }
@@ -420,7 +420,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
       return res.status(202).json({
         jobId: id, status: 'queued', customerStatus: 'Ombi limepokelewa',
         durationSeconds: input.durationSeconds, resolution: input.resolution,
-        chargedTzs: pricing.estimatedChargeTzs, walletBalanceTzs: cashWalletBalance(db, req.user.id)
+        chargedTzs: pricing.estimatedChargeTzs, walletBalanceTzs: await cashWalletBalance(pool, req.user.id)
       });
     } catch (error) {
       const job = db.prepare('SELECT * FROM studio_pika_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
