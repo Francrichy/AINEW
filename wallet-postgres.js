@@ -35,8 +35,10 @@ const SCHEMA = `
     status TEXT NOT NULL,
     provider TEXT NOT NULL DEFAULT 'pawapay',
     provider_status TEXT,
+    rejection_reason TEXT,
     updated_at BIGINT NOT NULL
   );
+  ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
   CREATE INDEX IF NOT EXISTS ainew_wallet_payments_user_created
     ON ainew_wallet_payments(user_id, created DESC);
   CREATE TABLE IF NOT EXISTS ainew_wallet_migrations (
@@ -308,7 +310,7 @@ export async function listWalletHistory(pool, userId, limit = 30) {
   const [ledger, payments] = await Promise.all([
     listWalletLedger(pool, userId, 100),
     pool.query(
-      `SELECT id,phone,ref,status,created,amount_tzs
+      `SELECT id,phone,ref,status,created,amount_tzs,rejection_reason
          FROM ainew_wallet_payments
         WHERE user_id=$1 AND plan='wallet_topup'
         ORDER BY created DESC,id DESC LIMIT $2`,
@@ -329,8 +331,9 @@ export async function listWalletHistory(pool, userId, limit = 30) {
         balance_after: null,
         reference: row.ref,
         description: status === 'approved' ? 'Malipo ya kuongeza salio yamethibitishwa'
-          : status === 'rejected' ? 'Ombi la kuongeza salio limekataliwa'
+          : status === 'rejected' ? 'Ombi la kuongeza salio limekataliwa' + (row.rejection_reason ? ': ' + cleanDescription(row.rejection_reason) : '')
             : 'Ombi la kuongeza salio linasubiri uthibitisho',
+        rejection_reason: row.rejection_reason ? cleanDescription(row.rejection_reason) : null,
         status: row.status,
         phone: row.phone || null,
         created_at: number(row.created),
@@ -364,11 +367,11 @@ export async function getWalletPayment(pool, depositId, userId = null) {
   return result.rows[0] || null;
 }
 
-export async function setWalletPaymentStatus(pool, depositId, status, providerStatus = null) {
+export async function setWalletPaymentStatus(pool, depositId, status, providerStatus = null, rejectionReason = null) {
   const result = await pool.query(
-    `UPDATE ainew_wallet_payments SET status=$1,provider_status=$2,updated_at=$3
-      WHERE ref=$4 AND status='pending' RETURNING id`,
-    [status, providerStatus, Date.now(), depositId],
+    `UPDATE ainew_wallet_payments SET status=$1,provider_status=$2,rejection_reason=$3,updated_at=$4
+      WHERE ref=$5 AND status='pending' RETURNING id`,
+    [status, providerStatus, rejectionReason ? cleanDescription(rejectionReason) : null, Date.now(), depositId],
   );
   return result.rowCount === 1;
 }
