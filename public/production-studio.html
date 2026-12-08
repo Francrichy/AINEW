@@ -422,7 +422,7 @@ async function runMl2LabsTest(){
   // Guard against duplicate paid-provider submissions: resume an existing internal test first.
   const latestResponse=await fetch('/api/studio/video/labs/latest',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   const latestData=await latestResponse.json().catch(()=>({}));
-  if(latestResponse.ok&&latestData.job&&!['failed','refund_review'].includes(latestData.job.status)){
+  if(latestResponse.ok&&latestData.job&&!['failed','refund_review','completed'].includes(latestData.job.status)){
    setStatus('ml2LabsTestStatus','Tayari kuna jaribio la awali. Tunaendelea na kazi hiyo hiyo; hatutumi ombi jipya.');
    button.disabled=false;button.removeAttribute('aria-busy');
    await monitorMl2LabsTest(latestData.job.jobId);
