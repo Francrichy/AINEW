@@ -394,9 +394,13 @@ export async function applyVerifiedWalletTopup(pool, depositId, expectedAmount) 
     const reference = 'pawapay:' + depositId;
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [reference]);
     const existing = await client.query(
-      'SELECT id FROM ainew_wallet_ledger WHERE reference=$1',
+      'SELECT id,user_id,amount FROM ainew_wallet_ledger WHERE reference=$1',
       [reference],
     );
+    if (existing.rowCount && (String(existing.rows[0].user_id) !== String(payment.user_id)
+      || Math.abs(Math.abs(number(existing.rows[0].amount)) - amount) > 0.000001)) {
+      throw new Error('PawaPay deposit reference tayari imetumika kwa Wallet entry tofauti.');
+    }
     if (!existing.rowCount) {
       const now = Date.now();
       await client.query(
