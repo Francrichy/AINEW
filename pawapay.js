@@ -28,7 +28,7 @@ export function extractPawaPayRejectionDetails(payload) {
     }
   }
   const clean = value => String(value || '').replace(/[\x00-\x1F\x7F]/g, ' ')
-    .replace(/<\/?[a-z][^<>]*>/gi, ' ').replace(/\b(?:\+?255)?[67]\d{8}\b/g, '[namba]')
+    .replace(/<\/?[a-z][^<>]*>/gi, ' ').replace(/\b(?:\+?255)?0?[67]\d{8}\b/g, '[namba]')
     .replace(/\s+/g, ' ').trim().slice(0, 240);
   return { message: clean(messages.find(v => clean(v))), code: clean(codes.find(v => clean(v))) };
 }
