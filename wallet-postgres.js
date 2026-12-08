@@ -428,3 +428,36 @@ export async function applyVerifiedWalletTopup(pool, depositId, expectedAmount) 
     return { applied: true, userId: payment.user_id };
   });
 }
+
+
+export async function adjustWalletBalance(pool, { userId, service, bucket, amount, expiresAt = null, description = 'Marekebisho ya Admin', reference = 'admin:' + randomUUID() }) {
+  const value = Number(amount);
+  if (!Number.isFinite(value) || value === 0) throw new Error('Kiasi cha marekebisho si sahihi.');
+  if (!['subscription','purchased'].includes(bucket)) throw new Error('Wallet bucket si sahihi.');
+  return inTransaction(pool, async client => {
+    const now = Date.now();
+    await client.query(
+      `INSERT INTO ainew_wallet_balances(user_id,service,bucket,balance,expires_at,updated_at)
+       VALUES($1,$2,$3,0,$4,$5) ON CONFLICT(user_id,service,bucket) DO NOTHING`,
+      [userId, service, bucket, bucket === 'subscription' ? expiresAt : null, now],
+    );
+    const locked = await client.query(
+      'SELECT balance FROM ainew_wallet_balances WHERE user_id=$1 AND service=$2 AND bucket=$3 FOR UPDATE',
+      [userId, service, bucket],
+    );
+    const after = number(locked.rows[0]?.balance) + value;
+    if (after < 0) throw new Error('Salio haliwezi kuwa chini ya sifuri.');
+    await client.query(
+      'UPDATE ainew_wallet_balances SET balance=$1,expires_at=$2,updated_at=$3 WHERE user_id=$4 AND service=$5 AND bucket=$6',
+      [after, bucket === 'subscription' ? expiresAt : null, now, userId, service, bucket],
+    );
+    await client.query(
+      `INSERT INTO ainew_wallet_ledger
+       (user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [userId, service, bucket, value > 0 ? 'admin_credit' : 'admin_debit', value, after,
+        reference, cleanDescription(description), now],
+    );
+    return { balance: after, reference };
+  });
+}
