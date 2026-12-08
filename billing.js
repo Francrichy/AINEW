@@ -2,7 +2,7 @@ import express from 'express';
 import { randomUUID } from 'crypto';
 import { registerStudioProviderRoutes } from './studio-provider-adapters.js';
 import { registerStudioAsyncProviderRoutes } from './studio-async-provider-adapters.js';
-import { cashWalletBalance as pgCashWalletBalance, listWalletHistory } from './wallet-postgres.js';
+import { cashWalletBalance as pgCashWalletBalance, listWalletHistory, adjustWalletBalance } from './wallet-postgres.js';
 
 const DEFAULT_PRICING = [
   ['chat', 'Chat', 'chat', 'per_1000_tokens', 0, 0, 'TZS', 'Gharama na bei bado hazijathibitishwa'],
@@ -236,12 +236,12 @@ export function registerBillingRoutes(app, { db, pool, need, admin, plans: runti
     res.json({ subscription });
   });
 
-  router.get('/admin/billing/overview', admin, (_req, res) => {
+  router.get('/admin/billing/overview', admin, async (_req, res) => {
     const totals = {
       users: db.prepare('SELECT COUNT(*) AS n FROM users').get().n,
       activeSubscriptions: db.prepare("SELECT COUNT(*) AS n FROM user_subscriptions WHERE status='active' AND ends_at>?").get(Date.now()).n,
-      walletRows: db.prepare('SELECT COUNT(*) AS n FROM wallet_balances').get().n,
-      ledgerEntries: db.prepare('SELECT COUNT(*) AS n FROM credits_ledger').get().n
+      walletRows: Number((await pool.query('SELECT COUNT(*) AS n FROM ainew_wallet_balances')).rows[0].n),
+      ledgerEntries: Number((await pool.query('SELECT COUNT(*) AS n FROM ainew_wallet_ledger')).rows[0].n)
     };
     res.json({ totals });
   });
@@ -289,23 +289,29 @@ export function registerBillingRoutes(app, { db, pool, need, admin, plans: runti
     if (runtimePlans?.[key]) Object.assign(runtimePlans[key], { name, price: vals[0], bots: vals[3] });
     res.json({ ok:true, plan:db.prepare('SELECT * FROM subscription_plans WHERE plan_key=?').get(key) });
   });
-  router.post('/admin/billing/adjust', admin, (req, res) => {
-    const b=req.body||{}, userId=Number(b.user_id), service=String(b.service||'').trim(), bucket=b.bucket==='purchased'?'purchased':'subscription', amount=Number(b.amount);
-    if(!Number.isInteger(userId)||userId<1||!db.prepare('SELECT 1 FROM users WHERE id=?').get(userId)) return res.status(400).json({error:'Mtumiaji hajapatikana.'});
-    if(!/^[a-z][a-z0-9_]{1,40}$/.test(service)||!Number.isFinite(amount)||amount===0) return res.status(400).json({error:'Huduma au kiasi si sahihi.'});
-    const reference='admin:'+randomUUID();
-    const tx=db.transaction(()=>{
-      const row=db.prepare('SELECT balance FROM wallet_balances WHERE user_id=? AND service=? AND bucket=?').get(userId,service,bucket);
-      const before=row?.balance||0, after=before+amount;
-      if(after<0) throw new Error('Salio haliwezi kuwa chini ya sifuri.');
-      db.prepare(`INSERT INTO wallet_balances(user_id,service,bucket,balance,expires_at,updated_at) VALUES(?,?,?,?,?,?)
-        ON CONFLICT(user_id,service,bucket) DO UPDATE SET balance=excluded.balance,expires_at=excluded.expires_at,updated_at=excluded.updated_at`)
-        .run(userId,service,bucket,after,bucket==='subscription'?(Number(b.expires_at)||null):null,Date.now());
-      db.prepare('INSERT INTO credits_ledger(user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
-        .run(userId,service,bucket,amount>0?'admin_credit':'admin_debit',amount,after,reference,String(b.description||'Marekebisho ya Admin').slice(0,300),Date.now());
-      return after;
-    });
-    try { const balance=tx(); res.json({ok:true,balance,reference}); } catch(e) { res.status(400).json({error:e.message}); }
+  router.post('/admin/billing/adjust', admin, async (req, res) => {
+    const b = req.body || {};
+    const userId = Number(b.user_id);
+    const service = String(b.service || '').trim();
+    const bucket = b.bucket === 'purchased' ? 'purchased' : 'subscription';
+    const amount = Number(b.amount);
+    if (!Number.isInteger(userId) || userId < 1 || !db.prepare('SELECT 1 FROM users WHERE id=?').get(userId)) {
+      return res.status(400).json({ error: 'Mtumiaji hajapatikana.' });
+    }
+    if (!/^[a-z][a-z0-9_]{1,40}$/.test(service) || !Number.isFinite(amount) || amount === 0) {
+      return res.status(400).json({ error: 'Huduma au kiasi si sahihi.' });
+    }
+    try {
+      const result = await adjustWalletBalance(pool, {
+        userId, service, bucket, amount,
+        expiresAt: bucket === 'subscription' ? (Number(b.expires_at) || null) : null,
+        description: String(b.description || 'Marekebisho ya Admin').slice(0, 300),
+        reference: 'admin:' + randomUUID(),
+      });
+      return res.json({ ok: true, ...result });
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
+    }
   });
   app.use('/api', router);
 }
