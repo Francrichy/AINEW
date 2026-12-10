@@ -127,6 +127,9 @@ test('Video Creator uses provider-neutral Mlimani Lab 2.0 routes while retaining
   assert.doesNotMatch(pikaAdapter, /Azure|azureSpeech|synthesizeSwahiliSpeech|mixVideoWithSpeech/);
   assert.match(html, /id="studioVoice"/);
   assert.match(html, /id="studioVoiceText"/);
+  assert.match(html, /video-result-panel/);
+  assert.match(html, /Hakuna malipo mengine yanayohitajika/);
+  assert.match(html, /finally\{if\(!jobAccepted\)refreshVideoEstimate\(\)\}/);
   assert.match(html, /Rehema – Sauti ya kike/);
   assert.match(html, /Daudi – Sauti ya kiume/);
   assert.match(html, /utaomba kuoanisha mwendo wa midomo/);
