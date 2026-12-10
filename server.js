@@ -14,6 +14,7 @@ import { registerStudioLtx25Routes } from './studio-ltx25-adapter.js';
 import { registerStudioPikaRoutes } from './studio-pika-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
 import { registerPawaPayRoutes } from './pawapay.js';
+import { registerClickPesaManualRoutes } from './clickpesa-manual.js';
 import { createPersistentUserStore } from './auth-store.js';
 import { initializePostgresWallet, importLegacyWalletSnapshot, cashWalletBalance as pgCashWalletBalance, walletAvailable as pgWalletAvailable, walletModeEnabled as pgWalletModeEnabled, consumeWalletCredits as pgConsumeWalletCredits, creditCashWallet as pgCreditCashWallet } from './wallet-postgres.js';
 
@@ -597,6 +598,7 @@ registerBillingRoutes(app, { db, pool: walletPool, need, admin, plans: PLANS, on
   if (key === 'usd_tzs' && value > 0) USD_TZS = value;
 } });
 registerPawaPayRoutes(app, { db, pool: walletPool, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, notify });
+registerClickPesaManualRoutes(app, { pool: walletPool, need, admin });
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
   paid: db.prepare("select count(*) c from users where plan!='free' and expires>?").get(Date.now()).c,
