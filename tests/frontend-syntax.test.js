@@ -130,7 +130,7 @@ test('Video Creator uses provider-neutral Mlimani Lab 2.0 routes while retaining
   assert.match(html, /Rehema – Sauti ya kike/);
   assert.match(html, /Daudi – Sauti ya kiume/);
   assert.match(html, /kujaribu kuoanisha mwendo wa midomo/);
-  assert.match(html, /Sauti ya Pika imejumuishwa kwenye bei ya video/);
+  assert.match(html, /Sauti imejumuishwa kwenye bei ya video/);
   assert.match(pikaAdapter, /speechChargeTzs: 0/);
   assert.doesNotMatch(server, /registerStudioFalRoutes|\/api\/video\/estimate|app\.post\('\/api\/video'/);
   assert.doesNotMatch(adapter, /avatar-video|motion\/estimate/);
