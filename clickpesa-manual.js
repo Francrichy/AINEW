@@ -12,7 +12,6 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
   // The merchant BillPay number is static. Requests stay pending until an Admin
   // checks the ClickPesa merchant dashboard and approves them manually.
   app.post('/api/clickpesa/manual/topups', need, async (req, res) => {
-    await schemaReady;
     const amount = Number(req.body?.amountTzs);
     const phone = normalizePhone(req.body?.phone);
     const note = String(req.body?.note || '').trim().slice(0, 500);
@@ -24,6 +23,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
     const ref = randomUUID();
     const now = Date.now();
     try {
+      await schemaReady;
       const result = await pool.query(
         `INSERT INTO ainew_wallet_payments
           (user_id,plan,phone,ref,created,amount_tzs,status,provider,provider_status,customer_note,updated_at)
@@ -56,10 +56,10 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
   });
 
   app.post('/api/admin/clickpesa/manual/topups/:ref/approve', admin, async (req, res) => {
-    await schemaReady;
     const ref = String(req.params.ref || '');
     const client = await pool.connect();
     try {
+      await schemaReady;
       await client.query('BEGIN');
       const found = await client.query(
         `SELECT * FROM ainew_wallet_payments
@@ -117,10 +117,10 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
   });
 
   app.post('/api/admin/clickpesa/manual/topups/:ref/reject', admin, async (req, res) => {
-    await schemaReady;
     const ref = String(req.params.ref || '');
     const reason = String(req.body?.reason || 'Malipo hayajathibitishwa kwenye ClickPesa.').trim().slice(0, 300);
     try {
+      await schemaReady;
       const result = await pool.query(
         `UPDATE ainew_wallet_payments
             SET status='rejected',provider_status='MANUALLY_REJECTED',rejection_reason=$1,updated_at=$2
