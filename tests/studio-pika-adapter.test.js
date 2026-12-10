@@ -58,4 +58,5 @@ test('Pika request carries bounded dialogue and asks the model for synchronized 
   assert.match(prompt, /Karibu Tanzania/);
   assert.match(prompt, /natural adult Tanzanian man/);
   assert.match(prompt, /synchronized native stereo audio and natural mouth movements/);
+  assert.throws(() => validatePikaRequest({ prompt: 'x'.repeat(8000), durationSeconds: 5, voiceText: 'Habari' }), /Punguza maelezo ya video/);
 });
