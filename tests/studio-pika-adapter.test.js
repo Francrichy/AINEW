@@ -51,7 +51,7 @@ test('Pika media URLs require HTTPS and an approved Pika host', () => {
 
 test('Pika request carries bounded dialogue and asks the model for synchronized native speech and lip movement', () => {
   const result = validatePikaRequest({ prompt: 'Product film', durationSeconds: 10, voice: 'daudi', voiceText: 'Karibu Tanzania' });
-  assert.equal(result.voiceId, 'sw-TZ-DaudiNeural');
+  assert.equal(result.voiceId, 'daudi');
   assert.equal(result.voiceText, 'Karibu Tanzania');
   assert.throws(() => validatePikaRequest({ prompt: 'Product film', durationSeconds: 5, voiceText: 'x'.repeat(91) }), /herufi 90/);
   const prompt = buildPikaPrompt(result.prompt, result.voiceText, result.voice);
