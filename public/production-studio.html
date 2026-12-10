@@ -671,7 +671,9 @@ async function getVideoEstimate(){
  const r=await fetch('/api/studio/video/estimate?'+params.toString(),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
  const d=await readStudioApiJson(r,'Makadirio ya video');if(!r.ok)throw new Error(d.error||'Imeshindikana kupata makadirio');return d;
 }
+let videoEstimateRequestId=0;
 async function refreshVideoEstimate(){
+ const requestId=++videoEstimateRequestId;
  const button=$('generateVideo');
  if(!auth()){
   setStatus('videoPriceEstimate','Ingia ili kuona makadirio ya bei.');
@@ -680,6 +682,7 @@ async function refreshVideoEstimate(){
  button.disabled=true;
  try{
   const d=await getVideoEstimate();
+  if(requestId!==videoEstimateRequestId)return;
   const lines='Makadirio: TZS '+Number(d.estimatedChargeTzs||0).toLocaleString('sw-TZ');
   if(d.enabled){
    setStatus('videoPriceEstimate',lines);
@@ -690,6 +693,7 @@ async function refreshVideoEstimate(){
    button.disabled=true;button.title=reason;
   }
  }catch(e){
+  if(requestId!==videoEstimateRequestId)return;
   const reason=e&&e.message?e.message:'Hitilafu haijajulikana.';
   setStatus('videoPriceEstimate','Imeshindikana kupata makadirio ya bei: '+reason+' Hakuna malipo yaliyofanyika.');
   button.disabled=true;button.title=reason;
@@ -751,6 +755,7 @@ async function generateAiVideo({skipConfirm=false}={}){
   const r=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
   const d=await readStudioApiJson(r,'Kuanzisha video');if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
   jobAccepted=true;
+  videoEstimateRequestId++;
   setStatus('videoPriceEstimate','Ombi limepokelewa. Tunatengeneza video yako; hakuna haja ya kuanzisha malipo mengine.');
   const jobId=d.jobId;localStorage.setItem('mlimani-ml2-job',jobId);
   let finalStatus='preparing',latest=d;
