@@ -8,7 +8,7 @@ const normalizePhone = value => {
 };
 
 export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
-  const ensureSchema = () => pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS customer_note TEXT');
+  let schemaReady;\n  const ensureSchema = () => schemaReady ||= pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS customer_note TEXT');
   // The merchant BillPay number is static. Requests stay pending until an Admin
   // checks the ClickPesa merchant dashboard and approves them manually.
   app.post('/api/clickpesa/manual/topups', need, async (req, res) => {
