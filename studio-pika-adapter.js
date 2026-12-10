@@ -69,7 +69,7 @@ export function buildPikaPrompt(prompt, voiceText = '', voice = 'rehema') {
   const voiceDirection = String(voice).toLowerCase() === 'daudi'
     ? 'a natural adult Tanzanian man speaking clear, conversational Kiswahili'
     : 'a natural adult Tanzanian woman speaking clear, conversational Kiswahili';
-  return String(prompt || '').trim() + '\\n\\nSpoken dialogue: "' + dialogue + '". The visible character must speak these exact Kiswahili words aloud, not display them as subtitles. Use ' + voiceDirection + '. Generate synchronized native stereo audio and natural mouth movements that match the spoken words. Do not add extra dialogue.';
+  return String(prompt || '').trim() + '\n\nSpoken dialogue: "' + dialogue + '". The visible character must speak these exact Kiswahili words aloud, not display them as subtitles. Use ' + voiceDirection + '. Generate synchronized native stereo audio and natural mouth movements that match the spoken words. Do not add extra dialogue.';
 }
 
 function pikaConfig(env) {
