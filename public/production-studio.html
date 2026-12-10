@@ -287,7 +287,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
  </div>
  <div class="panel" style="margin:14px 0;padding:14px;background:#100e17">
  <strong>Sauti ya mazungumzo ya Kiswahili (hiari)</strong>
- <p class="help">Andika maneno ambayo mhusika atasema. Chagua Rehema (kike) au Daudi (kiume). Sauti itaunganishwa na sauti za mazingira za video kama voice-over. Haifanyi lip-sync ya midomo kwa sasa.</p>
+ <p class="help">Andika maneno ambayo mhusika atasema. Pika itazalisha sauti ya mazungumzo ndani ya video na kujaribu kuoanisha mwendo wa midomo na maneno. Chagua sauti ya kike (Rehema) au ya kiume (Daudi).</p>
  <div class="grid">
   <div><label for="studioVoice">Chagua sauti</label><select id="studioVoice"><option value="rehema">Rehema – Sauti ya kike</option><option value="daudi">Daudi – Sauti ya kiume</option></select></div>
   <div><label for="studioVoiceText">Maneno ya kusemwa</label><textarea id="studioVoiceText" rows="3" maxlength="270" placeholder="Mfano: Karibu Mlimani Coffee. Ladha halisi ya kahawa ya Kitanzania."></textarea></div>
@@ -695,7 +695,7 @@ async function refreshVideoEstimate(){
  }
 }
 $('aiResolution').addEventListener('change',refreshVideoEstimate);
-function refreshVoiceLimit(){const limit=Number($('aiDuration').value)*18;$('studioVoiceText').maxLength=limit;$('studioVoiceLimit').textContent='Upeo wa herufi '+limit+' kwa video ya sekunde '+$('aiDuration').value+'. Bei ya sauti itaongezwa kwenye makadirio ya Wallet.';if($('studioVoiceText').value.length>limit)$('studioVoiceText').value=$('studioVoiceText').value.slice(0,limit)}
+function refreshVoiceLimit(){const limit=Number($('aiDuration').value)*18;$('studioVoiceText').maxLength=limit;$('studioVoiceLimit').textContent='Upeo wa herufi '+limit+' kwa video ya sekunde '+$('aiDuration').value+'. Sauti ya Pika imejumuishwa kwenye bei ya video.';if($('studioVoiceText').value.length>limit)$('studioVoiceText').value=$('studioVoiceText').value.slice(0,limit)}
 $('aiDuration').addEventListener('change',()=>{refreshVoiceLimit();refreshVideoEstimate()});
 $('studioVoice').addEventListener('change',refreshVideoEstimate);
 $('studioVoiceText').addEventListener('input',refreshVideoEstimate);
