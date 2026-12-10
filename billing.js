@@ -122,6 +122,21 @@ export function initializeBilling(db) {
     });
     applyLtxPricing();
   }
+  const pikaPricingMigration = db.prepare("SELECT 1 FROM billing_migrations WHERE migration_key='pika_customer_rates_2026_12_10'").get();
+  if (!pikaPricingMigration) {
+    const applyPikaPricing = db.transaction(() => {
+      const rates = [
+        ['studio_pika_480p_second_tzs', 180, 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 180/sec.'],
+        ['studio_pika_768p_second_tzs', 360, 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 360/sec.'],
+        ['studio_pika_1080p_second_tzs', 495, 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 495/sec.']
+      ];
+      const update = db.prepare('UPDATE admin_pricing SET customer_price=?,notes=?,updated_at=? WHERE config_key=?');
+      for (const [key, price, notes] of rates) update.run(price, notes, now, key);
+      db.prepare("INSERT INTO billing_migrations(migration_key,applied_at) VALUES('pika_customer_rates_2026_12_10',?)").run(now);
+    });
+    applyPikaPricing();
+  }
+
   db.prepare("DELETE FROM admin_pricing WHERE config_key IN ('video_5s_tzs','video_realistic_5s_tzs','video_stylized_5s_tzs','video_cartoon_5s_tzs','studio_video_second_tzs','studio_motion_second_tzs','studio_avatar_video_second_tzs','fal_image_tzs','fal_video_second_tzs','fal_music_minute_tzs','fal_voice_1000_chars_tzs','fal_speech_minute_tzs','fal_animation_tzs','fal_motion_second_tzs','fal_avatar_video_second_tzs','fal_talking_photo_second_tzs')").run();
 
   db.prepare(`INSERT OR IGNORE INTO admin_pricing
