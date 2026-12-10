@@ -60,7 +60,8 @@ export function validatePikaRequest(body = {}) {
       !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl))) {
     throw Object.assign(new Error('Pakia picha halali ya JPEG, PNG au WebP isiyozidi MB 5.'), { status: 400 });
   }
-  return { prompt, durationSeconds, resolution, aspectRatio, imageDataUrl, avatar, voiceText, voice, voiceId };
+  const pikaPrompt = buildPikaPrompt(prompt, voiceText, voice);
+  return { prompt, pikaPrompt, durationSeconds, resolution, aspectRatio, imageDataUrl, avatar, voiceText, voice, voiceId };
 }
 
 export function buildPikaPrompt(prompt, voiceText = '', voice = 'rehema') {
@@ -69,7 +70,9 @@ export function buildPikaPrompt(prompt, voiceText = '', voice = 'rehema') {
   const voiceDirection = String(voice).toLowerCase() === 'daudi'
     ? 'a natural adult Tanzanian man speaking clear, conversational Kiswahili'
     : 'a natural adult Tanzanian woman speaking clear, conversational Kiswahili';
-  return String(prompt || '').trim() + '\n\nSpoken dialogue: "' + dialogue + '". The visible character must speak these exact Kiswahili words aloud, not display them as subtitles. Use ' + voiceDirection + '. Generate synchronized native stereo audio and natural mouth movements that match the spoken words. Do not add extra dialogue.';
+  const combined = String(prompt || '').trim() + '\n\nSpoken dialogue: "' + dialogue + '". The visible character must speak these exact Kiswahili words aloud, not display them as subtitles. Use ' + voiceDirection + '. Generate synchronized native stereo audio and natural mouth movements that match the spoken words. Do not add extra dialogue.';
+  if (combined.length > 8000) throw Object.assign(new Error('Punguza maelezo ya video au maneno ya mazungumzo ili prompt isizidi herufi 8,000.'), { status: 400 });
+  return combined;
 }
 
 function pikaConfig(env) {
@@ -417,8 +420,8 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
       await consumeWalletCredits(pool, req.user.id, 'cash', pricing.estimatedChargeTzs, 'Mlimani Lab 2.0 reservation ' + id);
       db.prepare("UPDATE studio_pika_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
       const payload = {
-        prompt: buildPikaPrompt(input.prompt, input.voiceText, input.voice), duration: input.durationSeconds, resolution: input.resolution,
-        aspect_ratio: input.aspectRatio, rewrite: true, output_mode: 'video', channel_mode: 'stereo'
+        prompt: input.pikaPrompt, duration: input.durationSeconds, resolution: input.resolution,
+        aspect_ratio: input.aspectRatio, rewrite: !input.voiceText, output_mode: 'video', channel_mode: 'stereo'
       };
       const route = imageUrl ? MODEL_PATH + '/image-to-video' : MODEL_PATH + '/text-to-video';
       if (imageUrl) payload.image = imageUrl;
