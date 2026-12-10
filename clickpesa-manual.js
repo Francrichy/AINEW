@@ -8,7 +8,7 @@ const normalizePhone = value => {
 };
 
 export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
-  const schemaReady = pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS customer_note TEXT');
+  const ensureSchema = () => pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS customer_note TEXT');
   // The merchant BillPay number is static. Requests stay pending until an Admin
   // checks the ClickPesa merchant dashboard and approves them manually.
   app.post('/api/clickpesa/manual/topups', need, async (req, res) => {
@@ -23,7 +23,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
     const ref = randomUUID();
     const now = Date.now();
     try {
-      await schemaReady;
+      await ensureSchema();
       const result = await pool.query(
         `INSERT INTO ainew_wallet_payments
           (user_id,plan,phone,ref,created,amount_tzs,status,provider,provider_status,customer_note,updated_at)
@@ -40,7 +40,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
 
   app.get('/api/admin/clickpesa/manual/topups', admin, async (_req, res) => {
     try {
-      await schemaReady;
+      await ensureSchema();
       const result = await pool.query(
         `SELECT id,user_id,phone,ref,created,amount_tzs,status,customer_note
            FROM ainew_wallet_payments
@@ -59,7 +59,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
     const ref = String(req.params.ref || '');
     const client = await pool.connect();
     try {
-      await schemaReady;
+      await ensureSchema();
       await client.query('BEGIN');
       const found = await client.query(
         `SELECT * FROM ainew_wallet_payments
@@ -120,7 +120,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
     const ref = String(req.params.ref || '');
     const reason = String(req.body?.reason || 'Malipo hayajathibitishwa kwenye ClickPesa.').trim().slice(0, 300);
     try {
-      await schemaReady;
+      await ensureSchema();
       const result = await pool.query(
         `UPDATE ainew_wallet_payments
             SET status='rejected',provider_status='MANUALLY_REJECTED',rejection_reason=$1,updated_at=$2
