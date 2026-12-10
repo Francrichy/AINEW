@@ -319,7 +319,7 @@ export async function listWalletHistory(pool, userId, limit = 30) {
   ]);
   const ledgerReferences = new Set(ledger.map(row => String(row.reference || '')));
   const paymentRows = payments.rows
-    .filter(row => !(String(row.status).toLowerCase() === 'approved' && (ledgerReferences.has(String(row.ref || '')) || ledgerReferences.has('pawapay:' + String(row.ref || '')))))
+    .filter(row => !(String(row.status).toLowerCase() === 'approved' && (ledgerReferences.has(String(row.ref || '')) || ledgerReferences.has('pawapay:' + String(row.ref || '')) || ledgerReferences.has('clickpesa_manual:' + String(row.ref || '')))))
     .map(row => {
       const status = String(row.status || '').toLowerCase();
       return {

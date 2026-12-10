@@ -1,0 +1,139 @@
+import { randomUUID } from 'node:crypto';
+
+const normalizePhone = value => {
+  let phone = String(value || '').replace(/[\s()+.-]/g, '');
+  if (/^0[67]\d{8}$/.test(phone)) phone = '255' + phone.slice(1);
+  else if (/^[67]\d{8}$/.test(phone)) phone = '255' + phone;
+  return /^255[67]\d{8}$/.test(phone) ? phone : null;
+};
+
+export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
+  let schemaReady;
+  const ensureSchema = () => schemaReady ||= pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS customer_note TEXT');
+  // The merchant BillPay number is static. Requests stay pending until an Admin
+  // checks the ClickPesa merchant dashboard and approves them manually.
+  app.post('/api/clickpesa/manual/topups', need, async (req, res) => {
+    const amount = Number(req.body?.amountTzs);
+    const phone = normalizePhone(req.body?.phone);
+    const note = String(req.body?.note || '').trim().slice(0, 500);
+    if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 2000000) {
+      return res.status(400).json({ error: 'Kiasi kiwe kati ya TZS 1,000 na TZS 2,000,000.' });
+    }
+    if (!phone) return res.status(400).json({ error: 'Weka namba sahihi ya simu uliyotumia kulipia.' });
+    if (note.length < 5) return res.status(400).json({ error: 'Andika ujumbe mfupi wa uthibitisho wa muamala.' });
+    const ref = randomUUID();
+    const now = Date.now();
+    try {
+      await ensureSchema();
+      const result = await pool.query(
+        `INSERT INTO ainew_wallet_payments
+          (user_id,plan,phone,ref,created,amount_tzs,status,provider,provider_status,customer_note,updated_at)
+         VALUES($1,'wallet_topup',$2,$3,$4,$5,'pending','clickpesa_manual','MANUAL_REVIEW',$6,$4)
+         RETURNING ref,status,amount_tzs,created`,
+        [req.user.id, phone, ref, now, amount, note],
+      );
+      return res.status(201).json({ ok: true, request: result.rows[0], billPayNumber: '5046' });
+    } catch (error) {
+      console.error('[ClickPesa manual top-up] create:', error.message);
+      return res.status(503).json({ error: 'Ombi halijahifadhiwa. Tafadhali jaribu tena.' });
+    }
+  });
+
+  app.get('/api/admin/clickpesa/manual/topups', admin, async (_req, res) => {
+    try {
+      await ensureSchema();
+      const result = await pool.query(
+        `SELECT id,user_id,phone,ref,created,amount_tzs,status,customer_note
+           FROM ainew_wallet_payments
+          WHERE plan='wallet_topup' AND provider='clickpesa_manual'
+          ORDER BY created DESC,id DESC LIMIT 100`,
+      );
+      res.set('Cache-Control', 'no-store');
+      return res.json({ requests: result.rows });
+    } catch (error) {
+      console.error('[ClickPesa manual top-up] list:', error.message);
+      return res.status(503).json({ error: 'Imeshindikana kupakia maombi ya ClickPesa.' });
+    }
+  });
+
+  app.post('/api/admin/clickpesa/manual/topups/:ref/approve', admin, async (req, res) => {
+    const ref = String(req.params.ref || '');
+    const client = await pool.connect();
+    try {
+      await ensureSchema();
+      await client.query('BEGIN');
+      const found = await client.query(
+        `SELECT * FROM ainew_wallet_payments
+          WHERE ref=$1 AND plan='wallet_topup' AND provider='clickpesa_manual'
+          FOR UPDATE`, [ref],
+      );
+      const payment = found.rows[0];
+      if (!payment) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Ombi halijapatikana.' }); }
+      if (payment.status === 'approved') { await client.query('COMMIT'); return res.json({ ok: true, alreadyApproved: true }); }
+      if (payment.status !== 'pending') { await client.query('ROLLBACK'); return res.status(409).json({ error: 'Ombi hili halisubiri tena uthibitisho.' }); }
+
+      const amount = Number(payment.amount_tzs);
+      const ledgerRef = 'clickpesa_manual:' + ref;
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ledgerRef]);
+      const existing = await client.query('SELECT user_id,amount FROM ainew_wallet_ledger WHERE reference=$1', [ledgerRef]);
+      if (existing.rowCount && (String(existing.rows[0].user_id) !== String(payment.user_id)
+        || Math.abs(Number(existing.rows[0].amount) - amount) > 0.000001)) {
+        throw new Error('Ledger reference conflict.');
+      }
+      if (!existing.rowCount) {
+        const now = Date.now();
+        await client.query(
+          `INSERT INTO ainew_wallet_balances(user_id,service,bucket,balance,expires_at,updated_at)
+           VALUES($1,'cash','purchased',0,NULL,$2)
+           ON CONFLICT(user_id,service,bucket) DO NOTHING`, [payment.user_id, now],
+        );
+        const locked = await client.query(
+          `SELECT balance FROM ainew_wallet_balances
+            WHERE user_id=$1 AND service='cash' AND bucket='purchased' FOR UPDATE`, [payment.user_id],
+        );
+        const balance = Number(locked.rows[0]?.balance || 0) + amount;
+        await client.query(
+          `UPDATE ainew_wallet_balances SET balance=$1,expires_at=NULL,updated_at=$2
+            WHERE user_id=$3 AND service='cash' AND bucket='purchased'`,
+          [balance, now, payment.user_id],
+        );
+        await client.query(
+          `INSERT INTO ainew_wallet_ledger
+           (user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
+           VALUES($1,'cash','purchased','cash_topup',$2,$3,$4,$5,$6)`,
+          [payment.user_id, amount, balance, ledgerRef, 'Wallet top-up kupitia ClickPesa BillPay', now],
+        );
+      }
+      await client.query(
+        `UPDATE ainew_wallet_payments SET status='approved',provider_status='MANUALLY_VERIFIED',updated_at=$1 WHERE id=$2`,
+        [Date.now(), payment.id],
+      );
+      await client.query('COMMIT');
+      return res.json({ ok: true, credited: amount });
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
+      console.error('[ClickPesa manual top-up] approve:', error.message);
+      return res.status(500).json({ error: 'Imeshindikana kuidhinisha ombi.' });
+    } finally { client.release(); }
+  });
+
+  app.post('/api/admin/clickpesa/manual/topups/:ref/reject', admin, async (req, res) => {
+    const ref = String(req.params.ref || '');
+    const reason = String(req.body?.reason || 'Malipo hayajathibitishwa kwenye ClickPesa.').trim().slice(0, 300);
+    try {
+      await ensureSchema();
+      const result = await pool.query(
+        `UPDATE ainew_wallet_payments
+            SET status='rejected',provider_status='MANUALLY_REJECTED',rejection_reason=$1,updated_at=$2
+          WHERE ref=$3 AND plan='wallet_topup' AND provider='clickpesa_manual' AND status='pending'
+          RETURNING id`,
+        [reason, Date.now(), ref],
+      );
+      if (!result.rowCount) return res.status(409).json({ error: 'Ombi halipo au tayari limefanyiwa uamuzi.' });
+      return res.json({ ok: true });
+    } catch (error) {
+      console.error('[ClickPesa manual top-up] reject:', error.message);
+      return res.status(503).json({ error: 'Imeshindikana kukataa ombi.' });
+    }
+  });
+}

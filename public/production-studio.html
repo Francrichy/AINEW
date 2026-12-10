@@ -161,7 +161,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 </style></head><body>
 <aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB STUDIO</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab Studio</div></aside>
 <header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab Studio">MLIMANI LAB STUDIO</a><nav><a href="/">← Home</a></nav><div class="account-state"><button type="button" id="openWallet">Wallet</button><span id="walletBalanceTop" class="account-label">Salio: —</span><span id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></span></div></header>
-<div id="walletDialog" class="wallet-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="walletTitle"><div class="wallet-card"><div class="wallet-head"><h2 id="walletTitle">Wallet ya Mlimani</h2><button type="button" id="closeWallet" aria-label="Funga">×</button></div><p id="walletBalanceDetail" class="status">Inakagua salio...</p><label for="walletTopupAmount">Kiasi cha kuongeza (Token)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><p class="help">Token 1 = TZS 1. Utalipa kiasi hicho hicho kwa TZS kupitia simu yako.</p><label for="walletTopupPhone">Namba ya simu ya malipo</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><p class="help">Utaombwa kuthibitisha malipo kupitia USSD kwenye simu yako. Hakuna malipo yatakayotumwa bila uthibitisho wako.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Ongeza salio kwa PawaPay</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Chagua kiasi na namba ya simu.</div><div class="wallet-history"><div class="wallet-head"><h3>Historia ya miamala</h3><button type="button" class="btn soft" id="refreshWalletHistory">Refresh</button></div><div id="walletLedger" class="status">Inapakia historia ya Wallet...</div></div></div></div>
+<div id="walletDialog" class="wallet-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="walletTitle"><div class="wallet-card"><div class="wallet-head"><h2 id="walletTitle">Wallet ya Mlimani</h2><button type="button" id="closeWallet" aria-label="Funga">×</button></div><p id="walletBalanceDetail" class="status">Inakagua salio...</p><div class="status"><strong>ClickPesa BillPay Number: 5046</strong><br>Fungua huduma ya Lipa kwa Simu kwenye mtandao wako, chagua BillPay, kisha lipa kwa namba 5046. Hakikisha kiasi unacholipa kinafanana na ulichochagua hapa.</div><label for="walletTopupAmount">Kiasi cha kuongeza (Token)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><p class="help">Token 1 = TZS 1. Kiasi cha chini TZS 1,000.</p><label for="walletTopupPhone">Namba ya simu uliyotumia kulipia</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><label for="walletTopupNote">Ujumbe mfupi wa muamala</label><textarea id="walletTopupNote" rows="3" maxlength="500" placeholder="Andika ujumbe mfupi wa uthibitisho wa malipo kutoka kwenye SMS yako. Transaction ID si lazima."></textarea><p class="help">Hatutaonyesha namba ya WhatsApp. Ombi lako litaonekana kwa Admin kwa ajili ya kuhakikiwa.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Confirm Payment</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Lipa kwanza kwa BillPay 5046, kisha tuma uthibitisho hapa.</div><div class="wallet-history"><div class="wallet-head"><h3>Historia ya miamala</h3><button type="button" class="btn soft" id="refreshWalletHistory">Refresh</button></div><div id="walletLedger" class="status">Inapakia historia ya Wallet...</div></div></div></div>
 <main><div class="intro"><span class="pill">MLIMANI LAB STUDIO</span><h1>Mlimani Lab Studio</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
 
 <section id="record" class="panel">
@@ -838,45 +838,30 @@ $('checkMl2R2Storage').addEventListener('click',refreshMl2R2StorageStatus);
 const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,1200);$('videoPrompt').value=incomingPrompt.slice(0,1600)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('film')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());refreshMl2R2StorageStatus();
 document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
 
-async function refreshTopWallet(options={}){
+async function refreshTopWallet(){
  const token=auth();if(!token){$('walletBalanceTop').textContent='Wallet: Ingia';$('walletLedger').textContent='Ingia ili kuona historia ya miamala.';$('walletTopupButton').disabled=true;return}
  const headers={Authorization:'Bearer '+token};
  try{
-  const [meResponse,ledgerResponse,configResponse]=await Promise.all([
+  const [meResponse,ledgerResponse]=await Promise.all([
    fetch('/api/me',{headers,cache:'no-store'}),
-   fetch('/api/wallet/ledger?limit=20',{headers,cache:'no-store'}),
-   fetch('/api/pawapay/config',{headers,cache:'no-store'})
+   fetch('/api/wallet/ledger?limit=20',{headers,cache:'no-store'})
   ]);
   const d=await meResponse.json().catch(()=>({}));if(!meResponse.ok||!d.loggedIn)throw new Error('Ingia tena');
   const ledger=await ledgerResponse.json().catch(()=>({}));if(!ledgerResponse.ok)throw new Error(ledger.error||'Historia ya Wallet haipatikani.');
   const entries=Array.isArray(ledger.entries)?ledger.entries:[];
-  // Refresh only existing pending deposits. This is a read-only status lookup;
-  // it never creates a new payment or sends another USSD request.
-  if(options.reconcile!==false){
-   const pendingEntries=entries.filter(entry=>entry.entry_type==='cash_topup_pending'&&entry.reference).slice(0,10);
-   const checks=await Promise.allSettled(pendingEntries.map(async entry=>{
-    const response=await fetch('/api/pawapay/deposits/'+encodeURIComponent(entry.reference),{headers,cache:'no-store'});
-    if(!response.ok)return false;
-    const state=await response.json().catch(()=>({}));
-    return ['COMPLETED','FAILED','REJECTED','CANCELLED','CANCELED','EXPIRED'].includes(String(state.status||'').toUpperCase());
-   }));
-   if(checks.some(result=>result.status==='fulfilled'&&result.value))return await refreshTopWallet({reconcile:false});
-  }
   const bal=Number(d.cashBalanceTzs??d.walletBalanceTzs??0);$('walletBalanceTop').textContent='Salio: '+bal.toLocaleString('sw-TZ')+' Token';$('walletBalanceDetail').textContent='Salio lako: '+bal.toLocaleString('sw-TZ')+' Token';
-  const labels={cash_topup:'Salio limeongezwa',cash_topup_pending:'Ombi la kuongeza salio linasubiri',cash_topup_rejected:'Ombi la kuongeza salio limekataliwa',usage_debit:'Matumizi',admin_credit:'Salio limeongezwa na Admin',admin_debit:'Marekebisho ya salio',subscription_credit:'Credits za mpango',subscription_replaced:'Credits za zamani zimebadilishwa'};
+  const labels={cash_topup:'Salio limeongezwa',cash_topup_pending:'Ombi la kuongeza salio linasubiri uthibitisho',cash_topup_rejected:'Ombi la kuongeza salio limekataliwa',usage_debit:'Matumizi',admin_credit:'Salio limeongezwa na Admin',admin_debit:'Marekebisho ya salio',subscription_credit:'Credits za mpango',subscription_replaced:'Credits za zamani zimebadilishwa'};
   $('walletLedger').innerHTML='';
   if(!entries.length){$('walletLedger').textContent='Bado hakuna miamala iliyorekodiwa.'}
   else for(const entry of entries){
    const row=document.createElement('div');row.className='wallet-ledger-row';
    const left=document.createElement('div');const title=document.createElement('strong');title.textContent=labels[entry.entry_type]||entry.description||entry.entry_type;
    const date=document.createElement('small');date.textContent=new Date(Number(entry.created_at)||Date.now()).toLocaleString('sw-TZ');left.append(title,date);
-   if(entry.rejection_reason){const reason=document.createElement('small');reason.textContent='Sababu ya PawaPay: '+String(entry.rejection_reason).slice(0,300);left.append(reason)}
+   if(entry.rejection_reason){const reason=document.createElement('small');reason.textContent='Sababu: '+String(entry.rejection_reason).slice(0,300);left.append(reason)}
    const amount=document.createElement('strong');const value=Number(entry.amount)||0;const pending=entry.entry_type==='cash_topup_pending',rejected=entry.entry_type==='cash_topup_rejected';amount.textContent=(pending||rejected?value.toLocaleString('sw-TZ')+' Token · '+(pending?'Inasubiri':'Imekataliwa'):(value>0?'+':'')+value.toLocaleString('sw-TZ')+' Token');amount.className=pending||rejected?'':' '+(value<0?'negative':'positive');
    row.append(left,amount);$('walletLedger').append(row);
   }
-  const config=await configResponse.json().catch(()=>({}));const ready=configResponse.ok&&config.readyForPayments===true;
-  $('walletTopupButton').disabled=!ready;
-  if(!ready&&$('walletTopupStatus').textContent==='Chagua kiasi na namba ya simu.')setStatus('walletTopupStatus','Malipo bado hayajawezeshwa kwa mitandao iliyoidhinishwa. Tafadhali wasiliana na Admin.');
+  $('walletTopupButton').disabled=false;
  }catch(e){$('walletBalanceTop').textContent='Wallet';$('walletBalanceDetail').textContent='Imeshindikana kuthibitisha Wallet. '+e.message;$('walletLedger').textContent='Imeshindikana kupakia historia: '+e.message;$('walletTopupButton').disabled=true}
  finally{const refreshButton=$('refreshWalletHistory');if(refreshButton){refreshButton.disabled=false;refreshButton.textContent='Refresh'}}
 }
@@ -886,25 +871,19 @@ $('closeWallet').onclick=()=> $('walletDialog').classList.add('hidden');
 $('walletDialog').addEventListener('click',e=>{if(e.target===$('walletDialog'))$('walletDialog').classList.add('hidden')});
 $('walletTopupButton').onclick=async()=>{
  const token=auth();if(!token){setStatus('walletTopupStatus','Tafadhali ingia kwanza.');return}
- const amount=Math.round(Number($('walletTopupAmount').value)),phone=$('walletTopupPhone').value.trim();
- if(!Number.isFinite(amount)||amount<1000||amount>2000000){setStatus('walletTopupStatus','Kiasi kiwe kati ya Token 1,000 na 2,000,000.');return}
- if(!phone){setStatus('walletTopupStatus','Weka namba ya simu itakayopokea ombi la USSD.');return}
- if(!window.confirm('Thibitisha kuongeza Token '+amount.toLocaleString('sw-TZ')+'? Utalipa TZS '+amount.toLocaleString('sw-TZ')+' kupitia PawaPay kwa namba '+phone+'.'))return;
+ const amount=Math.round(Number($('walletTopupAmount').value)),phone=$('walletTopupPhone').value.trim(),note=$('walletTopupNote').value.trim();
+ if(!Number.isFinite(amount)||amount<1000||amount>2000000){setStatus('walletTopupStatus','Kiasi kiwe kati ya TZS 1,000 na TZS 2,000,000.');return}
+ if(!phone){setStatus('walletTopupStatus','Weka namba ya simu uliyotumia kulipia.');return}
+ if(note.length<5){setStatus('walletTopupStatus','Andika ujumbe mfupi wa muamala. Transaction ID si lazima.');return}
+ if(!window.confirm('Umeshafanya malipo ya TZS '+amount.toLocaleString('sw-TZ')+' kwa ClickPesa BillPay 5046?'))return;
  const button=$('walletTopupButton');button.disabled=true;
  try{
-  setStatus('walletTopupStatus','Tunatuma ombi la USSD. Angalia simu yako...');
-  const start=await fetch('/api/pawapay/deposits',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amountTzs:amount,phone})});
-  const dep=await readStudioApiJson(start,'Kuanzisha malipo ya Wallet');if(!start.ok||!dep.depositId)throw new Error(dep.error||'PawaPay haijakubali ombi.');
-  for(let i=0;i<90;i++){
-   await new Promise(ok=>setTimeout(ok,4000));
-   const check=await fetch('/api/pawapay/deposits/'+encodeURIComponent(dep.depositId),{headers:{Authorization:'Bearer '+token}});
-   const state=await readStudioApiJson(check,'Kuthibitisha malipo');if(!check.ok)throw new Error(state.error||'Imeshindikana kuthibitisha malipo.');
-   if(String(state.status||'').toUpperCase()==='COMPLETED'&&state.credited){setStatus('walletTopupStatus','Malipo yamethibitishwa. Token '+amount.toLocaleString('sw-TZ')+' zimeongezwa kwenye Wallet.');await refreshTopWallet();return}
-   if(['REJECTED','FAILED','CANCELLED','EXPIRED'].includes(String(state.status||'').toUpperCase()))throw new Error(state.rejectionReason||'PawaPay imekataa ombi. Angalia sababu kwenye historia ya Wallet.');
-   setStatus('walletTopupStatus','Thibitisha ombi la USSD kwenye simu yako. Tunakagua hali ya malipo...');
-  }
-  setStatus('walletTopupStatus','Malipo bado hayajathibitishwa. Usirudie kulipa; angalia Wallet tena baadaye.');
- }catch(e){setStatus('walletTopupStatus',e.message||'Malipo hayakukamilika.')}
+  setStatus('walletTopupStatus','Tunatuma ombi lako kwa Admin kwa ajili ya uhakiki...');
+  const response=await fetch('/api/clickpesa/manual/topups',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({amountTzs:amount,phone,note})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'Ombi halijahifadhiwa.');
+  setStatus('walletTopupStatus','Uthibitisho umetumwa. Ombi lako linasubiri ukaguzi wa malipo. Salio litaongezwa baada ya Admin kuthibitisha malipo kwenye ClickPesa.');
+  await refreshTopWallet();
+ }catch(e){setStatus('walletTopupStatus',e.message||'Imeshindikana kutuma uthibitisho.')}
  finally{button.disabled=false}
 };
 </script></body></html>
