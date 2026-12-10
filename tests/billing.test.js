@@ -30,6 +30,7 @@ test('legacy SQLite Wallet tables remain available only for one-time PostgreSQL 
 
 test('Pika launch rates migrate existing Admin rows once and preserve later Admin edits', () => {
   const db = setup();
+  db.prepare("DELETE FROM billing_migrations WHERE migration_key='pika_customer_rates_2026_12_10'").run();
   db.prepare("UPDATE admin_pricing SET customer_price=160 WHERE config_key='studio_pika_480p_second_tzs'").run();
   db.prepare("UPDATE admin_pricing SET customer_price=345 WHERE config_key='studio_pika_768p_second_tzs'").run();
   db.prepare("UPDATE admin_pricing SET customer_price=480 WHERE config_key='studio_pika_1080p_second_tzs'").run();
