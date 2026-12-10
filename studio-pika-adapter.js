@@ -53,7 +53,7 @@ export function validatePikaRequest(body = {}) {
   const maxVoiceChars = durationSeconds * 18;
   if (voiceText.length > maxVoiceChars) throw Object.assign(new Error('Mazungumzo ni marefu kwa video hii. Punguza hadi herufi ' + maxVoiceChars + ' ili sauti isikatike.'), { status: 400 });
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(voiceText)) throw Object.assign(new Error('Ondoa alama zisizokubalika kwenye maandishi ya sauti.'), { status: 400 });
-  const voiceId = voice === 'rehema' ? 'sw-TZ-RehemaNeural' : 'sw-TZ-DaudiNeural';
+  const voiceId = voice;
   const imageDataUrl = body.imageDataUrl == null || body.imageDataUrl === '' ? null : body.imageDataUrl;
   if (avatar && imageDataUrl) throw Object.assign(new Error('Chagua avatar au pakia picha yako; usichague vyote kwa pamoja.'), { status: 400 });
   if (imageDataUrl !== null && (typeof imageDataUrl !== 'string' || imageDataUrl.length > 7_000_000 ||
@@ -491,7 +491,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
         const mediaType = String(videoResponse.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
         if (mediaType && !['video/mp4','application/octet-stream','binary/octet-stream'].includes(mediaType)) throw new Error('Aina ya faili la video si MP4.');
         const bytes = await readLimitedVideo(videoResponse);
-        const voiceResult = job.voice_id === 'sw-TZ-RehemaNeural' ? 'Rehema' : job.voice_id === 'sw-TZ-DaudiNeural' ? 'Daudi' : null;
+        const voiceResult = job.voice_id === 'rehema' || job.voice_id === 'sw-TZ-RehemaNeural' ? 'Rehema' : job.voice_id === 'daudi' || job.voice_id === 'sw-TZ-DaudiNeural' ? 'Daudi' : null;
         const expectedKey = 'studio/pika/' + String(req.user.id) + '/' + job.id + '.mp4';
         await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey, Body: bytes, ContentType: 'video/mp4' }));
         if (job.speech_storage_key) await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key })).catch(() => {});
