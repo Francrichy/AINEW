@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 const normalizePhone = value => {
-  let phone = String(value || '').replace(/[\\s()+.-]/g, '');
-  if (/^0[67]\\d{8}$/.test(phone)) phone = '255' + phone.slice(1);
-  else if (/^[67]\\d{8}$/.test(phone)) phone = '255' + phone;
-  return /^255[67]\\d{8}$/.test(phone) ? phone : null;
+  let phone = String(value || '').replace(/[\s()+.-]/g, '');
+  if (/^0[67]\d{8}$/.test(phone)) phone = '255' + phone.slice(1);
+  else if (/^[67]\d{8}$/.test(phone)) phone = '255' + phone;
+  return /^255[67]\d{8}$/.test(phone) ? phone : null;
 };
 
 export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
