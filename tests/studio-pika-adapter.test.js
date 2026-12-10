@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculatePikaPrice, validatePikaRequest, parsePikaUrl } from '../studio-pika-adapter.js';
 
-test('Pika pricing uses current FX and configured markup for all launch resolutions', () => {
-  assert.equal(calculatePikaPrice(5, '480p', 2600, 4).customerPricePerSecondTzs, 160);
-  assert.equal(calculatePikaPrice(5, '480p', 2600, 4).estimatedChargeTzs, 800);
-  assert.equal(calculatePikaPrice(10, '480p', 2600, 4).estimatedChargeTzs, 1600);
-  assert.equal(calculatePikaPrice(5, '768p', 2600, 4).estimatedChargeTzs, 1040);
-  assert.equal(calculatePikaPrice(5, '1080p', 2600, 4).estimatedChargeTzs, 1820);
+test('Pika pricing uses the approved Billing Admin customer rates for all launch resolutions', () => {
+  assert.equal(calculatePikaPrice(5, '480p', 2600, 4).customerPricePerSecondTzs, 180);
+  assert.equal(calculatePikaPrice(5, '480p', 2600, 4).estimatedChargeTzs, 900);
+  assert.equal(calculatePikaPrice(10, '480p', 2600, 4).estimatedChargeTzs, 1800);
+  assert.equal(calculatePikaPrice(5, '768p', 2600, 4).estimatedChargeTzs, 1800);
+  assert.equal(calculatePikaPrice(5, '1080p', 2600, 4).estimatedChargeTzs, 2475);
 });
 
 test('Pika request accepts 5, 10 and 15 second clips and the three agreed resolutions', () => {
@@ -44,12 +44,12 @@ test('Pika media URLs require HTTPS and an approved Pika host', () => {
 
 test('Pika estimate includes separately priced Tanzanian Swahili speech when requested', () => {
   const estimate = calculatePikaPrice(5, '480p', 2600, 4, 'Habari', 15);
-  assert.equal(estimate.videoChargeTzs, 800);
+  assert.equal(estimate.videoChargeTzs, 900);
   assert.equal(estimate.speechChargeTzs, 1);
-  assert.equal(estimate.estimatedChargeTzs, 801);
+  assert.equal(estimate.estimatedChargeTzs, 901);
   const noSpeech = calculatePikaPrice(5, '480p', 2600, 4, '');
   assert.equal(noSpeech.speechChargeTzs, 0);
-  assert.equal(noSpeech.estimatedChargeTzs, 800);
+  assert.equal(noSpeech.estimatedChargeTzs, 900);
 });
 
 test('Pika request carries only bounded Rehema or Daudi speech text', () => {

@@ -9,11 +9,12 @@ const AVATAR_FILES = { ngina: 'ngina-full.jpg', ethan: 'ethan-full.jpg' };
 const PIKA_API = 'https://api.dev.pika.art';
 const MODEL_PATH = '/v1/media/pika/pika-h3-flex';
 const RESOLUTION_USD_PER_SECOND = Object.freeze({ '480p': 0.01, '768p': 0.02, '1080p': 0.035 });
-const CUSTOMER_PRICE_TZS_PER_SECOND = Object.freeze({ '480p': 160 });
+const CUSTOMER_PRICE_KEYS = Object.freeze({ '480p': 'studio_pika_480p_second_tzs', '768p': 'studio_pika_768p_second_tzs', '1080p': 'studio_pika_1080p_second_tzs' });
+const CUSTOMER_PRICE_TZS_PER_SECOND = Object.freeze({ '480p': 180, '768p': 360, '1080p': 495 });
 const ALLOWED_DURATIONS = new Set([5, 10, 15]);
 const ALLOWED_RATIOS = new Set(['21:9','16:9','3:2','4:3','5:4','1:1','4:5','3:4','2:3','9:16','9:21']);
 
-export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup = 4, voiceText = '', speechRateUsdPerMillion = 15) {
+export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup = 4, voiceText = '', speechRateUsdPerMillion = 15, customerPriceOverride = null) {
   const seconds = Number(durationSeconds);
   const rateUsd = RESOLUTION_USD_PER_SECOND[resolution];
   const fx = Number(usdTzs);
@@ -23,7 +24,9 @@ export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup =
     throw new Error('Muda, ubora au viwango vya bei vya Mlimani Lab 2.0 si sahihi.');
   }
   const providerCostTzs = rateUsd * fx;
-  const customerPricePerSecondTzs = CUSTOMER_PRICE_TZS_PER_SECOND[resolution] ?? Math.ceil(providerCostTzs * multiplier - 1e-9);
+  const customerPricePerSecondTzs = Number.isFinite(Number(customerPriceOverride)) && customerPriceOverride !== null
+    ? Number(customerPriceOverride)
+    : (CUSTOMER_PRICE_TZS_PER_SECOND[resolution] ?? Math.ceil(providerCostTzs * multiplier - 1e-9));
   const speechChargeTzs = calculateSpeechChargeTzs(voiceText, fx, multiplier, speechRateUsdPerMillion);
   return {
     providerCostUsdPerSecond: rateUsd,
@@ -153,6 +156,13 @@ function exchangeRate(db, env) {
 function markupMultiplier(db) {
   const configured = Number(db.prepare("SELECT customer_price FROM admin_pricing WHERE config_key='markup_multiplier'").get()?.customer_price || 4);
   return Number.isFinite(configured) && configured >= 1 ? configured : 4;
+}
+
+function customerPricePerSecond(db, resolution) {
+  const key = CUSTOMER_PRICE_KEYS[resolution];
+  if (!key) return 0;
+  const row = db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(key);
+  return row ? Number(row.customer_price) : 0;
 }
 
 export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R2_BUCKET, pluginTestAllowed = () => false, persistentStore = null }) {
@@ -347,7 +357,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
       const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio, voiceText: req.query.voiceText, voice: req.query.voice });
       const speechRate = Number(env.AZURE_TTS_USD_PER_MILLION_CHARS);
       if (input.voiceText && (!Number.isFinite(speechRate) || speechRate <= 0)) throw Object.assign(new Error('Bei ya Azure Speech haijawekwa. Admin anahitaji kusanidi AZURE_TTS_USD_PER_MILLION_CHARS.'), { status: 503 });
-      const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate);
+      const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate, customerPricePerSecond(db, input.resolution));
       const walletBalanceTzs = await cashWalletBalance(pool, req.user.id);
       const configured = Boolean(pikaConfig(env) && studioS3 && R2_BUCKET);
       const speechConfigured = !input.voiceText || Boolean(azureSpeechConfig(env));
@@ -358,12 +368,12 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
         providerCostUsdPerSecond: pricing.providerCostUsdPerSecond,
         estimatedChargeTzs: pricing.estimatedChargeTzs, videoChargeTzs: pricing.videoChargeTzs, speechChargeTzs: pricing.speechChargeTzs, walletBalanceTzs,
         shortfallTzs: Math.max(0, pricing.estimatedChargeTzs - walletBalanceTzs),
-        endpointConfigured: configured, priceConfigured: true,
+        endpointConfigured: configured, priceConfigured: pricing.customerPricePerSecondTzs > 0,
         voice: input.voice, voiceConfigured: speechConfigured,
-        enabled: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() === 'true' && Boolean(configured && speechConfigured && pricing.estimatedChargeTzs > 0 && walletBalanceTzs >= pricing.estimatedChargeTzs),
+        enabled: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() === 'true' && Boolean(configured && speechConfigured && pricing.customerPricePerSecondTzs > 0 && pricing.estimatedChargeTzs > 0 && walletBalanceTzs >= pricing.estimatedChargeTzs),
         note: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true' ? 'Uzalishaji wa wateja bado umezimwa wakati wa majaribio ya ndani.' : !configured ? 'Huduma ya video au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' :
           !speechConfigured ? 'Azure Speech haijaunganishwa. Weka AZURE_SPEECH_KEY na AZURE_SPEECH_REGION au ondoa maandishi ya sauti.' :
-          walletBalanceTzs < pricing.estimatedChargeTzs ? 'Salio la Wallet halitoshi.' : ''
+          pricing.customerPricePerSecondTzs <= 0 ? 'Bei ya ubora huu haijawekwa na Admin.' : walletBalanceTzs < pricing.estimatedChargeTzs ? 'Salio la Wallet halitoshi.' : ''
       });
     } catch (error) {
       res.status(error.status || 400).json({ error: error.message });
@@ -380,7 +390,8 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
       if (input.voiceText && !azureSpeechConfig(env)) throw Object.assign(new Error('Azure Speech haijaunganishwa. Weka AZURE_SPEECH_KEY na AZURE_SPEECH_REGION.'), { status: 503 });
       const speechRate = Number(env.AZURE_TTS_USD_PER_MILLION_CHARS);
       if (input.voiceText && (!Number.isFinite(speechRate) || speechRate <= 0)) throw Object.assign(new Error('Bei ya Azure Speech haijawekwa. Admin anahitaji kusanidi AZURE_TTS_USD_PER_MILLION_CHARS.'), { status: 503 });
-      pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate);
+      pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), input.voiceText, speechRate, customerPricePerSecond(db, input.resolution));
+      if (pricing.customerPricePerSecondTzs <= 0) throw Object.assign(new Error('Bei ya ubora huu haijawekwa na Admin.'), { status: 503 });
       if (Number(req.body?.expectedChargeTzs) !== pricing.estimatedChargeTzs) throw Object.assign(new Error('Bei imebadilika. Kagua makadirio mapya kabla ya kuendelea.'), { status: 409 });
       if (await cashWalletBalance(pool, req.user.id) < pricing.estimatedChargeTzs) throw Object.assign(new Error('Salio la Wallet halitoshi.'), { status: 402 });
     } catch (error) {

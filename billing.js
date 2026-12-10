@@ -19,6 +19,9 @@ const DEFAULT_PRICING = [
   ['studio_voice_minute_tzs', 'Mlimani Studio Voice-over kwa dakika', 'studio_voice', 'per_minute', 0, 0, 'TZS', 'Bei ya mteja kwa dakika ya sauti; weka baada ya kuthibitisha gharama za provider.'],
   ['studio_ltx25_720p_second_tzs', 'LTX-2.5 Video 720p kwa sekunde', 'studio_video', 'per_second', 0, 345, 'TZS', 'Bei iliyoidhinishwa na Admin: TZS 345 kwa sekunde. Uzalishaji unabaki umezimwa mpaka LTX endpoint na R2 vithibitishwe.'],
   ['studio_ltx25_1080p_second_tzs', 'LTX-2.5 Video 1080p kwa sekunde', 'studio_video', 'per_second', 0, 480, 'TZS', 'Bei ya kuanzia iliyoidhinishwa: TZS 480 kwa sekunde; Admin anaweza kuibadilisha. Uzalishaji unabaki umezimwa mpaka LTX endpoint na R2 vithibitishwe.'],
+  ['studio_pika_480p_second_tzs', 'Mlimani Labs Video 480p kwa sekunde (Pika)', 'studio_video', 'per_second', 27.9, 180, 'TZS', 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 180/sec.'],
+  ['studio_pika_768p_second_tzs', 'Mlimani Labs Video 768p kwa sekunde (Pika)', 'studio_video', 'per_second', 55.8, 360, 'TZS', 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 360/sec.'],
+  ['studio_pika_1080p_second_tzs', 'Mlimani Labs Video 1080p kwa sekunde (Pika)', 'studio_video', 'per_second', 97.65, 495, 'TZS', 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 495/sec.'],
   ['studio_film_minute_tzs', 'Legacy · Studio Film kwa dakika (haitumiki)', 'studio_film', 'legacy_per_minute', 0, 0, 'TZS', 'Mpangilio wa zamani; Long Video Creator sasa hutumia bei kwa sekunde.'],
   ['studio_film_second_tzs', 'Long Video Creator kwa sekunde', 'studio_film', 'per_second', 0, 0, 'TZS', 'Bei ya kila sekunde ya video iliyozalishwa; weka baada ya kuthibitisha gharama za provider na rendering. Huduma hubaki imezimwa bei ikiwa 0.'],
   ['studio_animation_tzs', 'Mlimani Animation Studio kwa kazi', 'studio_animation', 'per_animation', 0, 0, 'TZS', 'Bei ya mteja kwa animation moja; weka baada ya kuchagua model na kuthibitisha gharama za Replicate.'],
@@ -119,6 +122,21 @@ export function initializeBilling(db) {
     });
     applyLtxPricing();
   }
+  const pikaPricingMigration = db.prepare("SELECT 1 FROM billing_migrations WHERE migration_key='pika_customer_rates_2026_12_10'").get();
+  if (!pikaPricingMigration) {
+    const applyPikaPricing = db.transaction(() => {
+      const rates = [
+        ['studio_pika_480p_second_tzs', 180, 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 180/sec.'],
+        ['studio_pika_768p_second_tzs', 360, 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 360/sec.'],
+        ['studio_pika_1080p_second_tzs', 495, 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 495/sec.']
+      ];
+      const update = db.prepare('UPDATE admin_pricing SET customer_price=?,notes=?,updated_at=? WHERE config_key=?');
+      for (const [key, price, notes] of rates) update.run(price, notes, now, key);
+      db.prepare("INSERT INTO billing_migrations(migration_key,applied_at) VALUES('pika_customer_rates_2026_12_10',?)").run(now);
+    });
+    applyPikaPricing();
+  }
+
   db.prepare("DELETE FROM admin_pricing WHERE config_key IN ('video_5s_tzs','video_realistic_5s_tzs','video_stylized_5s_tzs','video_cartoon_5s_tzs','studio_video_second_tzs','studio_motion_second_tzs','studio_avatar_video_second_tzs','fal_image_tzs','fal_video_second_tzs','fal_music_minute_tzs','fal_voice_1000_chars_tzs','fal_speech_minute_tzs','fal_animation_tzs','fal_motion_second_tzs','fal_avatar_video_second_tzs','fal_talking_photo_second_tzs')").run();
 
   db.prepare(`INSERT OR IGNORE INTO admin_pricing
