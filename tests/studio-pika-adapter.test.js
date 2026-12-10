@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculatePikaPrice, validatePikaRequest, parsePikaUrl } from '../studio-pika-adapter.js';
+import { calculatePikaPrice, validatePikaRequest, parsePikaUrl, buildPikaPrompt } from '../studio-pika-adapter.js';
 
 test('Pika pricing uses the approved Billing Admin customer rates for all launch resolutions', () => {
   assert.equal(calculatePikaPrice(5, '480p', 2600, 4).customerPricePerSecondTzs, 180);
@@ -8,6 +8,13 @@ test('Pika pricing uses the approved Billing Admin customer rates for all launch
   assert.equal(calculatePikaPrice(10, '480p', 2600, 4).estimatedChargeTzs, 1800);
   assert.equal(calculatePikaPrice(5, '768p', 2600, 4).estimatedChargeTzs, 1800);
   assert.equal(calculatePikaPrice(5, '1080p', 2600, 4).estimatedChargeTzs, 2475);
+});
+
+test('Pika native audio and dialogue do not add a separate speech charge', () => {
+  const estimate = calculatePikaPrice(5, '480p', 2600, 4);
+  assert.equal(estimate.videoChargeTzs, 900);
+  assert.equal(estimate.speechChargeTzs, 0);
+  assert.equal(estimate.estimatedChargeTzs, 900);
 });
 
 test('Pika request accepts 5, 10 and 15 second clips and the three agreed resolutions', () => {
@@ -42,19 +49,14 @@ test('Pika media URLs require HTTPS and an approved Pika host', () => {
   assert.throws(() => parsePikaUrl('https://cdn.pika.art/signed', { upload: true }), /seva salama ya huduma/);
 });
 
-test('Pika estimate includes separately priced Tanzanian Swahili speech when requested', () => {
-  const estimate = calculatePikaPrice(5, '480p', 2600, 4, 'Habari', 15);
-  assert.equal(estimate.videoChargeTzs, 900);
-  assert.equal(estimate.speechChargeTzs, 1);
-  assert.equal(estimate.estimatedChargeTzs, 901);
-  const noSpeech = calculatePikaPrice(5, '480p', 2600, 4, '');
-  assert.equal(noSpeech.speechChargeTzs, 0);
-  assert.equal(noSpeech.estimatedChargeTzs, 900);
-});
-
-test('Pika request carries only bounded Rehema or Daudi speech text', () => {
+test('Pika request carries bounded dialogue and asks the model for synchronized native speech and lip movement', () => {
   const result = validatePikaRequest({ prompt: 'Product film', durationSeconds: 10, voice: 'daudi', voiceText: 'Karibu Tanzania' });
-  assert.equal(result.voiceId, 'sw-TZ-DaudiNeural');
+  assert.equal(result.voiceId, 'daudi');
   assert.equal(result.voiceText, 'Karibu Tanzania');
   assert.throws(() => validatePikaRequest({ prompt: 'Product film', durationSeconds: 5, voiceText: 'x'.repeat(91) }), /herufi 90/);
+  const prompt = buildPikaPrompt(result.prompt, result.voiceText, result.voice);
+  assert.match(prompt, /Karibu Tanzania/);
+  assert.match(prompt, /natural adult Tanzanian man/);
+  assert.match(prompt, /synchronized native stereo audio and natural mouth movements/);
+  assert.throws(() => validatePikaRequest({ prompt: 'x'.repeat(8000), durationSeconds: 5, voiceText: 'Habari' }), /Punguza maelezo ya video/);
 });

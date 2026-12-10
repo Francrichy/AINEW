@@ -16,7 +16,6 @@
     "jsonwebtoken": "^9.0.2",
     "@aws-sdk/client-s3": "^3.900.0",
     "@aws-sdk/s3-request-presigner": "^3.900.0",
-    "pg": "^8.16.3",
-    "ffmpeg-static": "^5.2.0"
+    "pg": "^8.16.3"
   }
 }
