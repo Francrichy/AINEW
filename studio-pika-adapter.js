@@ -10,7 +10,7 @@ const PIKA_API = 'https://api.dev.pika.art';
 const MODEL_PATH = '/v1/media/pika/pika-h3-flex';
 const RESOLUTION_USD_PER_SECOND = Object.freeze({ '480p': 0.01, '768p': 0.02, '1080p': 0.035 });
 const CUSTOMER_PRICE_KEYS = Object.freeze({ '480p': 'studio_pika_480p_second_tzs', '768p': 'studio_pika_768p_second_tzs', '1080p': 'studio_pika_1080p_second_tzs' });
-const CUSTOMER_PRICE_TZS_PER_SECOND = Object.freeze({ '480p': 160, '768p': 345, '1080p': 480 });
+const CUSTOMER_PRICE_TZS_PER_SECOND = Object.freeze({ '480p': 180, '768p': 360, '1080p': 495 });
 const ALLOWED_DURATIONS = new Set([5, 10, 15]);
 const ALLOWED_RATIOS = new Set(['21:9','16:9','3:2','4:3','5:4','1:1','4:5','3:4','2:3','9:16','9:21']);
 
