@@ -671,18 +671,27 @@ async function getVideoEstimate(){
  const d=await readStudioApiJson(r,'Makadirio ya video');if(!r.ok)throw new Error(d.error||'Imeshindikana kupata makadirio');return d;
 }
 async function refreshVideoEstimate(){
+ const button=$('generateVideo');
  if(!auth()){
   setStatus('videoPriceEstimate','Ingia ili kuona makadirio ya bei.');
-  $('generateVideo').disabled=true;return;
+  button.disabled=true;button.title='Ingia kwanza ili kuendelea.';return;
  }
+ button.disabled=true;
  try{
   const d=await getVideoEstimate();
-  const speechChargeTzs=Number(d.speechChargeTzs||0);const lines='Makadirio: TZS '+Number(d.estimatedChargeTzs).toLocaleString('sw-TZ');
+  const lines='Makadirio: TZS '+Number(d.estimatedChargeTzs||0).toLocaleString('sw-TZ');
+  if(d.enabled){
    setStatus('videoPriceEstimate',lines);
-  $('generateVideo').disabled=!d.enabled;
+   button.disabled=false;button.title='';
+  }else{
+   const reason=d.note||'Huduma ya kutengeneza video haijawezeshwa kwa sasa.';
+   setStatus('videoPriceEstimate',reason+' '+lines+' Hakuna malipo yaliyofanyika.');
+   button.disabled=true;button.title=reason;
+  }
  }catch(e){
-  setStatus('videoPriceEstimate','Makadirio ya bei hayapatikani kwa sasa.');
-  $('generateVideo').disabled=true;
+  const reason=e&&e.message?e.message:'Hitilafu haijajulikana.';
+  setStatus('videoPriceEstimate','Imeshindikana kupata makadirio ya bei: '+reason+' Hakuna malipo yaliyofanyika.');
+  button.disabled=true;button.title=reason;
  }
 }
 $('aiResolution').addEventListener('change',refreshVideoEstimate);
@@ -769,7 +778,7 @@ async function generateAiVideo({skipConfirm=false}={}){
   localStorage.removeItem('mlimani-ml2-job');
   setStatus('aiVideoStatus','Video imekamilika. Ubora: '+resolution+'. Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+(latest.speechVoice?'. Mazungumzo ya '+latest.speechVoice+' yameunganishwa.':'.')+' Sikiliza au pakua MP4.');
  }catch(e){setStatus('aiVideoStatus',e.message)}
- finally{$('generateVideo').disabled=false;refreshVideoEstimate()}
+ finally{refreshVideoEstimate()}
 }
 $('sendVideoFeedback').onclick=async()=>{
  const token=auth();if(!token||!lastCompletedVideoJobId){setStatus('videoFeedbackStatus','Ingia tena ili kutuma mrejesho.');return}
@@ -798,7 +807,7 @@ async function refreshStudioAccountStatus(){
   const d=await r.json().catch(()=>({}));
   if(r.status===401||!d.loggedIn){localStorage.removeItem('t');box.innerHTML='<span class="account-label">Hujaingia kwenye akaunti</span><a href="/login">Ingia</a><a href="/register">Jisajili</a>';const gen=$('generateVideo');if(gen){gen.disabled=true;gen.textContent='Ingia ili kutengeneza video'}return}
   box.innerHTML='<span class="account-label">Umeingia: '+String(d.name||d.email||'Akaunti').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</span><button type="button" id="studioLogout">Toka</button>';
-  const gen=$('generateVideo');if(gen){gen.disabled=false;gen.textContent='Tengeneza Video'}
+  const gen=$('generateVideo');if(gen){gen.textContent='Tengeneza Video'}
   $('studioLogout').onclick=()=>{localStorage.removeItem('t');location.href='/'};
  }catch(e){box.innerHTML='<span class="account-label">Hali ya akaunti haijathibitishwa</span><a href="/login">Ingia</a>'}
 }
