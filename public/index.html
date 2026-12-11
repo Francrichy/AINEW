@@ -126,9 +126,6 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <section class="contact-footer" id="contact-us"><div><h2>Contact Us</h2><p>Una swali au unahitaji msaada? Tutumie ujumbe kupitia fomu hii.</p></div><form class="contact-form" id="contactForm"><input name="name" type="text" maxlength="100" autocomplete="name" placeholder="Jina lako" aria-label="Jina lako" required><input name="email" type="email" maxlength="254" autocomplete="email" placeholder="Email yako" aria-label="Email yako" required><input name="subject" type="text" maxlength="160" placeholder="Mada ya ujumbe" aria-label="Mada ya ujumbe" required><textarea name="message" maxlength="5000" placeholder="Andika ujumbe wako..." aria-label="Ujumbe wako" required></textarea><label class="contact-honeypot" aria-hidden="true">Usijaze<input name="website" tabindex="-1" autocomplete="off"></label><button type="submit">Send Message</button><div class="contact-status" id="contactStatus" role="status" aria-live="polite"></div></form></section>
 </div>
 <script>
-document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/production-studio.html?mode=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});
-
-<script>
 (function(){
  const form=document.getElementById('contactForm');if(!form)return;
  const status=document.getElementById('contactStatus'),button=form.querySelector('button[type="submit"]');
