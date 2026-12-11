@@ -127,6 +127,7 @@ app.post('/api/contact', async (req, res) => {
   if (!env.RESEND_API_KEY || !env.CONTACT_FROM) {
     return res.status(503).json({ error: 'Huduma ya kutuma ujumbe haijawezeshwa kwa sasa. Tafadhali jaribu tena baadaye.' });
   }
+  recent.push(now); contactRateLimits.set(ip, recent);
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -145,7 +146,6 @@ app.post('/api/contact', async (req, res) => {
       console.error('Contact email provider error:', response.status, data.message || data.name || 'unknown');
       return res.status(502).json({ error: 'Imeshindikana kutuma ujumbe kwa sasa. Tafadhali jaribu tena baadaye.' });
     }
-    recent.push(now); contactRateLimits.set(ip, recent);
     return res.json({ ok: true, message: 'Asante! Ujumbe wako umepokelewa.' });
   } catch (error) {
     console.error('Contact email error:', error.message);
