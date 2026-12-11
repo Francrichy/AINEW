@@ -56,6 +56,11 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 .account-state .action{border:1px solid #65421b;background:#21180e;color:#ffd27a;border-radius:9px;padding:8px 10px;cursor:pointer}
 @media(max-width:720px){.account-state{justify-content:flex-start}.account-state .account-label{padding:6px 8px}}
 
+
+.contact-footer{border-top:1px solid #ffffff18;margin-top:40px;padding:34px 0 28px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(280px,1.2fr);gap:28px;color:var(--text)}
+.contact-footer h2{margin:0 0 8px;font-size:1.35rem}.contact-footer p{color:var(--muted);font-size:.88rem;line-height:1.6;margin:0}
+.contact-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.contact-form input,.contact-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:#100e18;color:var(--text);padding:12px;font:inherit}.contact-form textarea{grid-column:1/-1;min-height:110px;resize:vertical}.contact-form button{justify-self:start;border:0;border-radius:10px;padding:12px 20px;background:linear-gradient(105deg,#a78bfa,#e879f9);color:#170e21;font-weight:850;cursor:pointer}.contact-form button:disabled{opacity:.6;cursor:wait}.contact-status{grid-column:1/-1;min-height:1.2em;color:var(--muted);font-size:.85rem}.contact-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+@media(max-width:700px){.contact-footer{grid-template-columns:1fr;gap:18px}.contact-form{grid-template-columns:1fr}.contact-form textarea,.contact-status{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -70,30 +75,25 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 <div class="hero-copy">
 <div class="eyebrow">✦ THE AI VIDEO CREATION STUDIO</div>
 <h1>Dream it.<br>Create it.<br><em>See it move.</em></h1>
-<p class="lead">Turn your ideas into stunning AI videos with motion and sound. Create 480p, 720p or 1080p clips in one simple creative studio.</p>
+<p class="lead">Tengeneza video za biashara, matangazo na mitandao ya kijamii kwa urahisi kwa kutumia AI.</p>
 <div class="hero-actions"><a class="action primary" href="/production-studio.html?mode=video">Start Creating Video ↗</a></div>
-<div class="trust"><span>✦ Text to Video</span><span>▶ 480p · 720p · 1080p</span><span>♫ Motion & Sound</span></div>
+
 </div>
 <div class="showreel" id="showcase" aria-label="Mlimani AI homepage video showcase">
 <video class="showreel-video" src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/FASHION.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Fashion video showcase"></video>
-<div class="reel-top"><span class="reel-tag">MLIMANI AI SHOWCASE</span><span class="reel-tag">VIDEO PREVIEW</span></div>
-<div class="reel-caption"><strong>Ideas brought to life.</strong><span>Explore examples of AI video creation</span></div>
+
 </div>
 </section>
 <section class="section" id="video-examples">
-<div class="section-head"><div><h2>Explore what you can create</h2><p>Real video examples playing automatically. These are showcase previews, not selectable assets.</p></div></div>
-<div class="showcase-grid"><article class="showcase-card"><img src="https://images.unsplash.com/photo-1758613656365-5195c3b96ba3?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000" alt="African woman creator holding a camera in a studio" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1"><strong>Creator at work</strong></article>
+<div class="section-head"><div><h2>Explore what you can create</h2></div></div>
+<div class="showcase-grid"><article class="showcase-card"><img src="https://images.unsplash.com/photo-1758613656365-5195c3b96ba3?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000" alt="African woman creator holding a camera in a studio" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1"><strong>Ubunifu na Utengenezaji</strong></article>
 
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/FOREST.mp4" autoplay muted loop playsinline preload="none"></video><strong>Forest scenes</strong></article>
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/NATURE.mp4" autoplay muted loop playsinline preload="none"></video><strong>Nature stories</strong></article>
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/SAVANA.mp4" autoplay muted loop playsinline preload="none"></video><strong>Savannah landscapes</strong></article>
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/TRAFFIC%20JAM.mp4" autoplay muted loop playsinline preload="none"></video><strong>City moments</strong></article>
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/WATER%20FALLS.mp4" autoplay muted loop playsinline preload="none"></video><strong>Water & motion</strong></article><article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/BUSINESS%20DAY%20TIME.mp4" autoplay muted loop playsinline preload="none"></video><strong>Business & lifestyle</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/FOREST.mp4" autoplay muted loop playsinline preload="none"></video><strong>Mandhari ya Misitu</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/NATURE.mp4" autoplay muted loop playsinline preload="none"></video><strong>Asili</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/SAVANA.mp4" autoplay muted loop playsinline preload="none"></video><strong>Mandhari ya Savana</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/TRAFFIC%20JAM.mp4" autoplay muted loop playsinline preload="none"></video><strong>Maisha ya Mjini</strong></article>
+<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/WATER%20FALLS.mp4" autoplay muted loop playsinline preload="none"></video><strong>Maporomoko ya Maji</strong></article><article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/BUSINESS%20DAY%20TIME.mp4" autoplay muted loop playsinline preload="none"></video><strong>Biashara na Maisha</strong></article>
 </div>
-</section>
-<section class="section">
-<div class="section-head"><div><h2>Start with your video idea</h2><p>Describe the video you want, then continue directly to the video creator.</p></div></div>
-<form class="prompt-card" id="promptForm"><input id="idea" type="search" autocomplete="off" placeholder="Describe the video you want to create…" aria-label="Describe your video idea"><button type="submit">Create Video ↗</button></form>
 </section>
 <section class="section">
 <div class="section-head"><div><h2>Made for creators and businesses</h2><p>From first idea to finished video.</p></div></div>
@@ -123,9 +123,29 @@ footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-siz
 </section>
 </main>
 <footer><span>© Mlimani Labs Studio</span><span>Dream it. Create it. Bring it to life.</span></footer>
+<section class="contact-footer" id="contact-us"><div><h2>Contact Us</h2><p>Una swali au unahitaji msaada? Tutumie ujumbe kupitia fomu hii.</p></div><form class="contact-form" id="contactForm"><input name="name" type="text" maxlength="100" autocomplete="name" placeholder="Jina lako" aria-label="Jina lako" required><input name="email" type="email" maxlength="254" autocomplete="email" placeholder="Email yako" aria-label="Email yako" required><input name="subject" type="text" maxlength="160" placeholder="Mada ya ujumbe" aria-label="Mada ya ujumbe" required><textarea name="message" maxlength="5000" placeholder="Andika ujumbe wako..." aria-label="Ujumbe wako" required></textarea><label class="contact-honeypot" aria-hidden="true">Usijaze<input name="website" tabindex="-1" autocomplete="off"></label><button type="submit">Send Message</button><div class="contact-status" id="contactStatus" role="status" aria-live="polite"></div></form></section>
 </div>
 <script>
 document.getElementById('promptForm').addEventListener('submit',event=>{event.preventDefault();const idea=document.getElementById('idea').value.trim();location.href='/production-studio.html?mode=video'+(idea?'&prompt='+encodeURIComponent(idea):'')});
+
+<script>
+(function(){
+ const form=document.getElementById('contactForm');if(!form)return;
+ const status=document.getElementById('contactStatus'),button=form.querySelector('button[type="submit"]');
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(!form.reportValidity())return;
+  button.disabled=true;status.textContent='Tunatuma ujumbe wako...';
+  const values=Object.fromEntries(new FormData(form).entries());
+  try{
+   const response=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kutuma ujumbe.');
+   form.reset();status.textContent=data.message||'Asante! Ujumbe wako umepokelewa.';
+  }catch(error){status.textContent=error.message||'Imeshindikana kutuma ujumbe. Tafadhali jaribu tena.'}
+  finally{button.disabled=false}
+ });
+})();
+</script>
 </script>
 
 <script>
