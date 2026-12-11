@@ -105,6 +105,55 @@ app.get('/register', (_req, res) => res.sendFile(path.join(__dirname, 'public', 
 app.get('/login', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Public Contact Us form. The destination and mail-provider credentials stay server-side.
+const contactRateLimits = new Map();
+app.post('/api/contact', async (req, res) => {
+  const now = Date.now();
+  const ip = String(req.ip || 'unknown');
+  const previous = contactRateLimits.get(ip) || [];
+  const recent = previous.filter(ts => now - ts < 60 * 60 * 1000);
+  if (recent.length >= 5) return res.status(429).json({ error: 'Umetuma ujumbe mara nyingi. Tafadhali jaribu tena baadaye.' });
+  if (contactRateLimits.size > 1000) contactRateLimits.clear();
+  const { name, email, subject, message, website } = req.body || {};
+  if (website) return res.json({ ok: true });
+  const clean = value => String(value || '').trim();
+  const safeName = clean(name).slice(0, 100);
+  const safeEmail = clean(email).slice(0, 254);
+  const safeSubject = clean(subject).slice(0, 160);
+  const safeMessage = clean(message).slice(0, 5000);
+  if (safeName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(safeEmail) || safeSubject.length < 3 || safeMessage.length < 10) {
+    return res.status(400).json({ error: 'Tafadhali jaza jina, email sahihi, mada na ujumbe wenye maelezo ya kutosha.' });
+  }
+  if (!env.RESEND_API_KEY || !env.CONTACT_FROM) {
+    return res.status(503).json({ error: 'Huduma ya kutuma ujumbe haijawezeshwa kwa sasa. Tafadhali jaribu tena baadaye.' });
+  }
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        from: env.CONTACT_FROM,
+        to: [env.CONTACT_EMAIL || 'francrichy@gmail.com'],
+        reply_to: safeEmail,
+        subject: '[Mlimani Labs Contact] ' + safeSubject,
+        text: 'Jina: ' + safeName + '\\nEmail: ' + safeEmail + '\\nMada: ' + safeSubject + '\\n\\nUjumbe:\\n' + safeMessage,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error('Contact email provider error:', response.status, data.message || data.name || 'unknown');
+      return res.status(502).json({ error: 'Imeshindikana kutuma ujumbe kwa sasa. Tafadhali jaribu tena baadaye.' });
+    }
+    recent.push(now); contactRateLimits.set(ip, recent);
+    return res.json({ ok: true, message: 'Asante! Ujumbe wako umepokelewa.' });
+  } catch (error) {
+    console.error('Contact email error:', error.message);
+    return res.status(502).json({ error: 'Imeshindikana kutuma ujumbe kwa sasa. Tafadhali jaribu tena baadaye.' });
+  }
+});
+
+
 try { db.exec('alter table users add column phone text'); } catch {}
 db.exec('create unique index if not exists users_phone on users(phone)');
 const persistentUsers = createPersistentUserStore({ db, env });
