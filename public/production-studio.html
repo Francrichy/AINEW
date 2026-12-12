@@ -160,6 +160,11 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 #ai #ml2ImageMode,#ai #ml2ImagePanel{display:none!important}
 .wallet-pay-guide{margin:9px 0;border:1px solid #40364d;border-radius:12px;background:#100e17;overflow:hidden}.wallet-pay-guide>summary{padding:13px 14px;cursor:pointer;font-weight:800;color:#ffd27a;list-style-position:inside}.wallet-pay-guide[open]>summary{border-bottom:1px solid #40364d;background:#21180e}.wallet-pay-guide .advanced-inner{padding:12px 16px;color:#e8e3dc;line-height:1.55}.wallet-pay-guide ol{padding-left:22px;margin:8px 0 14px}.wallet-pay-guide li{margin:5px 0}.wallet-pay-guide code{color:#ffd27a;background:#21180e;padding:2px 5px;border-radius:5px}
 #refreshWalletHistory{min-height:32px;padding:6px 11px;font-size:.78rem;line-height:1.2;border-radius:8px;width:auto;flex:0 0 auto;}
+
+.contact-footer{border-top:1px solid #ffffff18;margin-top:40px;padding:34px 0 28px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(280px,1.2fr);gap:28px;color:var(--text)}
+.contact-footer h2{margin:0 0 8px;font-size:1.35rem}.contact-footer p{color:var(--muted);font-size:.88rem;line-height:1.6;margin:0}
+.contact-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.contact-form input,.contact-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:#100e18;color:var(--text);padding:12px;font:inherit}.contact-form textarea{grid-column:1/-1;min-height:110px;resize:vertical}.contact-form button{justify-self:start;border:0;border-radius:10px;padding:12px 20px;background:linear-gradient(105deg,#a78bfa,#e879f9);color:#170e21;font-weight:850;cursor:pointer}.contact-form button:disabled{opacity:.6;cursor:wait}.contact-status{grid-column:1/-1;min-height:1.2em;color:var(--muted);font-size:.85rem}.contact-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+@media(max-width:700px){.contact-footer{grid-template-columns:1fr;gap:18px}.contact-form{grid-template-columns:1fr}.contact-form textarea,.contact-status{grid-column:auto}}
 </style></head><body>
 <aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB STUDIO</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab Studio</div></aside>
 <header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab Studio">MLIMANI LAB STUDIO</a><nav><a href="/">← Home</a></nav><div class="account-state"><button type="button" id="openWallet">Wallet</button><span id="walletBalanceTop" class="account-label">Salio: —</span><span id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></span></div></header>
@@ -358,6 +363,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <label for="filmScenePrompt">Hamisha mini-clip kwenda Chat Mode</label><textarea id="filmScenePrompt" rows="2" placeholder="Chagua clip unayotaka kuendeleza kama video fupi..."></textarea><div class="actions"><button class="btn soft" id="useFilmScene">Tumia kwenye Chat Mode</button><button class="btn soft" id="downloadFilm">Pakua script</button></div><div class="status" id="filmStatus">Unaweza kuandaa script na storyboard, kisha kuhariri clips moja moja.</div></div></details>
 </div></div></section>
 </main>
+<section class="contact-footer" id="contact-us"><div><h2>Contact Us</h2><p>Una swali au unahitaji msaada? Tutumie ujumbe kupitia fomu hii.</p></div><form class="contact-form" id="contactForm"><input name="name" type="text" maxlength="100" autocomplete="name" placeholder="Jina lako" aria-label="Jina lako" required><input name="email" type="email" maxlength="254" autocomplete="email" placeholder="Email yako" aria-label="Email yako" required><input name="subject" type="text" maxlength="160" placeholder="Mada ya ujumbe" aria-label="Mada ya ujumbe" required><textarea name="message" maxlength="5000" placeholder="Andika ujumbe wako..." aria-label="Ujumbe wako" required></textarea><label class="contact-honeypot" aria-hidden="true">Usijaze<input name="website" tabindex="-1" autocomplete="off"></label><button type="submit">Send Message</button><div class="contact-status" id="contactStatus" role="status" aria-live="polite"></div></form></section>
 <script>
 const $=id=>document.getElementById(id);let cameraStream=null,recorder=null,recordedBlob=null,recordedUrl=null,uploadUrl=null,recordChunks=[],recordStart=0,tick=null,aiJob=null;
 function showTab(name){const active=['record','ai','projects','film','labs'].includes(name)?name:'ai';['record','ai','projects','film','labs'].forEach(id=>{const el=$(id);if(el)el.classList.toggle('hidden',id!==active)});['music'].forEach(id=>$(id).classList.add('hidden'));document.querySelectorAll('.studio-sidebar .side-link').forEach(link=>link.classList.remove('active'));const activeLink=active==='projects'?document.querySelector('.studio-sidebar a[href*="mode=projects"]'):active==='labs'?$('ml2LabsNav'):document.querySelector('.studio-sidebar a[href*="mode=video"]'+(location.hash==='#videoPricing'?'[href*="videoPricing"]':'[href*="creator"]'));if(activeLink)activeLink.classList.add('active');const heading=document.querySelector('.intro h1'),description=document.querySelector('.intro p');if(heading&&description){heading.textContent=active==='projects'?'My Projects':active==='record'?'Video Recorder':active==='film'?'Director Mode':active==='labs'?'Mlimani Lab 2.0 · Internal Test':'Create Video';description.textContent=active==='projects'?'Angalia, pakua au futa video ulizohifadhi kwenye miradi yako.':active==='record'?'Rekodi video au pakia video kutoka kwenye kifaa chako.':active==='film'?'Panga filamu yako kwa mini-clips, storyboard na zana za hiari.':active==='labs'?'Jaribio la kiufundi la ndani la Mlimani Lab 2.0.':'Tengeneza video kwa prompt au picha yako. Chagua aina ya video na muda unaotaka.';}const chat=$('chatModeButton'),director=$('directorModeButton');if(chat&&director){chat.classList.toggle('active',active==='ai');director.classList.toggle('active',active==='film');chat.setAttribute('aria-selected',String(active==='ai'));director.setAttribute('aria-selected',String(active==='film'));}}
@@ -912,4 +918,22 @@ $('walletTopupButton').onclick=async()=>{
  }catch(e){setStatus('walletTopupStatus',e.message||'Imeshindikana kutuma uthibitisho.')}
  finally{button.disabled=false}
 };
-</script></body></html>
+
+(function(){
+ const form=document.getElementById('contactForm');if(!form)return;
+ const status=document.getElementById('contactStatus'),button=form.querySelector('button[type="submit"]');
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(!form.reportValidity())return;
+  button.disabled=true;status.textContent='Tunatuma ujumbe wako...';
+  const values=Object.fromEntries(new FormData(form).entries());
+  try{
+   const response=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kutuma ujumbe.');
+   form.reset();status.textContent=data.message||'Asante! Ujumbe wako umepokelewa.';
+  }catch(error){status.textContent=error.message||'Imeshindikana kutuma ujumbe. Tafadhali jaribu tena.'}
+  finally{button.disabled=false}
+ });
+})();
+</script>
+</body></html>
