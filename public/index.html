@@ -29,7 +29,7 @@ h1{font-size:clamp(2.8rem,5.4vw,5.4rem);line-height:.99;letter-spacing:-.07em;ma
 .showreel:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#08070f66,transparent 65%),linear-gradient(0deg,#08070f 0%,transparent 40%)}
 .reel-top{position:absolute;z-index:2;top:18px;left:18px;right:18px;display:flex;justify-content:space-between;gap:10px}.reel-tag{border:1px solid #ffffff35;background:#09081188;backdrop-filter:blur(12px);padding:8px 11px;border-radius:99px;font-size:.68rem;letter-spacing:.1em;color:#f1e8ff}.reel-play{position:absolute;z-index:2;left:50%;top:44%;transform:translate(-50%,-50%);width:70px;height:70px;border-radius:50%;display:grid;place-items:center;border:1px solid #ffffffb0;background:#120d20a8;color:white;font-size:1.4rem;box-shadow:0 0 0 12px #ffffff12}
 .reel-caption{position:absolute;z-index:2;left:25px;right:25px;bottom:24px}.reel-caption strong{display:block;font-size:1.55rem;letter-spacing:-.04em}.reel-caption span{color:#c8bfd5;font-size:.8rem}
-.showreel-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:transparent}
+.showreel-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center center;z-index:1;background:#090811}
 .showreel-video:not([src]){display:none}
 .showreel-video{display:block}
 .showreel:after{z-index:2}
