@@ -31,6 +31,7 @@ function response() {
 test('Labs test is restricted to the internal account and does not touch Wallet functions', async () => {
   const app = makeApp(), db = makeDb();
   let walletCalls = 0, requestBody;
+  const longPrompt = 'Enoch stands on Mount Hermon. ' + 'Cinematic detail. '.repeat(100);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
     assert.match(url, /pika-h3-flex\/text-to-video$/);
@@ -52,15 +53,18 @@ test('Labs test is restricted to the internal account and does not touch Wallet 
     assert.equal(denied.statusCode, 403);
 
     const accepted = response();
-    await handler({ user: { id: 1, email: 'francrichy@gmail.com' }, body: { prompt: 'A sunrise over the ocean', durationSeconds: 15, resolution: '1080p' } }, accepted);
+    await handler({ user: { id: 1, email: 'francrichy@gmail.com' }, body: { prompt: longPrompt, durationSeconds: 15, resolution: '1080p' } }, accepted);
     assert.equal(accepted.statusCode, 202);
     assert.equal(accepted.body.walletChargedTzs, 0);
-    assert.equal(requestBody.duration, 5);
+    assert.equal(requestBody.duration, 15);
+    assert.equal(requestBody.prompt, longPrompt.trim());
     assert.equal(requestBody.resolution, '480p');
     assert.equal(walletCalls, 0);
     const insert = db.rows.find(row => row.sql.includes('INSERT INTO studio_pika_jobs'));
     assert.ok(insert);
     assert.ok(insert.sql.includes("VALUES(?,?,?,?,?,?,0,NULL,NULL,0,'internal_test'"));
+    assert.equal(insert.args[2], longPrompt.trim());
+    assert.equal(insert.args[3], 15);
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -92,7 +96,7 @@ test('Labs status is restricted and reports readiness without exposing credentia
   handler({ user: { email: 'francrichy@gmail.com' } }, allowed);
   assert.equal(allowed.statusCode, 200);
   assert.equal(allowed.body.ready, true);
-  assert.equal(allowed.body.durationSeconds, 5);
+  assert.equal(allowed.body.durationSeconds, 15);
   assert.equal(allowed.body.resolution, '480p');
   assert.equal(allowed.body.walletChargedTzs, 0);
   assert.equal(JSON.stringify(allowed.body).includes('test-secret'), false);
