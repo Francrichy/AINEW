@@ -91,8 +91,8 @@ export function registerFilmJobRoutes(app, { db, pool, need, env }) {
       const prompt = String(scenes[i]?.prompt || '').trim();
       const duration = Number(scenes[i]?.duration || 15);
       const aspectRatio = ['9:16', '16:9', '1:1'].includes(scenes[i]?.aspectRatio) ? scenes[i].aspectRatio : '16:9';
-      if (prompt.length < 3 || prompt.length > 1600 || ![5, 10, 15].includes(duration)) {
-        return json(res, 400, { error: 'Scene ' + (i + 1) + ' ina maelezo au muda usioruhusiwa.' });
+      if (prompt.length < 3 || prompt.length > 8000 || ![5, 10, 15].includes(duration)) {
+        return json(res, 400, { error: 'Scene ' + (i + 1) + ' ina maelezo (herufi 3 hadi 8,000) au muda usioruhusiwa.' });
       }
       normalized.push({ prompt, duration, aspectRatio });
       totalSeconds += duration;
