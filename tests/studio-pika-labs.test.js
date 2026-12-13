@@ -57,13 +57,13 @@ test('Labs test is restricted to the internal account and does not touch Wallet 
     assert.equal(accepted.statusCode, 202);
     assert.equal(accepted.body.walletChargedTzs, 0);
     assert.equal(requestBody.duration, 15);
-    assert.equal(requestBody.prompt, longPrompt);
+    assert.equal(requestBody.prompt, longPrompt.trim());
     assert.equal(requestBody.resolution, '480p');
     assert.equal(walletCalls, 0);
     const insert = db.rows.find(row => row.sql.includes('INSERT INTO studio_pika_jobs'));
     assert.ok(insert);
     assert.ok(insert.sql.includes("VALUES(?,?,?,?,?,?,0,NULL,NULL,0,'internal_test'"));
-    assert.equal(insert.args[2], longPrompt);
+    assert.equal(insert.args[2], longPrompt.trim());
     assert.equal(insert.args[3], 15);
   } finally { globalThis.fetch = originalFetch; }
 });
