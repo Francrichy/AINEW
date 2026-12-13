@@ -199,10 +199,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
  <button type="button" class="ml2-mode-card" id="ml2ImageMode" data-ml2-mode="image-to-video" aria-pressed="false"><span class="ml2-mode-icon">▧</span><span><strong>Image to Video</strong><small>Animate an image or Mlimani avatar</small></span></button>
 </div>
 <section id="ml2LabsTestPanel" class="panel labs-test-panel hidden" aria-label="Mlimani Lab 2.0 internal test">
- <div class="labs-test-head"><div><span class="pill">MLIMANI LAB 2.0 · PRIVATE TEST</span><h3>Mlimani Lab 2.0 · 5-second test</h3><p class="help">Jaribio la ndani pekee. Ubora umewekwa 480p na muda sekunde tano. Halikati salio la Wallet la mteja.</p></div><span class="labs-test-lock">Gharama ya Wallet: TZS 0</span></div>
+ <div class="labs-test-head"><div><span class="pill">MLIMANI LAB 2.0 · PRIVATE TEST</span><h3>Mlimani Lab 2.0 · 15-second test</h3><p class="help">Jaribio la ndani pekee. Ubora umewekwa 480p na muda sekunde kumi na tano. Halikati salio la Wallet la mteja.</p></div><span class="labs-test-lock">Gharama ya Wallet: TZS 0</span></div>
  <label for="ml2LabsTestPrompt">Maelezo ya jaribio</label>
- <textarea id="ml2LabsTestPrompt" rows="3" maxlength="1200">A cinematic five-second establishing shot of Mount Kilimanjaro at sunrise, soft golden light, natural moving clouds, realistic cinematic photography, smooth camera movement, no text.</textarea>
- <div class="actions"><button type="button" class="btn primary" id="runMl2LabsTest" disabled>Anza jaribio la sekunde 5</button></div>
+ <textarea id="ml2LabsTestPrompt" rows="6" maxlength="8000" placeholder="Bandika prompt yako ya video hapa (hadi herufi 8,000)."></textarea>
+ <div class="actions"><button type="button" class="btn primary" id="runMl2LabsTest" disabled>Anza jaribio la sekunde 15</button></div>
  <div id="ml2LabsTestStatus" class="status" aria-live="polite">Inakagua ruhusa ya majaribio na hifadhi...</div>
  <div class="panel" id="ml2R2StoragePanel" style="margin:12px 0;padding:14px" aria-live="polite"><strong>Hali ya hifadhi ya video (Cloudflare R2)</strong><p id="ml2R2StorageStatus" class="help">Bado haijakaguliwa.</p><button type="button" class="btn soft" id="checkMl2R2Storage">Kagua hifadhi ya R2</button></div>
  <div class="ml2-preview-shell" id="ml2LabsPreviewShell">
