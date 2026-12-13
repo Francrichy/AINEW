@@ -385,8 +385,8 @@ async function refreshMl2LabsTestAccess(){
    setStatus('ml2LabsTestStatus','Jaribio limefungwa hadi '+missing.join(' na ')+' viunganishwe kwenye seva. Hakuna ombi lililotumwa wala salio la Wallet lililokatwa.');
    return;
   }
-  button.disabled=false;button.textContent='Anza jaribio la sekunde 5';
-  setStatus('ml2LabsTestStatus','Tayari: Mlimani Lab 2.0 · 480p · sekunde 5 · Gharama ya Wallet TZS 0. Kubonyeza Anza kutatumia credits za majaribio.');
+  button.disabled=false;button.textContent='Anza jaribio la sekunde 15';
+  setStatus('ml2LabsTestStatus','Tayari: Mlimani Lab 2.0 · 480p · sekunde 15 · Gharama ya Wallet TZS 0. Kubonyeza Anza kutatumia credits za majaribio.');
  }catch(e){button.disabled=true;setStatus('ml2LabsTestStatus','Imeshindikana kuthibitisha kama jaribio liko tayari: '+e.message)}
 }
 let ml2LabsMonitoring=false;
@@ -424,11 +424,11 @@ async function monitorMl2LabsTest(jobId){
   if(!file.ok)throw new Error('Video imeripotiwa kukamilika lakini MP4 haikuweza kupatikana kwenye R2.');
   const blob=await file.blob();const projectSaved=await saveGeneratedVideoProject(jobId);if(ml2LabsVideoUrl)URL.revokeObjectURL(ml2LabsVideoUrl);
   ml2LabsVideoUrl=URL.createObjectURL(blob);$('ml2LabsTestVideo').src=ml2LabsVideoUrl;$('ml2LabsPreviewEmpty').classList.add('hidden');$('ml2LabsTestOutput').classList.remove('hidden');
-  $('downloadMl2LabsTest').onclick=()=>{const link=document.createElement('a');link.href=ml2LabsVideoUrl;link.download='mlimani-lab-2-5s-test.mp4';link.click()};
-  setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 5 · Wallet TZS 0. Kagua MP4 hapa chini.');
+  $('downloadMl2LabsTest').onclick=()=>{const link=document.createElement('a');link.href=ml2LabsVideoUrl;link.download='mlimani-lab-2-15s-test.mp4';link.click()};
+  setStatus('ml2LabsTestStatus','Jaribio limekamilika. Mlimani Lab 2.0 · 480p · sekunde 15 · Wallet TZS 0. Kagua MP4 hapa chini.');
   $('ml2LabsNav').classList.add('hidden');
  }catch(e){setStatus('ml2LabsTestStatus',e.message||'Jaribio la video limeshindwa.')}
- finally{ml2LabsMonitoring=false;button.disabled=false;button.textContent='Anza jaribio la sekunde 5';button.removeAttribute('aria-busy')}
+ finally{ml2LabsMonitoring=false;button.disabled=false;button.textContent='Anza jaribio la sekunde 15';button.removeAttribute('aria-busy')}
 }
 async function resumeMl2LabsTest(){
  const token=auth();if(!token)return;
@@ -461,12 +461,12 @@ async function runMl2LabsTest(){
    await monitorMl2LabsTest(latestData.job.jobId);
    return;
   }
-  setStatus('ml2LabsTestStatus','Tunatuma jaribio la sekunde 5 katika 480p. Gharama ya Wallet ya mteja: TZS 0.');
+  setStatus('ml2LabsTestStatus','Tunatuma jaribio la sekunde 15 katika 480p. Gharama ya Wallet ya mteja: TZS 0.');
   const start=await fetch('/api/studio/video/labs/test',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt})});
   const job=await start.json().catch(()=>({}));if(!start.ok||!job.jobId)throw new Error(job.error||'Jaribio halikuweza kuanzishwa.');
   await monitorMl2LabsTest(job.jobId);
  }catch(e){setStatus('ml2LabsTestStatus',e.message||'Jaribio la video limeshindwa.')}
- finally{if(!ml2LabsMonitoring){button.disabled=false;button.textContent='Anza jaribio la sekunde 5';button.removeAttribute('aria-busy')}}
+ finally{if(!ml2LabsMonitoring){button.disabled=false;button.textContent='Anza jaribio la sekunde 15';button.removeAttribute('aria-busy')}}
 }
 $('runMl2LabsTest').onclick=runMl2LabsTest;
 $('ml2LabsNav').onclick=(event)=>{event.preventDefault();showTab('labs')};
@@ -623,7 +623,7 @@ async function startFilmRender(){
  const token=auth();if(!token){setStatus('filmRenderStatus','Tafadhali ingia kwanza.');return}
  let scenes;try{scenes=parseFilmScenes($('filmScenesJson').value)}catch{setStatus('filmRenderStatus','JSON ya scenes si sahihi. Bonyeza Andaa prompts za scenes au rekebisha muundo.');return}
  if(!Array.isArray(scenes)||!scenes.length||scenes.length>360){setStatus('filmRenderStatus','Scenes lazima ziwe kati ya 1 na 360.');return}
- const totalSeconds=scenes.reduce((n,x)=>n+Number(x.duration||15),0);if(totalSeconds<60||totalSeconds>1800||scenes.some(x=>![5,10,15].includes(Number(x.duration)))){setStatus('filmRenderStatus','Jumla ya filamu iwe dakika 1 hadi 30; kila mini-clip iwe sekunde 5, 10 au 15.');return}
+ const totalSeconds=scenes.reduce((n,x)=>n+Number(x.duration||15),0);if(totalSeconds<60||totalSeconds>1800||scenes.some(x=>![5,10,15].includes(Number(x.duration)))){setStatus('filmRenderStatus','Jumla ya filamu iwe dakika 1 hadi 30; kila mini-clip iwe sekunde 15, 10 au 15.');return}
  $('startFilmRender').disabled=true;setStatus('filmRenderStatus','Tunaangalia bei na muunganisho kabla ya kuanza...');
  try{
   const estimate=await loadFilmEstimate(totalSeconds);
