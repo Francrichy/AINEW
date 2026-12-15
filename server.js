@@ -869,7 +869,7 @@ app.get('/api/studio/projects/:id/file', need, async (req, res) => {
   let object;
   try {
     const { project } = await readStudioProject(req.user.id, req.params.id);
-    const range = typeof req.headers.range === 'string' && /^bytes=\\d*-\\d*$/.test(req.headers.range) ? req.headers.range : undefined;
+    const range = typeof req.headers.range === 'string' && /^bytes=\d*-\d*$/.test(req.headers.range) ? req.headers.range : undefined;
     object = await studioS3.send(new GetObjectCommand({
       Bucket: R2_BUCKET, Key: project.storageKey, ...(range ? { Range: range } : {})
     }));
