@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090910"><title>Mlimani Video Editor</title>
+<style>
+:root{color-scheme:dark;--bg:#090910;--panel:#14121c;--line:#383044;--muted:#aaa2b5;--text:#f7f4ff;--accent:#b78cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#382252 0,transparent 45%),var(--bg);color:var(--text);font:15px Inter,system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line);background:#090910e8;position:sticky;top:0;z-index:3}
+a{color:#d9c2ff;text-decoration:none;font-weight:700}.brand{letter-spacing:.12em;color:#fff}
+main{max-width:1400px;margin:auto;padding:26px 22px 60px}.intro h1{font-size:clamp(28px,4vw,42px);margin:8px 0}.muted,.help{color:var(--muted);line-height:1.5}
+.layout{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:linear-gradient(145deg,#171520,#100f16);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+button,.btn{border:1px solid #514066;background:#211a2c;color:#f4edff;border-radius:10px;padding:10px 13px;font:inherit;font-weight:750;cursor:pointer}
+button.primary{background:linear-gradient(100deg,#8b5cf6,#c084fc);color:#100b19;border:0}button:disabled{opacity:.45;cursor:not-allowed}
+input[type=file]{max-width:100%;color:var(--muted)}.project{border:1px solid #393044;background:#100e17;border-radius:12px;padding:10px;margin:8px 0}
+.project strong{display:block;margin-bottom:4px}.project small{color:var(--muted)}
+.project video{width:100%;max-height:140px;background:#000;border-radius:8px;margin-top:8px}
+.timeline{display:flex;gap:9px;overflow-x:auto;padding:8px 2px 14px;min-height:120px}
+.clip{flex:0 0 170px;border:1px solid #594271;border-radius:12px;padding:10px;background:#1b1725}
+.clip.active{border:2px solid var(--accent)}.clip strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip small{display:block;color:var(--muted);margin:6px 0}.clip-actions{display:flex;gap:5px;flex-wrap:wrap}.clip-actions button{padding:6px 8px;font-size:12px}
+#mainPreview{width:100%;max-height:62vh;background:#000;border-radius:12px;margin-top:8px}
+.status{background:#100e17;border:1px solid #453751;padding:12px;border-radius:10px;white-space:pre-wrap;line-height:1.5;margin-top:12px}
+.progress{height:8px;width:100%;accent-color:#a78bfa}
+@media(max-width:800px){.layout{grid-template-columns:1fr}header{padding:13px}.timeline{min-height:110px}.clip{flex-basis:145px}main{padding:16px 12px 40px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/production-studio.html?mode=projects#projects">MLIMANI LABS STUDIO</a><a href="/production-studio.html?mode=projects#projects">← Rudi My Projects</a></header>
+<main>
+<div class="intro"><div class="muted">WORKSPACE YA UHARIRI</div><h1>Mlimani Video Editor</h1><p class="muted">Chagua video zako, zipange kwenye timeline na uzitengeneze kuwa filamu moja.</p></div>
+<div class="layout">
+<section>
+<div class="panel"><h2>Video zako za My Projects</h2><p class="help">Chagua video ulizohifadhi kwenye akaunti yako ili kuziongeza kwenye timeline.</p><div id="projectList">Inapakia miradi yako...</div><button id="refresh" type="button">Onyesha upya</button></div>
+<div class="panel"><h2>Ongeza video kutoka kwenye kifaa</h2><p class="help">Unaweza pia kuchagua MP4 au WEBM kutoka kwenye kompyuta yako.</p><input id="localFiles" type="file" accept="video/mp4,video/webm,video/quicktime" multiple></div>
+</section>
+<section>
+<div class="panel"><h2>Preview</h2><video id="mainPreview" controls playsinline></video><p id="previewName" class="help">Chagua clip kwenye timeline ili kuiona hapa.</p></div>
+<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2>Timeline</h2><span id="clipCount" class="muted">0 clips</span></div><div id="timeline" class="timeline"><p class="muted">Ongeza video kutoka My Projects au kwenye kifaa chako.</p></div><div class="help">Tumia mishale kupanga scenes katika mpangilio unaotaka.</div></div>
+<div class="panel"><h2>Toa filamu yako</h2><label for="filmName">Jina la filamu</label><input id="filmName" value="Mlimani Film" style="width:100%;padding:11px;border-radius:9px;border:1px solid #514066;background:#0c0b12;color:white;margin:7px 0 12px">
+<button id="export" class="primary" type="button" disabled>Unganisha na Pakua MP4</button>
+<progress id="progress" class="progress" max="100" value="0" hidden></progress><div id="status" class="status">Ongeza angalau video mbili ili kuanza.</div></div>
+</section>
+</div>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id),token=()=>localStorage.getItem('t')||'';
+let clips=[],selected=-1,ffmpeg=null,busy=false;
+const authHeaders=()=>({Authorization:'Bearer '+token()});
+function status(s){$('status').textContent=s}
+function addClip(c){clips.push(c);renderTimeline();if(selected<0)selectClip(0)}
+function selectClip(i){selected=i;const c=clips[i];if(!c)return;$('mainPreview').src=c.url;$('mainPreview').load();$('previewName').textContent=c.name;renderTimeline()}
+function moveClip(i,delta){const j=i+delta;if(j<0||j>=clips.length)return;[clips[i],clips[j]]=[clips[j],clips[i]];selected=j;renderTimeline();selectClip(j)}
+function renderTimeline(){
+ $('clipCount').textContent=clips.length+' clips';
+ const root=$('timeline');root.replaceChildren();
+ if(!clips.length){root.textContent='Ongeza video kutoka My Projects au kwenye kifaa chako.';return}
+ clips.forEach((c,i)=>{const card=document.createElement('div');card.className='clip'+(i===selected?' active':'');const name=document.createElement('strong');name.textContent=(i+1)+'. '+c.name;const meta=document.createElement('small');meta.textContent=c.source;const actions=document.createElement('div');actions.className='clip-actions';
+ const preview=document.createElement('button');preview.textContent='Preview';preview.onclick=()=>selectClip(i);
+ const up=document.createElement('button');up.textContent='←';up.title='Sogeza kushoto';up.disabled=i===0;up.onclick=()=>moveClip(i,-1);
+ const down=document.createElement('button');down.textContent='→';down.title='Sogeza kulia';down.disabled=i===clips.length-1;down.onclick=()=>moveClip(i,1);
+ const remove=document.createElement('button');remove.textContent='Ondoa';remove.onclick=()=>{if(c.ownedUrl)URL.revokeObjectURL(c.url);clips.splice(i,1);selected=Math.min(selected,clips.length-1);renderTimeline();if(selected>=0)selectClip(selected);else{$('mainPreview').removeAttribute('src');$('previewName').textContent='Chagua clip kwenye timeline.'}};
+ actions.append(preview,up,down,remove);card.append(name,meta,actions);root.append(card)});
+ $('export').disabled=clips.length<2||busy;
+}
+async function loadProjects(){
+ const root=$('projectList');root.textContent='Inapakia miradi yako...';
+ if(!token()){root.textContent='Tafadhali ingia kwenye akaunti yako ya Mlimani Labs Studio kwanza.';return}
+ try{
+  const r=await fetch('/api/studio/projects',{headers:authHeaders()});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kupata miradi.');
+  root.replaceChildren();const videos=(d.projects||[]).filter(p=>(p.type==='video'||String(p.contentType||'').startsWith('video/'))&&p.storageKey);
+  if(!videos.length){root.textContent='Bado hakuna video zilizohifadhiwa kwenye My Projects.';return}
+  for(const p of videos){const item=document.createElement('div');item.className='project';const title=document.createElement('strong');title.textContent=p.title||p.filename||'Video';const meta=document.createElement('small');meta.textContent=(p.durationSeconds||0)+' sekunde · '+(Number(p.sizeBytes||0)/1048576).toFixed(1)+' MB';
+  const add=document.createElement('button');add.textContent='Ongeza kwenye timeline';add.onclick=async()=>{add.disabled=true;try{const pr=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/preview',{headers:authHeaders()});const pd=await pr.json();if(!pr.ok)throw new Error(pd.error||'Preview haipatikani');const response=await fetch(pd.url);if(!response.ok)throw new Error('Video haikuweza kupakuliwa kwa ajili ya editor');const blob=await response.blob();addClip({name:p.title||p.filename||'Video',blob,source:'My Projects',url:URL.createObjectURL(blob),ownedUrl:true});status('Video imeongezwa kwenye timeline.');}catch(e){status(e.message)}finally{add.disabled=false}};
+  item.append(title,meta,add);root.append(item)}
+ }catch(e){root.textContent=e.message}
+}
+$('localFiles').addEventListener('change',e=>{for(const f of e.target.files||[]){const url=URL.createObjectURL(f);addClip({name:f.name,blob:f,source:'Kompyuta',url,ownedUrl:true})}status('Video kutoka kwenye kifaa imeongezwa.');e.target.value=''});
+$('refresh').onclick=loadProjects;
+async function getFfmpeg(){
+ if(ffmpeg)return ffmpeg;
+ status('Inaandaa injini ya kuunganisha video. Mara ya kwanza inaweza kuchukua muda kupakua faili za uendeshaji...');
+ const [{FFmpeg},{toBlobURL}]=await Promise.all([import('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),import('https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js')]);
+ ffmpeg=new FFmpeg();ffmpeg.on('progress',({progress})=>{$('progress').hidden=false;$('progress').value=Math.max(0,Math.min(100,Math.round(progress*100)))});
+ const base='https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
+ await ffmpeg.load({coreURL:await toBlobURL(base+'/ffmpeg-core.js','text/javascript'),wasmURL:await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm')});
+ return ffmpeg;
+}
+$('export').onclick=async()=>{
+ if(busy||clips.length<2)return;busy=true;renderTimeline();$('export').textContent='Inaunganisha...';$('progress').hidden=false;$('progress').value=0;
+ try{
+  const engine=await getFfmpeg(),lines=[];
+  for(let i=0;i<clips.length;i++){const ext=(clips[i].name.match(/\.(mp4|webm|mov)$/i)||[])[1]?.toLowerCase()||'mp4';const filename='clip'+i+'.'+(ext==='mov'?'mov':ext);await engine.writeFile(filename,new Uint8Array(await clips[i].blob.arrayBuffer()));lines.push("file '"+filename+"'")}
+  await engine.writeFile('list.txt',new TextEncoder().encode(lines.join('\n')));
+  status('Inaunganisha '+clips.length+' clips. Tafadhali usifunge ukurasa...');
+  const code=await engine.exec(['-f','concat','-safe','0','-i','list.txt','-c','copy','-movflags','+faststart','output.mp4']);
+  if(code!==0)throw new Error('Clips hazijaweza kuunganishwa moja kwa moja. Huenda zina format tofauti; tutapanua injini ya uhariri ili kuzisawazisha.');
+  const data=await engine.readFile('output.mp4'),blob=new Blob([data.buffer],{type:'video/mp4'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=(($('filmName').value||'Mlimani-Film').trim().replace(/[^a-z0-9_-]+/gi,'-')||'Mlimani-Film')+'.mp4';a.click();
+  status('Filamu imeunganishwa na kupakuliwa. Angalia faili kwenye Downloads.');setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(e){status('Imeshindikana kutoa MP4: '+e.message)}finally{busy=false;$('export').textContent='Unganisha na Pakua MP4';renderTimeline()}
+};
+loadProjects();
+</script>
+</body></html>
