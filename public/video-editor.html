@@ -14,8 +14,10 @@ main{max-width:1400px;margin:auto;padding:26px 22px 60px}.intro h1{font-size:cla
 button,.btn{border:1px solid #514066;background:#211a2c;color:#f4edff;border-radius:10px;padding:10px 13px;font:inherit;font-weight:750;cursor:pointer}
 button.primary{background:linear-gradient(100deg,#8b5cf6,#c084fc);color:#100b19;border:0}button:disabled{opacity:.45;cursor:not-allowed}
 input[type=file]{max-width:100%;color:var(--muted)}.project{border:1px solid #393044;background:#100e17;border-radius:12px;padding:10px;margin:8px 0}
-.project strong{display:block;margin-bottom:4px}.project small{color:var(--muted)}
-.project video{width:100%;max-height:140px;background:#000;border-radius:8px;margin-top:8px}
+.project strong{display:block;margin:8px 0 4px}.project small{color:var(--muted)}
+.project{cursor:grab;transition:border-color .15s,transform .15s}.project:active{cursor:grabbing}.project.dragging{opacity:.55;border-color:#b78cff}
+.project video{display:block;width:100%;height:132px;object-fit:cover;background:#000;border-radius:8px;margin:0}.project .thumb-wrap{position:relative;background:#08080c;border-radius:8px;overflow:hidden}.project .thumb-wrap:after{content:'▶';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#090910bb;border-radius:50%;padding:9px 12px;pointer-events:none}
+.project .project-actions{display:flex;gap:8px;align-items:center}.project .project-actions button{flex:1}.project .drag-hint{font-size:11px;color:#c7b4e5;margin-top:6px}
 .timeline{display:flex;gap:9px;overflow-x:auto;padding:8px 2px 14px;min-height:120px}
 .clip{flex:0 0 170px;border:1px solid #594271;border-radius:12px;padding:10px;background:#1b1725}
 .clip.active{border:2px solid var(--accent)}.clip strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -34,7 +36,7 @@ main{max-width:1600px;padding:18px 20px 40px}
 .project{background:#111116;border-color:#34343d;border-radius:9px}
 .project button{width:100%;margin-top:8px;background:#27232f}
 #mainPreview{max-height:48vh;min-height:230px;object-fit:contain;margin-top:0}
-.timeline{min-height:150px;background:#101014;border:1px dashed #51465e;border-radius:10px;padding:12px;gap:10px}
+.timeline{min-height:150px;background:#101014;border:1px dashed #51465e;border-radius:10px;padding:12px;gap:10px;transition:background .15s,border-color .15s}.timeline.drag-over{background:#211a2c;border:2px dashed #b78cff}
 .clip{flex-basis:190px;background:#26232e;border-color:#5b4b70;cursor:grab}
 .clip:active{cursor:grabbing}
 .clip video{width:100%;height:68px;object-fit:cover;border-radius:6px;background:#000;margin-bottom:7px}
@@ -52,12 +54,12 @@ main{max-width:1600px;padding:18px 20px 40px}
 <div class="intro"><div class="muted">STUDIO YA UHARIRI</div><h1>Video Editor</h1><p class="muted">Ongeza video zako, zipange kwa kuburuta kwenye timeline, kagua preview, kisha export filamu yako.</p></div>
 <div class="layout">
 <section>
-<div class="panel"><h2>① Media</h2><p class="help">Video zako ulizotengeneza zitaonekana hapa. Bonyeza “Ongeza kwenye timeline” kuziweka kwenye filamu.</p><div id="projectList">Inapakia miradi yako...</div><button id="refresh" type="button">Onyesha upya</button></div>
+<div class="panel"><h2>① Media</h2><p class="help">Video zako zitaonekana hapa kwa picha za preview. Bonyeza Ongeza au ziburuze moja kwa moja kwenda Timeline.</p><div id="projectList">Inapakia miradi yako...</div><button id="refresh" type="button">Onyesha upya</button></div>
 <div class="panel"><h2>＋ Pakia video</h2><p class="help">Unaweza pia kuchagua MP4 au WEBM kutoka kwenye kompyuta yako.</p><input id="localFiles" type="file" accept="video/mp4,video/webm,video/quicktime" multiple></div>
 </section>
 <section>
 <div class="panel"><h2>② Preview</h2><video id="mainPreview" controls playsinline></video><p id="previewName" class="help">Chagua clip kwenye timeline ili kuiona hapa.</p></div>
-<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2>③ Timeline ya filamu yako</h2><span id="clipCount" class="muted">0 clips</span></div><div id="timeline" class="timeline"><p class="muted">Ongeza video kutoka My Projects au kwenye kifaa chako.</p></div><div class="help">Buruta clips kubadilisha mpangilio, au tumia mishale. Ondoa clip bila kufuta original kwenye My Projects.</div></div>
+<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2>③ Timeline ya filamu yako</h2><span id="clipCount" class="muted">0 clips</span></div><div id="timeline" class="timeline"><p class="muted">Ongeza video kutoka My Projects au kwenye kifaa chako.</p></div><div class="help">Buruta video kutoka Media kuileta hapa. Buruta clips ndani ya Timeline kubadilisha mpangilio, au tumia mishale. Ondoa clip bila kufuta original kwenye My Projects.</div></div>
 <div class="panel"><h2>④ Export</h2><label for="filmName">Jina la filamu</label><input id="filmName" value="Mlimani Film" style="width:100%;padding:11px;border-radius:9px;border:1px solid #514066;background:#0c0b12;color:white;margin:7px 0 12px">
 <button id="export" class="primary" type="button" disabled>Export MP4</button>
 <progress id="progress" class="progress" max="100" value="0" hidden></progress><div id="status" class="status">Ongeza angalau video mbili ili kuanza.</div></div>
@@ -69,14 +71,14 @@ const $=id=>document.getElementById(id),token=()=>localStorage.getItem('t')||'';
 let clips=[],selected=-1,ffmpeg=null,busy=false;
 const authHeaders=()=>({Authorization:'Bearer '+token()});
 function status(s){$('status').textContent=s}
-function addClip(c){clips.push(c);renderTimeline();if(selected<0)selectClip(0)}
+function addClip(c){clips.push(c);renderTimeline();selectClip(clips.length-1)}
 function selectClip(i){selected=i;const c=clips[i];if(!c)return;$('mainPreview').src=c.url;$('mainPreview').load();$('previewName').textContent=c.name;renderTimeline()}
 function moveClip(i,delta){const j=i+delta;if(j<0||j>=clips.length)return;[clips[i],clips[j]]=[clips[j],clips[i]];selected=j;renderTimeline();selectClip(j)}
 function renderTimeline(){
  $('clipCount').textContent=clips.length+' clips';
  const root=$('timeline');root.replaceChildren();
  if(!clips.length){root.textContent='Ongeza video kutoka My Projects au kwenye kifaa chako.';return}
- clips.forEach((c,i)=>{const card=document.createElement('div');card.className='clip'+(i===selected?' active':'');card.draggable=true;card.dataset.clipIndex=String(i);card.addEventListener('dragstart',ev=>{ev.dataTransfer.setData('text/plain',String(i));ev.dataTransfer.effectAllowed='move'});card.addEventListener('dragover',ev=>{ev.preventDefault();ev.dataTransfer.dropEffect='move'});card.addEventListener('drop',ev=>{ev.preventDefault();const from=Number(ev.dataTransfer.getData('text/plain'));const to=i;if(Number.isInteger(from)&&from>=0&&from<clips.length&&from!==to){const [moved]=clips.splice(from,1);clips.splice(to,0,moved);selected=to;renderTimeline();selectClip(to)}});const thumb=document.createElement('video');thumb.src=c.url;thumb.muted=true;thumb.preload='metadata';thumb.playsInline=true;const name=document.createElement('strong');name.textContent=(i+1)+'. '+c.name;const meta=document.createElement('small');meta.textContent=c.source;const actions=document.createElement('div');actions.className='clip-actions';
+ clips.forEach((c,i)=>{const card=document.createElement('div');card.className='clip'+(i===selected?' active':'');card.draggable=true;card.dataset.clipIndex=String(i);card.addEventListener('dragstart',ev=>{ev.dataTransfer.setData('text/plain',String(i));ev.dataTransfer.effectAllowed='move'});card.addEventListener('dragover',ev=>{ev.preventDefault();ev.dataTransfer.dropEffect='move'});card.addEventListener('drop',ev=>{if(ev.dataTransfer.types.includes('application/x-mlimani-project-id'))return;ev.preventDefault();const from=Number(ev.dataTransfer.getData('text/plain'));const to=i;if(Number.isInteger(from)&&from>=0&&from<clips.length&&from!==to){const [moved]=clips.splice(from,1);clips.splice(to,0,moved);selected=to;renderTimeline();selectClip(to)}});const thumb=document.createElement('video');thumb.src=c.url;thumb.muted=true;thumb.preload='metadata';thumb.playsInline=true;const name=document.createElement('strong');name.textContent=(i+1)+'. '+c.name;const meta=document.createElement('small');meta.textContent=c.source;const actions=document.createElement('div');actions.className='clip-actions';
  const preview=document.createElement('button');preview.textContent='Preview';preview.onclick=()=>selectClip(i);
  const up=document.createElement('button');up.textContent='←';up.title='Sogeza kushoto';up.disabled=i===0;up.onclick=()=>moveClip(i,-1);
  const down=document.createElement('button');down.textContent='→';down.title='Sogeza kulia';down.disabled=i===clips.length-1;down.onclick=()=>moveClip(i,1);
@@ -84,18 +86,64 @@ function renderTimeline(){
  actions.append(preview,up,down,remove);card.append(thumb,name,meta,actions);root.append(card)});
  $('export').disabled=clips.length<2||busy;
 }
+const projectPreviewCache=new Map();
+let availableProjects=[];
+async function projectPreviewUrl(p){
+ if(projectPreviewCache.has(p.id))return projectPreviewCache.get(p.id);
+ const pr=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/preview',{headers:authHeaders()});
+ const pd=await pr.json();if(!pr.ok)throw new Error(pd.error||'Preview haipatikani');
+ if(!pd.url)throw new Error('Kiungo cha preview hakipatikani.');
+ projectPreviewCache.set(p.id,pd.url);return pd.url;
+}
+async function addProjectToTimeline(p,button){
+ if(button)button.disabled=true;
+ try{
+  const previewUrl=await projectPreviewUrl(p);
+  const response=await fetch(previewUrl);
+  if(!response.ok)throw new Error('Video haikuweza kupakuliwa (HTTP '+response.status+').');
+  const blob=await response.blob();
+  if(!blob.size)throw new Error('Faili la video limerudi tupu.');
+  if(!blob.type.startsWith('video/')&&blob.type!=='application/octet-stream')throw new Error('Faili lililopatikana si video inayotambulika.');
+  addClip({name:p.title||p.filename||'Video',blob,source:'My Projects',url:URL.createObjectURL(blob),ownedUrl:true});
+  status('Video imeongezwa na kuchaguliwa kwenye Preview. Unaweza kuongeza nyingine au kuburuta clips kubadilisha mpangilio.');
+ }catch(e){status('Imeshindikana kuongeza video: '+e.message)}
+ finally{if(button)button.disabled=false}
+}
 async function loadProjects(){
  const root=$('projectList');root.textContent='Inapakia miradi yako...';
  if(!token()){root.textContent='Tafadhali ingia kwenye akaunti yako ya Mlimani Labs Studio kwanza.';return}
  try{
   const r=await fetch('/api/studio/projects',{headers:authHeaders()});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kupata miradi.');
-  root.replaceChildren();const videos=(d.projects||[]).filter(p=>(p.type==='video'||String(p.contentType||'').startsWith('video/'))&&p.storageKey);
-  if(!videos.length){root.textContent='Bado hakuna video zilizohifadhiwa kwenye My Projects.';return}
-  for(const p of videos){const item=document.createElement('div');item.className='project';const title=document.createElement('strong');title.textContent=p.title||p.filename||'Video';const meta=document.createElement('small');meta.textContent=(p.durationSeconds||0)+' sekunde · '+(Number(p.sizeBytes||0)/1048576).toFixed(1)+' MB';
-  const add=document.createElement('button');add.textContent='Ongeza kwenye timeline';add.onclick=async()=>{add.disabled=true;try{const pr=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/preview',{headers:authHeaders()});const pd=await pr.json();if(!pr.ok)throw new Error(pd.error||'Preview haipatikani');if(!pd.url)throw new Error('Server haijatoa kiungo cha preview cha video hii.');const response=await fetch(pd.url);if(!response.ok)throw new Error('Video haikuweza kupakuliwa kwa ajili ya editor (HTTP '+response.status+'). Hakikisha ruhusa ya storage inaruhusu browser kufungua video.');const blob=await response.blob();if(!blob.size)throw new Error('Faili la video limerudi tupu; jaribu tena.');if(!blob.type.startsWith('video/')&&blob.type!=='application/octet-stream')throw new Error('Faili lililopatikana si video inayotambulika ('+(blob.type||'aina isiyojulikana')+').');addClip({name:p.title||p.filename||'Video',blob,source:'My Projects',url:URL.createObjectURL(blob),ownedUrl:true});status('Video imeongezwa kwenye timeline ('+(blob.size/1048576).toFixed(1)+' MB).');}catch(e){status(e.message)}finally{add.disabled=false}};
-  item.append(title,meta,add);root.append(item)}
+  root.replaceChildren();availableProjects=(d.projects||[]).filter(p=>(p.type==='video'||String(p.contentType||'').startsWith('video/'))&&p.storageKey);
+  if(!availableProjects.length){root.textContent='Bado hakuna video zilizohifadhiwa kwenye My Projects.';return}
+  for(const p of availableProjects){
+   const item=document.createElement('div');item.className='project';item.draggable=true;item.dataset.projectId=String(p.id);
+   item.addEventListener('dragstart',ev=>{ev.dataTransfer.setData('application/x-mlimani-project-id',String(p.id));ev.dataTransfer.effectAllowed='copy';item.classList.add('dragging')});
+   item.addEventListener('dragend',()=>item.classList.remove('dragging'));
+   const thumbWrap=document.createElement('div');thumbWrap.className='thumb-wrap';
+   const thumb=document.createElement('video');thumb.muted=true;thumb.playsInline=true;thumb.preload='metadata';thumb.setAttribute('aria-label','Muonekano wa '+(p.title||p.filename||'video'));
+   thumb.addEventListener('loadedmetadata',()=>{try{thumb.currentTime=Math.min(.5,Math.max(0,(thumb.duration||1)/4))}catch{}},{once:true});
+   thumb.addEventListener('error',()=>{thumbWrap.style.background='linear-gradient(135deg,#292033,#101014)';thumbWrap.style.minHeight='132px'}, {once:true});
+   thumbWrap.append(thumb);
+   const title=document.createElement('strong');title.textContent=p.title||p.filename||'Video';
+   const meta=document.createElement('small');meta.textContent=(p.durationSeconds||0)+' sekunde · '+(Number(p.sizeBytes||0)/1048576).toFixed(1)+' MB';
+   const actions=document.createElement('div');actions.className='project-actions';
+   const add=document.createElement('button');add.type='button';add.textContent='＋ Ongeza';add.onclick=()=>addProjectToTimeline(p,add);
+   const view=document.createElement('button');view.type='button';view.textContent='Preview';view.onclick=async()=>{try{$('mainPreview').src=await projectPreviewUrl(p);$('mainPreview').load();$('previewName').textContent=p.title||p.filename||'Video';status('Unaangalia preview ya video. Bonyeza Ongeza ili kuiweka kwenye timeline.')}catch(e){status(e.message)}};
+   actions.append(add,view);
+   const hint=document.createElement('div');hint.className='drag-hint';hint.textContent='Buruta video hii kwenda Timeline ↓';
+   item.append(thumbWrap,title,meta,actions,hint);root.append(item);
+   projectPreviewUrl(p).then(url=>{thumb.src=url;thumb.load()}).catch(()=>{thumbWrap.title='Thumbnail haipatikani; tumia Preview au Ongeza'});
+  }
  }catch(e){root.textContent=e.message}
 }
+$('timeline').addEventListener('dragover',ev=>{if(ev.dataTransfer.types.includes('application/x-mlimani-project-id')){ev.preventDefault();ev.dataTransfer.dropEffect='copy';$('timeline').classList.add('drag-over')}});
+$('timeline').addEventListener('dragleave',ev=>{if(!ev.currentTarget.contains(ev.relatedTarget))$('timeline').classList.remove('drag-over')});
+$('timeline').addEventListener('drop',ev=>{
+ const id=ev.dataTransfer.getData('application/x-mlimani-project-id');if(!id)return;
+ ev.preventDefault();ev.stopPropagation();$('timeline').classList.remove('drag-over');
+ const p=availableProjects.find(x=>String(x.id)===id);if(p)addProjectToTimeline(p);
+});
 $('localFiles').addEventListener('change',e=>{for(const f of e.target.files||[]){const url=URL.createObjectURL(f);addClip({name:f.name,blob:f,source:'Kompyuta',url,ownedUrl:true})}status('Video kutoka kwenye kifaa imeongezwa.');e.target.value=''});
 $('refresh').onclick=loadProjects;
 async function getFfmpeg(){
