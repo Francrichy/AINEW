@@ -98,8 +98,8 @@ async function projectPreviewUrl(p){
 async function addProjectToTimeline(p,button){
  if(button)button.disabled=true;
  try{
-  const previewUrl=await projectPreviewUrl(p);
-  const response=await fetch(previewUrl);
+  // Pakua kupitia server ya Mlimani ili browser isizuiwe na cross-origin CORS.
+  const response=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/file',{headers:authHeaders()});
   if(!response.ok)throw new Error('Video haikuweza kupakuliwa (HTTP '+response.status+').');
   const blob=await response.blob();
   if(!blob.size)throw new Error('Faili la video limerudi tupu.');
