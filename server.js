@@ -865,6 +865,35 @@ app.post('/api/studio/projects/from-video/:jobId', need, async (req, res) => {
     return res.status(502).json({ error: 'Video imekamilika lakini imeshindikana kuiweka kwenye My Projects.' });
   }
 });
+app.get('/api/studio/projects/:id/file', need, async (req, res) => {
+  let object;
+  try {
+    const { project } = await readStudioProject(req.user.id, req.params.id);
+    const range = typeof req.headers.range === 'string' && /^bytes=\\d*-\\d*$/.test(req.headers.range) ? req.headers.range : undefined;
+    object = await studioS3.send(new GetObjectCommand({
+      Bucket: R2_BUCKET, Key: project.storageKey, ...(range ? { Range: range } : {})
+    }));
+    res.setHeader('Content-Type', object.ContentType || project.contentType || 'video/mp4');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (object.ContentLength != null) res.setHeader('Content-Length', String(object.ContentLength));
+    if (object.ContentRange) {
+      res.status(206);
+      res.setHeader('Content-Range', object.ContentRange);
+    }
+    object.Body.on('error', error => {
+      console.error('Studio project stream:', error.message);
+      if (!res.headersSent) res.status(502);
+      res.destroy(error);
+    });
+    object.Body.pipe(res);
+    res.on('close', () => { if (!res.writableEnded) object?.Body?.destroy?.(); });
+  } catch (error) {
+    console.error('Studio project file:', error.message);
+    if (res.headersSent) return res.destroy(error);
+    res.status(error.status || 502).json({ error: error.message || 'Imeshindikana kusoma video.' });
+  }
+});
 app.get('/api/studio/projects/:id/preview', need, async (req, res) => {
   try {
     const { project } = await readStudioProject(req.user.id, req.params.id);
