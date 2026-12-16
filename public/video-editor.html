@@ -179,8 +179,8 @@ async function getFfmpeg(){
  const [{FFmpeg}]=await Promise.all([
   importFromCdn('@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js','moduli ya FFmpeg')
  ]);
- ffmpeg=new FFmpeg();
- ffmpeg.on('progress',({progress})=>{
+ const engine=new FFmpeg();
+ engine.on('progress',({progress})=>{
   const percent=Math.max(0,Math.min(99,Math.round(progress*100)));
   $('progress').value=20+Math.round(percent*.79);
   status('Hatua 3/3: Inaunganisha clips... '+percent+'%');
@@ -189,8 +189,9 @@ async function getFfmpeg(){
  const coreURL=await loadAsset(corePath+'ffmpeg-core.js','text/javascript','injini ya JavaScript');
  const wasmURL=await loadAsset(corePath+'ffmpeg-core.wasm','application/wasm','injini ya WASM (takribani MB 30)');
  status('Hatua 1/3: Inawasha injini ya FFmpeg...');
- await ffmpeg.load({coreURL,wasmURL});
- return ffmpeg;
+ await engine.load({coreURL,wasmURL});
+ ffmpeg=engine;
+ return engine;
  }
  $('export').onclick=async()=>{
  if(busy||clips.length<2)return;
