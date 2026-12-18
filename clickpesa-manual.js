@@ -7,7 +7,14 @@ const normalizePhone = value => {
   return /^255[67]\d{8}$/.test(phone) ? phone : null;
 };
 
-export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
+const SUBSCRIPTION_PLANS = Object.freeze({
+  starter: { name: 'Starter', priceTzs: 3000, credits: 300000 },
+  standard: { name: 'Standard', priceTzs: 9000, credits: 900000 },
+  pro: { name: 'Pro', priceTzs: 30000, credits: 3000000 },
+  enterprise: { name: 'Enterprise', priceTzs: 100000, credits: 10000000 },
+});
+
+export function registerClickPesaManualRoutes(app, { pool, need, admin, activate = () => {} }) {
   let schemaReady;
   const ensureSchema = () => schemaReady ||= pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS customer_note TEXT');
   // The merchant BillPay number is static. Requests stay pending until an Admin
@@ -39,13 +46,37 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
     }
   });
 
+  app.post('/api/clickpesa/manual/subscriptions', need, async (req, res) => {
+    const planKey = String(req.body?.planKey || '').trim().toLowerCase();
+    const plan = SUBSCRIPTION_PLANS[planKey];
+    const phone = normalizePhone(req.body?.phone);
+    const note = String(req.body?.note || '').trim().slice(0, 500);
+    if (!plan) return res.status(400).json({ error: 'Chagua kifurushi sahihi.' });
+    if (!phone) return res.status(400).json({ error: 'Weka namba sahihi ya simu uliyotumia kulipia.' });
+    if (note.length < 5) return res.status(400).json({ error: 'Andika ujumbe mfupi wa uthibitisho wa muamala.' });
+    const ref = randomUUID(), now = Date.now();
+    try {
+      await ensureSchema();
+      const result = await pool.query(
+        `INSERT INTO ainew_wallet_payments
+          (user_id,plan,phone,ref,created,amount_tzs,status,provider,provider_status,customer_note,updated_at)
+         VALUES($1,$2,$3,$4,$5,$6,'pending','clickpesa_manual','MANUAL_REVIEW',$7,$5)
+         RETURNING ref,status,amount_tzs,created`,
+        [req.user.id, 'subscription_' + planKey, phone, ref, now, plan.priceTzs, note],
+      );
+      return res.status(201).json({ ok: true, request: result.rows[0], plan: { key: planKey, name: plan.name, credits: plan.credits }, billPayNumber: '5046' });
+    } catch (error) {
+      console.error('[ClickPesa subscription] create:', error.message);
+      return res.status(503).json({ error: 'Ombi la usajili halijahifadhiwa. Tafadhali jaribu tena.' });
+    }
+  });
   app.get('/api/admin/clickpesa/manual/topups', admin, async (_req, res) => {
     try {
       await ensureSchema();
       const result = await pool.query(
-        `SELECT id,user_id,phone,ref,created,amount_tzs,status,customer_note
+        `SELECT id,user_id,plan,phone,ref,created,amount_tzs,status,customer_note
            FROM ainew_wallet_payments
-          WHERE plan='wallet_topup' AND provider='clickpesa_manual'
+          WHERE (plan='wallet_topup' OR plan IN ('subscription_starter','subscription_standard','subscription_pro','subscription_enterprise')) AND provider='clickpesa_manual'
           ORDER BY created DESC,id DESC LIMIT 100`,
       );
       res.set('Cache-Control', 'no-store');
@@ -64,7 +95,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
       await client.query('BEGIN');
       const found = await client.query(
         `SELECT * FROM ainew_wallet_payments
-          WHERE ref=$1 AND plan='wallet_topup' AND provider='clickpesa_manual'
+          WHERE ref=$1 AND provider='clickpesa_manual'
           FOR UPDATE`, [ref],
       );
       const payment = found.rows[0];
@@ -73,6 +104,53 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
       if (payment.status !== 'pending') { await client.query('ROLLBACK'); return res.status(409).json({ error: 'Ombi hili halisubiri tena uthibitisho.' }); }
 
       const amount = Number(payment.amount_tzs);
+      if (String(payment.plan || '').startsWith('subscription_')) {
+        const planKey = String(payment.plan).slice('subscription_'.length);
+        const plan = SUBSCRIPTION_PLANS[planKey];
+        if (!plan || amount !== plan.priceTzs) throw new Error('Kifurushi au kiasi cha usajili hakilingani na bei iliyowekwa.');
+        const subscriptionRef = 'clickpesa_subscription:' + ref;
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [subscriptionRef]);
+        const existing = await client.query('SELECT user_id,amount FROM ainew_wallet_ledger WHERE reference=$1', [subscriptionRef]);
+        if (existing.rowCount && (String(existing.rows[0].user_id) !== String(payment.user_id)
+          || Math.abs(Number(existing.rows[0].amount) - plan.credits) > 0.000001)) {
+          throw new Error('Subscription ledger reference conflict.');
+        }
+        if (!existing.rowCount) {
+          const now = Date.now(), expiresAt = now + 30 * 86400e3;
+          await client.query(
+            `INSERT INTO ainew_wallet_balances(user_id,service,bucket,balance,expires_at,updated_at)
+             VALUES($1,'video','subscription',0,$2,$3)
+             ON CONFLICT(user_id,service,bucket) DO NOTHING`, [payment.user_id, expiresAt, now],
+          );
+          const locked = await client.query(
+            `SELECT balance FROM ainew_wallet_balances
+              WHERE user_id=$1 AND service='video' AND bucket='subscription' FOR UPDATE`, [payment.user_id],
+          );
+          const previous = Number(locked.rows[0]?.balance || 0);
+          if (previous > 0) {
+            await client.query(
+              `INSERT INTO ainew_wallet_ledger
+               (user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
+               VALUES($1,'video','subscription','subscription_replaced',$2,0,$3,$4,$5)`,
+              [payment.user_id, -previous, subscriptionRef + ':replace', 'Credits za usajili wa awali zimebadilishwa.', now],
+            );
+          }
+          await client.query(
+            `UPDATE ainew_wallet_balances SET balance=$1,expires_at=$2,updated_at=$3
+              WHERE user_id=$4 AND service='video' AND bucket='subscription'`,
+            [plan.credits, expiresAt, now, payment.user_id],
+          );
+          await client.query(
+            `INSERT INTO ainew_wallet_ledger
+             (user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at)
+             VALUES($1,'video','subscription','subscription_credit',$2,$3,$4,$5,$6)`,
+            [payment.user_id, plan.credits, plan.credits, subscriptionRef, 'Usajili wa mwezi ' + plan.name + ' — credits za video', now],
+          );
+        }
+        activate(payment.user_id, planKey, 30, payment.id);
+      } else if (payment.plan !== 'wallet_topup') {
+        throw new Error('Aina ya ombi la malipo haitambuliki.');
+      }
       const ledgerRef = 'clickpesa_manual:' + ref;
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ledgerRef]);
       const existing = await client.query('SELECT user_id,amount FROM ainew_wallet_ledger WHERE reference=$1', [ledgerRef]);
@@ -125,7 +203,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin }) {
       const result = await pool.query(
         `UPDATE ainew_wallet_payments
             SET status='rejected',provider_status='MANUALLY_REJECTED',rejection_reason=$1,updated_at=$2
-          WHERE ref=$3 AND plan='wallet_topup' AND provider='clickpesa_manual' AND status='pending'
+          WHERE ref=$3 AND provider='clickpesa_manual' AND status='pending'
           RETURNING id`,
         [reason, Date.now(), ref],
       );
