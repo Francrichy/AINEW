@@ -388,21 +388,22 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
     try {
       const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio, voiceText: req.query.voiceText, voice: req.query.voice });
       const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), customerPricePerSecond(db, input.resolution));
-      const walletBalanceTzs = await cashWalletBalance(pool, req.user.id);
+      const subscription = await subscriptionQuote(req.user.id, input);
       const configured = Boolean(pikaConfig(env) && studioS3 && R2_BUCKET);
       res.set('Cache-Control', 'no-store');
+      if (subscription) {
+        const enabled = String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() === 'true' && Boolean(configured && subscription.balanceCredits >= subscription.requiredCredits);
+        return res.json({ provider: 'Mlimani Lab 2.0', billingMode: 'subscription', plan: subscription.plan, durationSeconds: input.durationSeconds, resolution: input.resolution, estimatedChargeCredits: subscription.requiredCredits, walletBalanceCredits: subscription.balanceCredits, shortfallCredits: subscription.shortfallCredits, subscriptionExpiresAt: subscription.expiresAt, endpointConfigured: configured, priceConfigured: true, voice: input.voice, voiceConfigured: true, enabled, note: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true' ? 'Uzalishaji wa video kwa wateja haujawezeshwa bado.' : !configured ? 'Huduma ya video haijaunganishwa kikamilifu.' : subscription.balanceCredits < subscription.requiredCredits ? 'Credits za usajili hazitoshi. Ongeza credits au chagua kifurushi kikubwa.' : '' });
+      }
+      const walletBalanceTzs = await cashWalletBalance(pool, req.user.id);
       res.json({
-        provider: 'Mlimani Lab 2.0', durationSeconds: input.durationSeconds, resolution: input.resolution,
-        customerPricePerSecondTzs: pricing.customerPricePerSecondTzs,
-        providerCostUsdPerSecond: pricing.providerCostUsdPerSecond,
+        provider: 'Mlimani Lab 2.0', billingMode: 'payg', durationSeconds: input.durationSeconds, resolution: input.resolution,
+        customerPricePerSecondTzs: pricing.customerPricePerSecondTzs, providerCostUsdPerSecond: pricing.providerCostUsdPerSecond,
         estimatedChargeTzs: pricing.estimatedChargeTzs, videoChargeTzs: pricing.videoChargeTzs, speechChargeTzs: pricing.speechChargeTzs, walletBalanceTzs,
-        shortfallTzs: Math.max(0, pricing.estimatedChargeTzs - walletBalanceTzs),
-        endpointConfigured: configured, priceConfigured: pricing.customerPricePerSecondTzs > 0,
-        voice: input.voice, voiceConfigured: true,
+        shortfallTzs: Math.max(0, pricing.estimatedChargeTzs - walletBalanceTzs), endpointConfigured: configured, priceConfigured: pricing.customerPricePerSecondTzs > 0, voice: input.voice, voiceConfigured: true,
         enabled: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() === 'true' && Boolean(configured && pricing.customerPricePerSecondTzs > 0 && pricing.estimatedChargeTzs > 0 && walletBalanceTzs >= pricing.estimatedChargeTzs),
-        note: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true' ? 'Uzalishaji wa wateja bado umezimwa wakati wa majaribio ya ndani.' : !configured ? 'Huduma ya video au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' :
-          pricing.customerPricePerSecondTzs <= 0 ? 'Bei ya ubora huu haijawekwa na Admin.' : walletBalanceTzs < pricing.estimatedChargeTzs ? 'Salio la Wallet halitoshi.' : ''
-      });
+        note: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true' ? 'Uzalishaji wa video kwa wateja haujawezeshwa bado.' : !configured ? 'Huduma ya video haijaunganishwa kikamilifu.' : pricing.customerPricePerSecondTzs <= 0 ? 'Bei ya ubora huu haijawekwa na Admin.' : walletBalanceTzs < pricing.estimatedChargeTzs ? 'Salio la Wallet halitoshi.' : ''
+      });;
     } catch (error) {
       res.status(error.status || 400).json({ error: error.message });
     }
