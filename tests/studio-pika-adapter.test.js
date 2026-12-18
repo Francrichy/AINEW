@@ -64,3 +64,13 @@ test('Pika request carries bounded dialogue and asks the model for synchronized 
   assert.match(prompt, /synchronized native stereo audio and natural mouth movements/);
   assert.throws(() => validatePikaRequest({ prompt: 'x'.repeat(8000), durationSeconds: 5, voiceText: 'Habari' }), /Punguza maelezo ya video/);
 });
+
+
+test('monthly video-credit rates follow the approved resolution tiers', () => {
+  assert.equal(calculatePikaSubscriptionCredits(5, '480p'), 400);
+  assert.equal(calculatePikaSubscriptionCredits(5, '768p'), 750);
+  assert.equal(calculatePikaSubscriptionCredits(5, '1080p'), 1000);
+  assert.equal(calculatePikaSubscriptionCredits(5, '2k'), 150000);
+  assert.equal(calculatePikaSubscriptionCredits(5, '4k'), 250000);
+  assert.throws(() => calculatePikaSubscriptionCredits(6, '480p'), /Muda au ubora/);
+});
