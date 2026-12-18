@@ -29,6 +29,14 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
 .amount{font-size:clamp(2rem,5vw,3.4rem);font-weight:900;letter-spacing:-.055em;margin:0}
 .amount small{font-size:.95rem;font-weight:650;letter-spacing:0;color:#b9b2c6}
 .version{color:#aaa2b7;font-size:.8rem;margin-top:12px}
+.comparison-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:#14111d}
+.comparison-table{width:100%;border-collapse:collapse;min-width:680px;text-align:center}
+.comparison-table th,.comparison-table td{padding:14px 16px;border-bottom:1px solid #30283f;white-space:nowrap}
+.comparison-table thead th{color:#e6dafa;font-size:.88rem;background:#1c1728}
+.comparison-table thead th:first-child,.comparison-table tbody th{text-align:left}
+.comparison-table tbody th{color:#e9e2f2;font-weight:700}
+.comparison-table td{color:#d8c9ed;font-weight:650}
+.comparison-table tbody tr:last-child th,.comparison-table tbody tr:last-child td{border-bottom:0}
 .quality-section{margin-top:54px}
 .quality-section h2{font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.035em;margin:0 0 10px}
 .quality-intro{color:var(--muted);line-height:1.65;margin:0 0 22px}
@@ -82,6 +90,26 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
 <a class="plan-action" href="/login.html?next=%2Fproduction-studio.html%3Fsubscribe%3Denterprise">Chagua Enterprise</a>
 </article>
 </div>
+<section class="quality-section" aria-labelledby="subscription-comparison">
+<h2 id="subscription-comparison">Subscription Comparison</h2>
+<div class="comparison-wrap">
+<table class="comparison-table">
+<thead><tr><th>Features</th><th>Starter</th><th>Standard</th><th>Pro</th><th>Enterprise</th></tr></thead>
+<tbody>
+<tr><th scope="row">Monthly price</th><td>3,000</td><td>9,000</td><td>30,000</td><td>100,000</td></tr>
+<tr><th scope="row">Monthly credits</th><td>300,000</td><td>900,000</td><td>3,000,000</td><td>10,000,000</td></tr>
+<tr><th scope="row">Number of projects</th><td>7</td><td>22</td><td>75</td><td>250</td></tr>
+<tr><th scope="row">480p</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">768p</th><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">1080p</th><td>—</td><td>—</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">2K</th><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+<tr><th scope="row">4K</th><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+<tr><th scope="row">My Projects</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><th scope="row">Video Editor</th><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+</tbody>
+</table>
+</div>
+</section>
 <p class="quality-intro" style="margin-top:20px">Credits za usajili huanza upya kila mwezi na credits ambazo hazijatumika huisha muda wa usajili. Credits za ziada zinapatikana kupitia Wallet.</p>
 <div class="bottom"><a class="action primary" href="/production-studio.html?mode=video">Anza Kutengeneza Video ↗</a></div>
 </main>
