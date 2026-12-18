@@ -1,4 +1,4 @@
-import { cashWalletBalance, consumeWalletCredits, creditCashWallet } from './wallet-postgres.js';
+import { cashWalletBalance, consumeWalletCredits, creditCashWallet, walletAvailable, adjustWalletBalance } from './wallet-postgres.js';
 import { randomUUID } from 'node:crypto';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { readFile } from 'node:fs/promises';
@@ -10,6 +10,9 @@ const MODEL_PATH = '/v1/media/pika/pika-h3-flex';
 const RESOLUTION_USD_PER_SECOND = Object.freeze({ '480p': 0.01, '768p': 0.02, '1080p': 0.035, '2k': 0.04, '4k': 0.08 });
 const CUSTOMER_PRICE_KEYS = Object.freeze({ '480p': 'studio_pika_480p_second_tzs', '768p': 'studio_pika_768p_second_tzs', '1080p': 'studio_pika_1080p_second_tzs', '2k': 'studio_pika_2k_second_tzs', '4k': 'studio_pika_4k_second_tzs' });
 const CUSTOMER_PRICE_TZS_PER_SECOND = Object.freeze({ '480p': 180, '768p': 360, '1080p': 495, '2k': 300, '4k': 500 });
+// Monthly credits: 2K/4K use PAYG TZS/sec × 100 credits per TZS.
+const SUBSCRIPTION_CREDITS_PER_SECOND = Object.freeze({ '480p': 80, '768p': 150, '1080p': 200, '2k': 30000, '4k': 50000 });
+const SUBSCRIPTION_RESOLUTIONS = Object.freeze({ starter: new Set(['480p']), standard: new Set(['480p','768p']), pro: new Set(['480p','768p','1080p']), enterprise: new Set(['480p','768p','1080p','2k','4k']) });
 const ALLOWED_DURATIONS = new Set([5, 10, 15]);
 const ALLOWED_RATIOS = new Set(['21:9','16:9','3:2','4:3','5:4','1:1','4:5','3:4','2:3','9:16','9:21']);
 
@@ -193,6 +196,9 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
       resolution TEXT NOT NULL,
       aspect_ratio TEXT NOT NULL,
       charge_tzs REAL NOT NULL,
+      billing_service TEXT NOT NULL DEFAULT 'cash',
+      billing_bucket TEXT NOT NULL DEFAULT 'purchased',
+      subscription_expires_at INTEGER,
       billing_status TEXT NOT NULL DEFAULT 'pending',
       status TEXT NOT NULL DEFAULT 'submitting',
       storage_key TEXT,
@@ -272,13 +278,13 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
   }
 
   const existingColumns = new Set(db.prepare('PRAGMA table_info(studio_pika_jobs)').all().map(column => column.name));
-  for (const [name, definition] of [['voice_id','TEXT'],['voice_text','TEXT'],['speech_storage_key','TEXT'],['speech_charge_tzs','REAL NOT NULL DEFAULT 0']]) {
+  for (const [name, definition] of [['voice_id','TEXT'],['voice_text','TEXT'],['speech_storage_key','TEXT'],['speech_charge_tzs','REAL NOT NULL DEFAULT 0'],['billing_service',"TEXT NOT NULL DEFAULT 'cash'"],['billing_bucket',"TEXT NOT NULL DEFAULT 'purchased'"],['subscription_expires_at','INTEGER']]) {
     if (!existingColumns.has(name)) db.exec('ALTER TABLE studio_pika_jobs ADD COLUMN ' + name + ' ' + definition);
   }
 
   const failAndRefund = async (job, reason) => {
     if (job.billing_status === 'charged') {
-      await creditCashWallet(pool, job.user_id, Number(job.charge_tzs), 'studio-pika-refund:' + job.id, 'Refund ya video iliyoshindwa ' + job.id);
+      if (job.billing_service === 'video') { await adjustWalletBalance(pool, { userId: job.user_id, service: 'video', bucket: job.billing_bucket || 'subscription', amount: Number(job.charge_tzs), expiresAt: job.subscription_expires_at || null, reference: 'studio-pika-refund:' + job.id, description: 'Refund ya credits za video iliyoshindwa ' + job.id }); } else { await creditCashWallet(pool, job.user_id, Number(job.charge_tzs), 'studio-pika-refund:' + job.id, 'Refund ya video iliyoshindwa ' + job.id); }
     }
     if (job.speech_storage_key && studioS3 && R2_BUCKET) {
       await studioS3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: job.speech_storage_key })).catch(() => {});
@@ -369,6 +375,15 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
     }
   });
 
+  async function subscriptionQuote(userId, input) {
+    const account = db.prepare('SELECT plan,expires FROM users WHERE id=?').get(userId);
+    const plan = String(account?.plan || ''), expiresAt = Number(account?.expires || 0);
+    if (!SUBSCRIPTION_RESOLUTIONS[plan] || expiresAt <= Date.now()) return null;
+    if (!SUBSCRIPTION_RESOLUTIONS[plan].has(input.resolution)) throw Object.assign(new Error('Ubora huu haujajumuishwa kwenye kifurushi chako. Boresha kifurushi ili kutumia ' + input.resolution.toUpperCase() + '.'), { status: 403 });
+    const requiredCredits = SUBSCRIPTION_CREDITS_PER_SECOND[input.resolution] * input.durationSeconds;
+    const balanceCredits = await walletAvailable(pool, userId, 'video');
+    return { plan, expiresAt, requiredCredits, balanceCredits, shortfallCredits: Math.max(0, requiredCredits - balanceCredits) };
+  }
   app.get('/api/studio/pika/estimate', need, async (req, res) => {
     try {
       const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio, voiceText: req.query.voiceText, voice: req.query.voice });
