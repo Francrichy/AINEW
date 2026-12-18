@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculatePikaPrice, validatePikaRequest, parsePikaUrl, buildPikaPrompt } from '../studio-pika-adapter.js';
+import { calculatePikaPrice, calculatePikaSubscriptionCredits, validatePikaRequest, parsePikaUrl, buildPikaPrompt } from '../studio-pika-adapter.js';
 
 test('Pika pricing uses the approved Billing Admin customer rates for all launch resolutions', () => {
   assert.equal(calculatePikaPrice(5, '480p', 2600, 4).customerPricePerSecondTzs, 180);
