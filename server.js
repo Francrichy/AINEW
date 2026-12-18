@@ -525,7 +525,7 @@ app.get('/api/plans', (_req, res) => {
   res.json({
     payAsYouGo:true, minTopupTzs:1000, maxTopupTzs:2000000,
     rates:{ chat:'Gharama hutegemea tokens zilizotumika; salio hukatwa baada ya kila jibu.', video5sTzs, video15sTzs:video5sTzs*3, advertisement15sTzs:ad15sTzs, liveTalkMinuteTzs:price('live_talk_minute_tzs') },
-    paymentProvider:'PawaPay', paymentEnvironment:env.PAWAPAY_ENV === 'sandbox' ? 'sandbox' : 'live'
+    paymentProvider:'ClickPesa BillPay', paymentEnvironment:'manual_review'
   });
 });
 app.get('/api/usage', need, async (req, res) => {
