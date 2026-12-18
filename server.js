@@ -35,10 +35,14 @@ const PRO = (env.PRO_MODELS || 'google/gemini-2.5-flash,openai/gpt-4.1-mini,deep
 // Mikopo ya kila mwezi (TZS, bei ya rejareja) = bei ya mpango.
 // Mkopo wa rejareja; gharama ya mtoa huduma inazidishwa mara 4.
 const PLANS = {
-  free:     { name: 'Pay As You Go', price: 0, bots: 10, maxTokens: 1200, tier: 'eco' },
-  kawaida:  { name: 'Kawaida', price: 10000,  bots: 1,  maxTokens: 1200, tier: 'eco' },
-  biashara: { name: 'Biashara',price: 30000,  bots: 10, maxTokens: 2500, tier: 'pro' },
-  kampuni:  { name: 'Kampuni', price: 100000, bots: 50, maxTokens: 4000, tier: 'pro' },
+  free:       { name: 'Pay As You Go', price: 0, bots: 10, maxTokens: 1200, tier: 'eco' },
+  kawaida:    { name: 'Kawaida (Legacy)', price: 10000, bots: 1, maxTokens: 1200, tier: 'eco' },
+  biashara:   { name: 'Biashara (Legacy)', price: 30000, bots: 10, maxTokens: 2500, tier: 'pro' },
+  kampuni:    { name: 'Kampuni (Legacy)', price: 100000, bots: 50, maxTokens: 4000, tier: 'pro' },
+  starter:    { name: 'Starter', price: 3000, bots: 0, maxTokens: 1200, tier: 'eco' },
+  standard:   { name: 'Standard', price: 9000, bots: 0, maxTokens: 1200, tier: 'eco' },
+  pro:        { name: 'Pro', price: 30000, bots: 0, maxTokens: 2500, tier: 'pro' },
+  enterprise: { name: 'Enterprise', price: 100000, bots: 0, maxTokens: 4000, tier: 'pro' },
 };
 const VIDEO_PACKAGES = { video_5:{name:'Video 5 kwa mwezi',price:7500,credits:5,days:30}, video_10:{name:'Video 10 kwa mwezi',price:15000,credits:10,days:30}, video_30:{name:'Video 30 kwa mwezi',price:45000,credits:30,days:30} };
 const OR_URL = env.OPENROUTER_URL || 'https://openrouter.ai/api/v1';
