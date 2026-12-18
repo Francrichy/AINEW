@@ -706,7 +706,7 @@ async function refreshVideoEstimate(){
  try{
   const d=await getVideoEstimate();
   if(requestId!==videoEstimateRequestId)return;
-  const lines='Makadirio: TZS '+Number(d.estimatedChargeTzs||0).toLocaleString('sw-TZ');
+  const lines=d.billingMode==='subscription'?'Credits zitakazotumika: '+Number(d.estimatedChargeCredits||0).toLocaleString('sw-TZ')+' · Salio: '+Number(d.walletBalanceCredits||0).toLocaleString('sw-TZ')+' credits':'Makadirio: TZS '+Number(d.estimatedChargeTzs||0).toLocaleString('sw-TZ');
   if(d.enabled){
    setStatus('videoPriceEstimate',lines);
    button.disabled=false;button.title='';
@@ -772,10 +772,10 @@ async function generateAiVideo({skipConfirm=false}={}){
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
   const estimate=await getVideoEstimate();
   if(!estimate||!estimate.enabled)throw new Error(estimate?.note||'Huduma ya AI Video bado haijawezeshwa.');
-  const confirmed=skipConfirm||window.confirm('MLIMANI LAB STUDIO\\nAina ya video: '+$('aiResolution').selectedOptions[0].textContent+'\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
+  const paymentSummary=estimate.billingMode==='subscription'?('Credits zitakazotumika: '+Number(estimate.estimatedChargeCredits).toLocaleString('sw-TZ')+'\\nCredits zilizobaki: '+Number(estimate.walletBalanceCredits).toLocaleString('sw-TZ')):('Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ'));const confirmed=skipConfirm||window.confirm('MLIMANI LAB STUDIO\\nAina ya video: '+$('aiResolution').selectedOptions[0].textContent+'\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\n'+paymentSummary+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
-  const r=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
+  const r=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,expectedChargeCredits:estimate.estimatedChargeCredits,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
   const d=await readStudioApiJson(r,'Kuanzisha video');if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
   jobAccepted=true;
   videoEstimateRequestId++;
@@ -808,8 +808,8 @@ async function generateAiVideo({skipConfirm=false}={}){
   $('downloadAiVideo').classList.remove('hidden');$('saveAiVideoCloud').classList.remove('hidden');
   $('downloadAiVideo').onclick=()=>{const a=document.createElement('a');a.href=generatedVideoUrl;a.download=(($('videoTitle').value.trim()||'mlimani-ai-video').replace(/[^a-z0-9-_]+/gi,'-'))+'.mp4';a.click()};
   localStorage.removeItem('mlimani-ml2-job');
-  setStatus('aiVideoStatus','Video imekamilika. Ubora: '+resolution+'. Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+(latest.speechVoice?'. Mazungumzo ya '+latest.speechVoice+' yameunganishwa.':'.')+' Tazama video hapo juu au pakua MP4.');
-  setStatus('videoPriceEstimate','Uzalishaji umekamilika. Gharama ya video hii: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'. Hakuna malipo mengine yanayohitajika.');
+  const chargedLabel=estimate.billingMode==='subscription'?'Credits zilizotumika: '+Number(estimate.estimatedChargeCredits).toLocaleString('sw-TZ'):'Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ');setStatus('aiVideoStatus','Video imekamilika. Ubora: '+resolution+'. '+chargedLabel+(latest.speechVoice?'. Mazungumzo ya '+latest.speechVoice+' yameunganishwa.':'.')+' Tazama video hapo juu au pakua MP4.');
+  setStatus('videoPriceEstimate','Uzalishaji umekamilika. '+chargedLabel+'. Hakuna malipo mengine yanayohitajika.');refreshTopWallet();
  }catch(e){setStatus('aiVideoStatus',e.message);if(jobAccepted)setStatus('videoPriceEstimate','Ombi lilipokelewa. Kabla ya kujaribu tena, hakiki hali ya video na Wallet.')}
  finally{if(!jobAccepted)refreshVideoEstimate()}
 }
