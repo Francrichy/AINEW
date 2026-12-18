@@ -75,6 +75,17 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, db }) {
       return res.status(503).json({ error: 'Ombi la usajili halijahifadhiwa. Tafadhali jaribu tena.' });
     }
   });
+  app.get('/api/clickpesa/manual/subscription', need, async (req, res) => {
+    try {
+      const now = Date.now();
+      const active = await pool.query("SELECT plan_key,starts_at,ends_at,status FROM ainew_studio_video_subscriptions WHERE user_id=$1 AND status='active' AND ends_at>$2 ORDER BY ends_at DESC LIMIT 1", [req.user.id, now]);
+      const balance = await pool.query("SELECT COALESCE(SUM(balance),0) AS credits FROM ainew_wallet_balances WHERE user_id=$1 AND service='video' AND (expires_at IS NULL OR expires_at>$2)", [req.user.id, now]);
+      return res.json({ subscription: active.rows[0] || null, videoCredits: Number(balance.rows[0]?.credits || 0) });
+    } catch (error) {
+      console.error('[ClickPesa subscription] status:', error.message);
+      return res.status(503).json({ error: 'Imeshindikana kupakia hali ya usajili.' });
+    }
+  });
   app.post('/api/clickpesa/manual/video-credits', need, async (req, res) => {
     const credits = Number(req.body?.credits);
     const amountTzs = Math.ceil(credits / 100 * 1.1);
