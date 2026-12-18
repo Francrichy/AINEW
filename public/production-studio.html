@@ -172,11 +172,34 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <aside class="studio-sidebar" aria-label="Menu kuu"><a class="side-brand" href="/">MLIMANI<br>LAB STUDIO</a><a class="side-link" href="/">⌂ Home</a><a class="side-link active" href="/production-studio.html?mode=video#creator">🎬 Create Video</a><a class="side-link" href="/production-studio.html?mode=projects#projects">📁 My Projects</a><a class="side-link" href="/video-editor.html">✂️ Video Editor</a><a class="side-link hidden" id="ml2LabsNav" href="#ml2LabsTestPanel">✦ Mlimani Lab 2.0</a><div class="side-foot">Mlimani Lab Studio</div></aside>
 <header><a class="studio-home-brand" href="/" aria-label="Rudi Home ya Mlimani Lab Studio">MLIMANI LAB STUDIO</a><nav><a href="/">← Home</a> <a href="/contact.html" style="margin-left:16px">Contact Us</a></nav><div class="account-state"><button type="button" id="openWallet">Wallet</button><span id="walletBalanceTop" class="account-label">Salio: —</span><span id="studioAccountStatus"><span class="account-label">Inakagua akaunti...</span></span></div></header>
 <div id="walletDialog" class="wallet-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="walletTitle"><div class="wallet-card"><div class="wallet-head"><h2 id="walletTitle">Wallet ya Mlimani</h2><button type="button" id="closeWallet" aria-label="Funga">×</button></div><p id="walletBalanceDetail" class="status">Inakagua salio...</p><p class="help">Chagua mtandao au benki yako hapa chini ili kuona hatua za kulipa kwa ClickPesa. Maelekezo yatafunguka ukibonyeza jina la huduma.</p>
+<section class="wallet-pay-guide" style="padding:13px 14px">
+<strong style="color:#ffd27a">Usajili wa Mlimani Labs Studio</strong>
+<p class="help">Chagua kifurushi, lipia kiasi chake kwa ClickPesa BillPay 5046, kisha tuma uthibitisho. Credits zitawekwa baada ya Admin kuthibitisha malipo.</p>
+<label for="subscriptionPlan">Kifurushi cha mwezi</label>
+<select id="subscriptionPlan" style="width:100%;padding:11px;border-radius:9px;background:#100e17;color:#fff;border:1px solid #40364d">
+<option value="starter">Starter — TZS 3,000 · 300,000 credits · 480p</option>
+<option value="standard">Standard — TZS 9,000 · 900,000 credits · hadi 768p</option>
+<option value="pro">Pro — TZS 30,000 · 3,000,000 credits · hadi 1080p</option>
+<option value="enterprise">Enterprise — TZS 100,000 · 10,000,000 credits · hadi 4K</option>
+</select>
+<p id="subscriptionPlanSummary" class="help">Starter: TZS 3,000 kwa siku 30. Credits za usajili huisha mwisho wa kipindi.</p>
+<div class="actions"><button type="button" class="btn gold" id="walletSubscriptionButton">Tuma uthibitisho wa usajili</button></div>
+<div id="walletSubscriptionStatus" class="status" aria-live="polite">Baada ya kulipa, tumia fomu ya simu na ujumbe wa muamala hapa chini.</div>
+</section>
 <details class="wallet-pay-guide"><summary>Airtel Money</summary><div class="advanced-inner"><strong>USSD</strong><ol><li>Piga <code>*150*60#</code>.</li><li>Chagua 5 — Lipia Bili.</li><li>Chagua 4 — Weka Namba ya Biashara.</li><li>Ingiza namba ya malipo <strong>901030</strong>.</li><li>Ingiza kumbukumbu ya malipo <strong>5046</strong>.</li><li>Ingiza kiasi unachotaka kulipa, kisha chagua 1 — Kubali.</li></ol><strong>Airtel Money App</strong><ol><li>Fungua Airtel Money App, chagua Lipa Bili.</li><li>Chagua Ingiza jina la biashara au namba, tafuta <strong>ClickPesa</strong>.</li><li>Chagua CLICKPESA TANZANIA.</li><li>Weka kumbukumbu <strong>5046</strong> na kiasi.</li><li>Bonyeza Endelea na uweke PIN kuthibitisha.</li></ol></div></details>
 <details class="wallet-pay-guide"><summary>Mixx by Yas</summary><div class="advanced-inner"><strong>USSD</strong><ol><li>Piga <code>*150*01#</code>.</li><li>Chagua 4 — Lipia Bili.</li><li>Chagua 3 — Ingiza Namba ya Kampuni.</li><li>Ingiza namba ya kampuni <strong>889999</strong>.</li><li>Weka kumbukumbu ya malipo <strong>5046</strong> na kiasi.</li><li>Ingiza PIN kuthibitisha.</li></ol><strong>Mixx by Yas App</strong><ol><li>Fungua app, chagua Kulipa Bili.</li><li>Tafuta <strong>ClickPesa</strong> na uchague ClickPesa-889999.</li><li>Weka kumbukumbu <strong>5046</strong> na kiasi.</li><li>Bonyeza Endelea, ingiza PIN, kisha Thibitisha.</li></ol></div></details>
 <details class="wallet-pay-guide"><summary>HaloPesa</summary><div class="advanced-inner"><strong>USSD</strong><ol><li>Piga <code>*150*88#</code>.</li><li>Chagua 4 — Lipia Bili.</li><li>Chagua 3 — Ingiza Namba ya Kampuni.</li><li>Ingiza namba ya kampuni <strong>889999</strong>.</li><li>Weka kumbukumbu <strong>5046</strong> na kiasi.</li><li>Ingiza PIN, kisha chagua 1 — Ndiyo kuthibitisha.</li></ol><strong>HaloPesa App</strong><ol><li>Fungua app na uchague Lipia Bili.</li><li>Tafuta namba ya biashara <strong>889999</strong>, kisha bonyeza Endelea.</li><li>Weka kumbukumbu <strong>5046</strong> na kiasi.</li><li>Bonyeza Endelea, ingiza PIN na OTP ili kuthibitisha.</li></ol></div></details>
 <details class="wallet-pay-guide"><summary>CRDB SimBanking</summary><div class="advanced-inner"><ol><li>Fungua CRDB SimBanking App na uweke PIN yako.</li><li>Nenda kwenye Pata huduma zaidi, kisha Malipo Zaidi.</li><li>Tafuta au chagua kampuni <strong>CLICKPESA</strong>.</li><li>Weka namba ya kumbukumbu ya malipo (Reference Number) <strong>5046</strong>.</li><li>Bonyeza Pata Taarifa.</li><li>Hakiki taarifa za bili, chagua akaunti ya kutoa fedha na weka kiasi.</li><li>Bonyeza Endelea, kagua muamala, kisha Thibitisha.</li></ol><p class="help">Kwa CRDB, chagua jina la kampuni CLICKPESA; kumbukumbu ya malipo ni 5046.</p></div></details>
-<label for="walletTopupAmount">Kiasi cha kuongeza (Token)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><p class="help">Token 1 = TZS 1. Kiasi cha chini TZS 1,000.</p><label for="walletTopupPhone">Namba ya simu uliyotumia kulipia</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><label for="walletTopupNote">Ujumbe mfupi wa muamala</label><textarea id="walletTopupNote" rows="3" maxlength="500" placeholder="Andika ujumbe mfupi wa uthibitisho wa malipo kutoka kwenye SMS yako. Transaction ID si lazima."></textarea><p class="help">Ombi lako litaonekana kwa Admin kwa ajili ya kuhakikiwa. Salio litaongezwa baada ya malipo kuthibitishwa.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Confirm Payment</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Lipa kwanza kwa ClickPesa kwa kutumia mwongozo wa mtandao wako, kisha tuma uthibitisho hapa.</div><div class="wallet-history"><div class="wallet-head"><h3>Historia ya miamala</h3><button type="button" class="btn soft" id="refreshWalletHistory">Refresh</button></div><div id="walletLedger" class="status">Inapakia historia ya Wallet...</div></div></div></div>
+<label for="walletTopupAmount">Kiasi cha kuongeza (Token)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><p class="help">Token 1 = TZS 1. Kiasi cha chini TZS 1,000.</p><label for="walletTopupPhone">Namba ya simu uliyotumia kulipia</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><label for="walletTopupNote">Ujumbe mfupi wa muamala</label><textarea id="walletTopupNote" rows="3" maxlength="500" placeholder="Andika ujumbe mfupi wa uthibitisho wa malipo kutoka kwenye SMS yako. Transaction ID si lazima."></textarea>
+<section class="wallet-pay-guide" style="padding:13px 14px;margin-top:14px">
+<strong style="color:#ffd27a">Nunua credits za ziada za video</strong>
+<p class="help">Credits hazina muda wa kuisha. Bei ya malipo ina nyongeza ya 10% kwa gharama za miamala.</p>
+<label for="videoCreditAmount">Idadi ya credits</label>
+<input id="videoCreditAmount" type="number" min="100000" max="100000000" step="100000" value="100000" style="width:100%;padding:11px;border-radius:9px;background:#100e17;color:#fff;border:1px solid #40364d">
+<p id="videoCreditPrice" class="help">Utahitaji kulipa TZS 1,100 kwa credits 100,000.</p>
+<div class="actions"><button type="button" class="btn gold" id="videoCreditTopupButton">Tuma ombi la credits</button></div>
+<div id="videoCreditTopupStatus" class="status" aria-live="polite">Lipa kwanza kwa ClickPesa BillPay 5046, kisha tuma ombi hapa.</div>
+</section><p class="help">Ombi lako litaonekana kwa Admin kwa ajili ya kuhakikiwa. Salio litaongezwa baada ya malipo kuthibitishwa.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Confirm Payment</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Lipa kwanza kwa ClickPesa kwa kutumia mwongozo wa mtandao wako, kisha tuma uthibitisho hapa.</div><div class="wallet-history"><div class="wallet-head"><h3>Historia ya miamala</h3><button type="button" class="btn soft" id="refreshWalletHistory">Refresh</button></div><div id="walletLedger" class="status">Inapakia historia ya Wallet...</div></div></div></div>
 <main><div class="intro"><span class="pill">MLIMANI LAB STUDIO</span><h1>Mlimani Lab Studio</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
 
 <section id="record" class="panel">
@@ -289,7 +312,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
    <details class="prompt-preview"><summary>Prompt iliyoboreshwa na AI (hiari kuhariri)</summary><p class="help">Usipotumia AI kuboresha prompt, maelezo yako ya mwanzo ndiyo yatatumika moja kwa moja.</p><textarea id="videoPrompt" maxlength="8000" placeholder="Baada ya kuboresha prompt kwa AI, unaweza kuikagua na kuhariri hapa."></textarea></details>
   </details>
  <div class="grid">
-  <div><label for="aiResolution">Ubora</label><select id="aiResolution"><option value="480p">Mlimani 2.0 · 480p</option><option value="768p" selected>Mlimani Labs · 768p</option><option value="1080p">Mlimani Labs · 1080p</option></select></div>
+  <div><label for="aiResolution">Ubora</label><select id="aiResolution"><option value="480p">Mlimani 2.0 · 480p</option><option value="768p" selected>Mlimani Labs · 768p</option><option value="1080p">Mlimani Labs · 1080p</option><option value="2k">Mlimani Labs · 2K</option><option value="4k">Mlimani Labs · 4K</option></select></div>
   <div><label for="aiDuration">Muda wa video</label><select id="aiDuration"><option value="5">Sekunde 5</option><option value="10">Sekunde 10</option><option value="15">Sekunde 15</option></select></div>
   <div><label for="aspectRatio">Muundo wa video</label><select id="aspectRatio"><option value="9:16">Wima – TikTok / Reels</option><option value="16:9">Mlalo – YouTube</option><option value="1:1">Mraba – Social media</option></select></div>
  </div>
@@ -692,7 +715,7 @@ async function refreshVideoEstimate(){
  try{
   const d=await getVideoEstimate();
   if(requestId!==videoEstimateRequestId)return;
-  const lines='Makadirio: TZS '+Number(d.estimatedChargeTzs||0).toLocaleString('sw-TZ');
+  const lines=d.billingMode==='subscription'?'Credits zitakazotumika: '+Number(d.estimatedChargeCredits||0).toLocaleString('sw-TZ')+' · Salio: '+Number(d.walletBalanceCredits||0).toLocaleString('sw-TZ')+' credits':'Makadirio: TZS '+Number(d.estimatedChargeTzs||0).toLocaleString('sw-TZ');
   if(d.enabled){
    setStatus('videoPriceEstimate',lines);
    button.disabled=false;button.title='';
@@ -758,10 +781,10 @@ async function generateAiVideo({skipConfirm=false}={}){
   setStatus('aiVideoStatus','Tunaangalia bei na salio kwanza...');
   const estimate=await getVideoEstimate();
   if(!estimate||!estimate.enabled)throw new Error(estimate?.note||'Huduma ya AI Video bado haijawezeshwa.');
-  const confirmed=skipConfirm||window.confirm('MLIMANI LAB STUDIO\\nAina ya video: '+$('aiResolution').selectedOptions[0].textContent+'\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\nGharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ')+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
+  const paymentSummary=estimate.billingMode==='subscription'?('Credits zitakazotumika: '+Number(estimate.estimatedChargeCredits).toLocaleString('sw-TZ')+'\\nCredits zilizobaki: '+Number(estimate.walletBalanceCredits).toLocaleString('sw-TZ')):('Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'\\nSalio: TZS '+Number(estimate.walletBalanceTzs).toLocaleString('sw-TZ'));const confirmed=skipConfirm||window.confirm('MLIMANI LAB STUDIO\\nAina ya video: '+$('aiResolution').selectedOptions[0].textContent+'\\nUbora: '+(resolution)+'\\nMuda: sekunde '+durationSeconds+'\\n'+paymentSummary+'\\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?');
   if(!confirmed){setStatus('aiVideoStatus','Umeghairi. Hakuna salio lililokatwa.');return}
   setStatus('aiVideoStatus','Tunatuma ombi la video...');
-  const r=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
+  const r=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,expectedChargeCredits:estimate.estimatedChargeCredits,voice:$('studioVoice').value,voiceText:$('studioVoiceText').value.trim()})});
   const d=await readStudioApiJson(r,'Kuanzisha video');if(!r.ok)throw new Error(d.error||'Imeshindikana kuanzisha video.');
   jobAccepted=true;
   videoEstimateRequestId++;
@@ -794,8 +817,8 @@ async function generateAiVideo({skipConfirm=false}={}){
   $('downloadAiVideo').classList.remove('hidden');$('saveAiVideoCloud').classList.remove('hidden');
   $('downloadAiVideo').onclick=()=>{const a=document.createElement('a');a.href=generatedVideoUrl;a.download=(($('videoTitle').value.trim()||'mlimani-ai-video').replace(/[^a-z0-9-_]+/gi,'-'))+'.mp4';a.click()};
   localStorage.removeItem('mlimani-ml2-job');
-  setStatus('aiVideoStatus','Video imekamilika. Ubora: '+resolution+'. Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+(latest.speechVoice?'. Mazungumzo ya '+latest.speechVoice+' yameunganishwa.':'.')+' Tazama video hapo juu au pakua MP4.');
-  setStatus('videoPriceEstimate','Uzalishaji umekamilika. Gharama ya video hii: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ')+'. Hakuna malipo mengine yanayohitajika.');
+  const chargedLabel=estimate.billingMode==='subscription'?'Credits zilizotumika: '+Number(estimate.estimatedChargeCredits).toLocaleString('sw-TZ'):'Gharama: TZS '+Number(estimate.estimatedChargeTzs).toLocaleString('sw-TZ');setStatus('aiVideoStatus','Video imekamilika. Ubora: '+resolution+'. '+chargedLabel+(latest.speechVoice?'. Mazungumzo ya '+latest.speechVoice+' yameunganishwa.':'.')+' Tazama video hapo juu au pakua MP4.');
+  setStatus('videoPriceEstimate','Uzalishaji umekamilika. '+chargedLabel+'. Hakuna malipo mengine yanayohitajika.');refreshTopWallet();
  }catch(e){setStatus('aiVideoStatus',e.message);if(jobAccepted)setStatus('videoPriceEstimate','Ombi lilipokelewa. Kabla ya kujaribu tena, hakiki hali ya video na Wallet.')}
  finally{if(!jobAccepted)refreshVideoEstimate()}
 }
@@ -870,7 +893,7 @@ async function refreshMl2R2StorageStatus(){
 }
 $('labs').append($('ml2LabsTestPanel'));refreshStudioAccountStatus();refreshRecentVideoSamples();
 $('checkMl2R2Storage').addEventListener('click',refreshMl2R2StorageStatus);
-const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,8000);$('videoPrompt').value=incomingPrompt.slice(0,8000)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('ai')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());refreshMl2R2StorageStatus();
+const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');const requestedSubscription=params.get('subscribe');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,8000);$('videoPrompt').value=incomingPrompt.slice(0,8000)}if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('ai')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());refreshMl2R2StorageStatus();if(['starter','standard','pro','enterprise'].includes(requestedSubscription)){ $('subscriptionPlan').value=requestedSubscription;$('subscriptionPlan').dispatchEvent(new Event('change'));$('walletDialog').classList.remove('hidden');refreshTopWallet();}
 document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
 
 async function refreshTopWallet(){
@@ -884,8 +907,8 @@ async function refreshTopWallet(){
   const d=await meResponse.json().catch(()=>({}));if(!meResponse.ok||!d.loggedIn)throw new Error('Ingia tena');
   const ledger=await ledgerResponse.json().catch(()=>({}));if(!ledgerResponse.ok)throw new Error(ledger.error||'Historia ya Wallet haipatikani.');
   const entries=Array.isArray(ledger.entries)?ledger.entries:[];
-  const bal=Number(d.cashBalanceTzs??d.walletBalanceTzs??0);$('walletBalanceTop').textContent='Salio: '+bal.toLocaleString('sw-TZ')+' Token';$('walletBalanceDetail').textContent='Salio lako: '+bal.toLocaleString('sw-TZ')+' Token';
-  const labels={cash_topup:'Salio limeongezwa',cash_topup_pending:'Ombi la kuongeza salio linasubiri uthibitisho',cash_topup_rejected:'Ombi la kuongeza salio limekataliwa',usage_debit:'Matumizi',admin_credit:'Salio limeongezwa na Admin',admin_debit:'Marekebisho ya salio',subscription_credit:'Credits za mpango',subscription_replaced:'Credits za zamani zimebadilishwa'};
+  const bal=Number(d.cashBalanceTzs??d.walletBalanceTzs??0),videoCredits=Number(d.walletCredits?.video||0);$('walletBalanceTop').textContent='Credits: '+videoCredits.toLocaleString('sw-TZ');$('walletBalanceDetail').textContent='Video credits: '+videoCredits.toLocaleString('sw-TZ')+' · Cash Wallet: TZS '+bal.toLocaleString('sw-TZ');
+  const labels={cash_topup:'Salio limeongezwa',cash_topup_pending:'Ombi la kuongeza salio linasubiri uthibitisho',cash_topup_rejected:'Ombi la kuongeza salio limekataliwa',usage_debit:'Matumizi',admin_credit:'Salio limeongezwa na Admin',admin_debit:'Marekebisho ya salio',subscription_credit:'Credits za mpango',subscription_replaced:'Credits za zamani zimebadilishwa',video_credit_topup:'Credits za ziada za video'};
   $('walletLedger').innerHTML='';
   if(!entries.length){$('walletLedger').textContent='Bado hakuna miamala iliyorekodiwa.'}
   else for(const entry of entries){
@@ -893,7 +916,7 @@ async function refreshTopWallet(){
    const left=document.createElement('div');const title=document.createElement('strong');title.textContent=labels[entry.entry_type]||entry.description||entry.entry_type;
    const date=document.createElement('small');date.textContent=new Date(Number(entry.created_at)||Date.now()).toLocaleString('sw-TZ');left.append(title,date);
    if(entry.rejection_reason){const reason=document.createElement('small');reason.textContent='Sababu: '+String(entry.rejection_reason).slice(0,300);left.append(reason)}
-   const amount=document.createElement('strong');const value=Number(entry.amount)||0;const pending=entry.entry_type==='cash_topup_pending',rejected=entry.entry_type==='cash_topup_rejected';amount.textContent=(pending||rejected?value.toLocaleString('sw-TZ')+' Token · '+(pending?'Inasubiri':'Imekataliwa'):(value>0?'+':'')+value.toLocaleString('sw-TZ')+' Token');amount.className=pending||rejected?'':' '+(value<0?'negative':'positive');
+   const amount=document.createElement('strong');const value=Number(entry.amount)||0,unit=entry.service==='video'?'credits':'Token';const pending=entry.entry_type==='cash_topup_pending',rejected=entry.entry_type==='cash_topup_rejected';amount.textContent=(pending||rejected?value.toLocaleString('sw-TZ')+' '+unit+' · '+(pending?'Inasubiri':'Imekataliwa'):(value>0?'+':'')+value.toLocaleString('sw-TZ')+' '+unit);amount.className=pending||rejected?'':' '+(value<0?'negative':'positive');
    row.append(left,amount);$('walletLedger').append(row);
   }
   $('walletTopupButton').disabled=false;
@@ -904,6 +927,48 @@ $('openWallet').onclick=()=>{$('walletDialog').classList.remove('hidden');refres
 $('refreshWalletHistory').addEventListener('click',e=>{e.preventDefault();refreshTopWallet()});
 $('closeWallet').onclick=()=> $('walletDialog').classList.add('hidden');
 $('walletDialog').addEventListener('click',e=>{if(e.target===$('walletDialog'))$('walletDialog').classList.add('hidden')});
+$('subscriptionPlan').addEventListener('change',()=>{
+ const p={starter:['Starter','3,000','300,000','480p'],standard:['Standard','9,000','900,000','768p'],pro:['Pro','30,000','3,000,000','1080p'],enterprise:['Enterprise','100,000','10,000,000','4K']}[$('subscriptionPlan').value];
+ $('subscriptionPlanSummary').textContent=p[0]+': TZS '+p[1]+' kwa siku 30 · '+p[2]+' credits · ubora hadi '+p[3]+'.';
+});
+$('videoCreditAmount').addEventListener('input',()=>{
+ const credits=Math.round(Number($('videoCreditAmount').value)||0),amount=Math.ceil(credits/100*1.1);
+ $('videoCreditPrice').textContent='Utahitaji kulipa TZS '+amount.toLocaleString('sw-TZ')+' kwa credits '+credits.toLocaleString('sw-TZ')+' (pamoja na 10%).';
+});
+$('videoCreditTopupButton').onclick=async()=>{
+ const token=auth();if(!token){setStatus('videoCreditTopupStatus','Tafadhali ingia kwanza.');return}
+ const credits=Math.round(Number($('videoCreditAmount').value)),phone=$('walletTopupPhone').value.trim(),note=$('walletTopupNote').value.trim(),amount=Math.ceil(credits/100*1.1);
+ if(!Number.isSafeInteger(credits)||credits<100000||credits>100000000){setStatus('videoCreditTopupStatus','Credits ziwe kati ya 100,000 na 100,000,000.');return}
+ if(!phone){setStatus('videoCreditTopupStatus','Weka namba ya simu uliyotumia kulipia.');return}
+ if(note.length<5){setStatus('videoCreditTopupStatus','Andika ujumbe mfupi wa muamala.');return}
+ if(!window.confirm('Umeshafanya malipo ya TZS '+amount.toLocaleString('sw-TZ')+' kwa ClickPesa BillPay 5046 kwa ajili ya credits '+credits.toLocaleString('sw-TZ')+'?'))return;
+ const button=$('videoCreditTopupButton');button.disabled=true;
+ try{
+  setStatus('videoCreditTopupStatus','Tunatuma ombi la credits kwa Admin kwa ajili ya uhakiki...');
+  const response=await fetch('/api/clickpesa/manual/video-credits',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({credits,phone,note})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'Ombi la credits halijahifadhiwa.');
+  setStatus('videoCreditTopupStatus','Ombi limetumwa. Credits '+credits.toLocaleString('sw-TZ')+' zitaongezwa baada ya Admin kuthibitisha malipo ya TZS '+amount.toLocaleString('sw-TZ')+'.');
+  await refreshTopWallet();
+ }catch(e){setStatus('videoCreditTopupStatus',e.message||'Imeshindikana kutuma ombi.')}
+ finally{button.disabled=false}
+};
+$('walletSubscriptionButton').onclick=async()=>{
+ const token=auth();if(!token){setStatus('walletSubscriptionStatus','Tafadhali ingia kwanza.');return}
+ const planKey=$('subscriptionPlan').value,phone=$('walletTopupPhone').value.trim(),note=$('walletTopupNote').value.trim();
+ if(!phone){setStatus('walletSubscriptionStatus','Weka namba ya simu uliyotumia kulipia kwenye sehemu iliyo hapa chini.');return}
+ if(note.length<5){setStatus('walletSubscriptionStatus','Andika ujumbe mfupi wa muamala kwenye sehemu iliyo hapa chini.');return}
+ const prices={starter:3000,standard:9000,pro:30000,enterprise:100000};
+ const amount=prices[planKey];if(!window.confirm('Umeshafanya malipo ya TZS '+amount.toLocaleString('sw-TZ')+' kwa ClickPesa BillPay 5046 kwa ajili ya usajili?'))return;
+ const button=$('walletSubscriptionButton');button.disabled=true;
+ try{
+  setStatus('walletSubscriptionStatus','Tunatuma ombi la usajili kwa Admin kwa ajili ya uhakiki...');
+  const response=await fetch('/api/clickpesa/manual/subscriptions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({planKey,phone,note})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'Ombi la usajili halijahifadhiwa.');
+  setStatus('walletSubscriptionStatus','Uthibitisho umetumwa. Usajili wako unasubiri uhakiki wa malipo. Credits zitaongezwa baada ya Admin kuthibitisha TZS '+amount.toLocaleString('sw-TZ')+'.');
+  await refreshTopWallet();
+ }catch(e){setStatus('walletSubscriptionStatus',e.message||'Imeshindikana kutuma ombi la usajili.')}
+ finally{button.disabled=false}
+};
 $('walletTopupButton').onclick=async()=>{
  const token=auth();if(!token){setStatus('walletTopupStatus','Tafadhali ingia kwanza.');return}
  const amount=Math.round(Number($('walletTopupAmount').value)),phone=$('walletTopupPhone').value.trim(),note=$('walletTopupNote').value.trim();

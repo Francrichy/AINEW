@@ -23,14 +23,22 @@ main{padding:64px 0}
 .eyebrow{color:#dfc8ff;font-size:.76rem;font-weight:850;letter-spacing:.14em}
 h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
 .lead{color:var(--muted);line-height:1.65;margin:0 0 32px}
-.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .price-card{padding:30px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#171422,#100f17);box-shadow:0 18px 50px #0005}
-.price-card h2{font-size:1.05rem;margin:0 0 22px;color:#e6dafa}
+.price-card h2{font-size:1.05rem;margin:0 0 12px;color:#e6dafa}.price-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:13px;margin:0 0 17px;background:#09070f}.price-card .credits{font-weight:850;color:#e9d5ff;margin:12px 0 6px}.price-card .included{min-height:62px;color:var(--muted);font-size:.82rem;line-height:1.55}.price-card .plan-action{display:inline-flex;margin-top:14px;padding:11px 14px;border-radius:11px;background:linear-gradient(105deg,#a78bfa,#e879f9);color:#170e21;text-decoration:none;font-weight:850;font-size:.82rem}.enterprise-images{display:grid;grid-template-columns:1fr 1fr;gap:7px}.enterprise-images img{margin:0;min-width:0}
 .amount{font-size:clamp(2rem,5vw,3.4rem);font-weight:900;letter-spacing:-.055em;margin:0}
 .amount small{font-size:.95rem;font-weight:650;letter-spacing:0;color:#b9b2c6}
 .version{color:#aaa2b7;font-size:.8rem;margin-top:12px}
+.quality-section{margin-top:54px}
+.quality-section h2{font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.035em;margin:0 0 10px}
+.quality-intro{color:var(--muted);line-height:1.65;margin:0 0 22px}
+.quality-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.quality-card{overflow:hidden;border:1px solid var(--line);border-radius:17px;background:#14111d}
+.quality-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#09070f}
+.quality-card figcaption{padding:13px 15px;font-weight:850;letter-spacing:.02em}
+.quality-card figcaption small{display:block;color:var(--muted);font-size:.76rem;font-weight:500;margin-top:4px}
 .bottom{margin-top:28px}
-@media(max-width:900px){.prices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.prices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.page{padding:0 16px}header{height:68px}.brand{font-size:.83rem}.brand-mark{width:34px;height:34px}nav{gap:6px}.action{font-size:.73rem;padding:9px 11px}main{padding:44px 0}.prices{grid-template-columns:1fr}.price-card{padding:23px}}
 </style>
 </head>
@@ -45,12 +53,38 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
 <h1>Bei za Video</h1>
 <p class="lead">Chagua ubora wa video unaotaka kutengeneza.</p>
 <div class="prices">
-<article class="price-card"><h2>MLIMANI LABS 2.0 · 480p</h2><p class="amount">TZS 160 <small>/ sekunde</small></p><div class="version">480p · Ubora wa kuanzia</div></article>
-<article class="price-card"><h2>MLIMANI LABS 2.0 · 720p</h2><p class="amount">TZS 345 <small>/ sekunde</small></p><div class="version">720p · Standard</div></article>
-<article class="price-card"><h2>MLIMANI LABS 2.1 · 1080p</h2><p class="amount">TZS 480 <small>/ sekunde</small></p><div class="version">1080p · High Quality</div></article>
+<article class="price-card">
+<img src="/468p.jpeg" alt="Mfano wa ubora wa video 480p" loading="lazy">
+<h2>Starter</h2><p class="amount">TZS 3,000 <small>/ mwezi</small></p>
+<div class="credits">300,000 credits kwa mwezi</div>
+<div class="included">Inafaa kuanza kutengeneza video za kawaida. Ubora unaopatikana: <strong>480p</strong>.</div>
+<a class="plan-action" href="/login.html?next=%2Fproduction-studio.html%3Fsubscribe%3Dstarter">Chagua Starter</a>
+</article>
+<article class="price-card">
+<img src="/780p.jpeg" alt="Mfano wa ubora wa video 768p" loading="lazy">
+<h2>Standard</h2><p class="amount">TZS 9,000 <small>/ mwezi</small></p>
+<div class="credits">900,000 credits kwa mwezi</div>
+<div class="included">Kwa matumizi ya mara kwa mara na mitandao ya kijamii. Ubora: <strong>480p na 768p</strong>.</div>
+<a class="plan-action" href="/login.html?next=%2Fproduction-studio.html%3Fsubscribe%3Dstandard">Chagua Standard</a>
+</article>
+<article class="price-card">
+<img src="/1080p.jpeg" alt="Mfano wa ubora wa video 1080p" loading="lazy">
+<h2>Pro</h2><p class="amount">TZS 30,000 <small>/ mwezi</small></p>
+<div class="credits">3,000,000 credits kwa mwezi</div>
+<div class="included">Kwa matangazo na kazi za biashara zenye ubora wa juu. Ubora: <strong>480p, 768p na 1080p</strong>.</div>
+<a class="plan-action" href="/login.html?next=%2Fproduction-studio.html%3Fsubscribe%3Dpro">Chagua Pro</a>
+</article>
+<article class="price-card">
+<div class="enterprise-images"><img src="/2k.jpeg" alt="Mfano wa ubora wa video 2K" loading="lazy"><img src="/4k.jpeg" alt="Mfano wa ubora wa video 4K" loading="lazy"></div>
+<h2>Enterprise</h2><p class="amount">TZS 100,000 <small>/ mwezi</small></p>
+<div class="credits">10,000,000 credits kwa mwezi</div>
+<div class="included">Kwa uzalishaji wa kiwango cha juu. Ubora wote: <strong>480p, 768p, 1080p, 2K na 4K</strong>.</div>
+<a class="plan-action" href="/login.html?next=%2Fproduction-studio.html%3Fsubscribe%3Denterprise">Chagua Enterprise</a>
+</article>
 </div>
+<p class="quality-intro" style="margin-top:20px">Credits za usajili huanza upya kila mwezi na credits ambazo hazijatumika huisha muda wa usajili. Credits za ziada zinapatikana kupitia Wallet.</p>
 <div class="bottom"><a class="action primary" href="/production-studio.html?mode=video">Anza Kutengeneza Video ↗</a></div>
 </main>
 </div>
-</body>
+<script>document.querySelectorAll('.plan-action').forEach(link=>link.addEventListener('click',event=>{if(localStorage.getItem('t')){event.preventDefault();const next=new URL(link.href,location.origin).searchParams.get('next');const target=new URL(next||'/production-studio.html',location.origin);location.href=target.pathname+target.search;}}));</script>\n</body>
 </html>

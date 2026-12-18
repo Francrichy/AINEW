@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculatePikaPrice, validatePikaRequest, parsePikaUrl, buildPikaPrompt } from '../studio-pika-adapter.js';
+import { calculatePikaPrice, calculatePikaSubscriptionCredits, validatePikaRequest, parsePikaUrl, buildPikaPrompt } from '../studio-pika-adapter.js';
 
 test('Pika pricing uses the approved Billing Admin customer rates for all launch resolutions', () => {
   assert.equal(calculatePikaPrice(5, '480p', 2600, 4).customerPricePerSecondTzs, 180);
@@ -8,6 +8,10 @@ test('Pika pricing uses the approved Billing Admin customer rates for all launch
   assert.equal(calculatePikaPrice(10, '480p', 2600, 4).estimatedChargeTzs, 1800);
   assert.equal(calculatePikaPrice(5, '768p', 2600, 4).estimatedChargeTzs, 1800);
   assert.equal(calculatePikaPrice(5, '1080p', 2600, 4).estimatedChargeTzs, 2475);
+  assert.equal(calculatePikaPrice(5, '2k', 2600, 4).customerPricePerSecondTzs, 300);
+  assert.equal(calculatePikaPrice(5, '2k', 2600, 4).estimatedChargeTzs, 1500);
+  assert.equal(calculatePikaPrice(5, '4k', 2600, 4).customerPricePerSecondTzs, 500);
+  assert.equal(calculatePikaPrice(5, '4k', 2600, 4).estimatedChargeTzs, 2500);
 });
 
 test('Pika native audio and dialogue do not add a separate speech charge', () => {
@@ -17,9 +21,9 @@ test('Pika native audio and dialogue do not add a separate speech charge', () =>
   assert.equal(estimate.estimatedChargeTzs, 900);
 });
 
-test('Pika request accepts 5, 10 and 15 second clips and the three agreed resolutions', () => {
+test('Pika request accepts 5, 10 and 15 second clips and all five supported resolutions', () => {
   for (const durationSeconds of [5, 10, 15]) {
-    for (const resolution of ['480p', '768p', '1080p']) {
+    for (const resolution of ['480p', '768p', '1080p', '2k', '4k']) {
       const result = validatePikaRequest({ prompt: 'A cinematic product video', durationSeconds, resolution });
       assert.equal(result.durationSeconds, durationSeconds);
       assert.equal(result.resolution, resolution);
@@ -29,7 +33,7 @@ test('Pika request accepts 5, 10 and 15 second clips and the three agreed resolu
 
 test('Pika request rejects unsupported durations, resolutions and conflicting image inputs', () => {
   assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', durationSeconds: 6 }), /sekunde 5, 10 au 15/);
-  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', resolution: '720p' }), /480p, 768p au 1080p/);
+  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', resolution: '720p' }), /480p, 768p, 1080p, 2K au 4K/);
   assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', avatar: 'ngina', imageDataUrl: 'data:image/png;base64,aGVsbG8=' }), /usichague vyote/);
 });
 
@@ -59,4 +63,14 @@ test('Pika request carries bounded dialogue and asks the model for synchronized 
   assert.match(prompt, /natural adult Tanzanian man/);
   assert.match(prompt, /synchronized native stereo audio and natural mouth movements/);
   assert.throws(() => validatePikaRequest({ prompt: 'x'.repeat(8000), durationSeconds: 5, voiceText: 'Habari' }), /Punguza maelezo ya video/);
+});
+
+
+test('monthly video-credit rates follow the approved resolution tiers', () => {
+  assert.equal(calculatePikaSubscriptionCredits(5, '480p'), 400);
+  assert.equal(calculatePikaSubscriptionCredits(5, '768p'), 750);
+  assert.equal(calculatePikaSubscriptionCredits(5, '1080p'), 1000);
+  assert.equal(calculatePikaSubscriptionCredits(5, '2k'), 150000);
+  assert.equal(calculatePikaSubscriptionCredits(5, '4k'), 250000);
+  assert.throws(() => calculatePikaSubscriptionCredits(6, '480p'), /Muda au ubora/);
 });

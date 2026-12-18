@@ -45,6 +45,17 @@ const SCHEMA = `
     migration_key TEXT PRIMARY KEY,
     applied_at BIGINT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS ainew_studio_video_subscriptions (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    plan_key TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    starts_at BIGINT NOT NULL,
+    ends_at BIGINT NOT NULL,
+    payment_id BIGINT NOT NULL UNIQUE,
+    created_at BIGINT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS ainew_studio_video_subscriptions_user ON ainew_studio_video_subscriptions(user_id,ends_at DESC);
 `;
 
 const number = value => Number(value || 0);

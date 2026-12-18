@@ -22,6 +22,8 @@ const DEFAULT_PRICING = [
   ['studio_pika_480p_second_tzs', 'Mlimani Labs Video 480p kwa sekunde (Pika)', 'studio_video', 'per_second', 27.9, 180, 'TZS', 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 180/sec.'],
   ['studio_pika_768p_second_tzs', 'Mlimani Labs Video 768p kwa sekunde (Pika)', 'studio_video', 'per_second', 55.8, 360, 'TZS', 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 360/sec.'],
   ['studio_pika_1080p_second_tzs', 'Mlimani Labs Video 1080p kwa sekunde (Pika)', 'studio_video', 'per_second', 97.65, 495, 'TZS', 'Gharama ya provider ni makadirio ya awali, si invoice iliyothibitishwa. Bei ya mteja iliyoidhinishwa: TZS 495/sec.'],
+  ['studio_pika_2k_second_tzs', 'Mlimani Labs Video 2K kwa sekunde (Pika)', 'studio_video', 'per_second', 107.2, 300, 'TZS', 'Makadirio ya gharama ya provider kwa text-to-video; thibitisha dhidi ya invoice ya Pika. Bei ya mteja iliyoidhinishwa: TZS 300/sec.'],
+  ['studio_pika_4k_second_tzs', 'Mlimani Labs Video 4K kwa sekunde (Pika)', 'studio_video', 'per_second', 214.4, 500, 'TZS', 'Makadirio ya gharama ya provider kwa text-to-video; thibitisha dhidi ya invoice ya Pika. Bei ya mteja iliyoidhinishwa: TZS 500/sec.'],
   ['studio_film_minute_tzs', 'Legacy · Studio Film kwa dakika (haitumiki)', 'studio_film', 'legacy_per_minute', 0, 0, 'TZS', 'Mpangilio wa zamani; Long Video Creator sasa hutumia bei kwa sekunde.'],
   ['studio_film_second_tzs', 'Long Video Creator kwa sekunde', 'studio_film', 'per_second', 0, 0, 'TZS', 'Bei ya kila sekunde ya video iliyozalishwa; weka baada ya kuthibitisha gharama za provider na rendering. Huduma hubaki imezimwa bei ikiwa 0.'],
   ['studio_animation_tzs', 'Mlimani Animation Studio kwa kazi', 'studio_animation', 'per_animation', 0, 0, 'TZS', 'Bei ya mteja kwa animation moja; weka baada ya kuchagua model na kuthibitisha gharama za Replicate.'],
@@ -29,9 +31,15 @@ const DEFAULT_PRICING = [
 
 const DEFAULT_PLANS = [
   ['free', 'Bure', 0, 0, 30, 0, 0, 0, 0, 0, 'active'],
-  ['kawaida', 'Kawaida', 10000, 10000, 30, 1, 10000, 0, 0, 0, 'active'],
-  ['biashara', 'Biashara', 30000, 30000, 30, 10, 30000, 0, 0, 0, 'active'],
-  ['kampuni', 'Kampuni', 100000, 100000, 30, 50, 100000, 0, 0, 0, 'active']
+  // Legacy AI platform plans are retained for existing accounts.
+  ['kawaida', 'Kawaida (Legacy)', 10000, 10000, 30, 1, 10000, 0, 0, 0, 'inactive'],
+  ['biashara', 'Biashara (Legacy)', 30000, 30000, 30, 10, 30000, 0, 0, 0, 'inactive'],
+  ['kampuni', 'Kampuni (Legacy)', 100000, 100000, 30, 50, 100000, 0, 0, 0, 'inactive'],
+  // Mlimani Labs Studio monthly video-credit subscriptions.
+  ['starter', 'Starter', 3000, 300000, 30, 0, 0, 300000, 0, 0, 'active'],
+  ['standard', 'Standard', 9000, 900000, 30, 0, 0, 900000, 0, 0, 'active'],
+  ['pro', 'Pro', 30000, 3000000, 30, 0, 0, 3000000, 0, 0, 'active'],
+  ['enterprise', 'Enterprise', 100000, 10000000, 30, 0, 0, 10000000, 0, 0, 'active']
 ];
 
 export function initializeBilling(db) {

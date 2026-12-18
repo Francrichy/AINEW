@@ -35,10 +35,10 @@ const PRO = (env.PRO_MODELS || 'google/gemini-2.5-flash,openai/gpt-4.1-mini,deep
 // Mikopo ya kila mwezi (TZS, bei ya rejareja) = bei ya mpango.
 // Mkopo wa rejareja; gharama ya mtoa huduma inazidishwa mara 4.
 const PLANS = {
-  free:     { name: 'Pay As You Go', price: 0, bots: 10, maxTokens: 1200, tier: 'eco' },
-  kawaida:  { name: 'Kawaida', price: 10000,  bots: 1,  maxTokens: 1200, tier: 'eco' },
-  biashara: { name: 'Biashara',price: 30000,  bots: 10, maxTokens: 2500, tier: 'pro' },
-  kampuni:  { name: 'Kampuni', price: 100000, bots: 50, maxTokens: 4000, tier: 'pro' },
+  free:       { name: 'Pay As You Go', price: 0, bots: 10, maxTokens: 1200, tier: 'eco' },
+  kawaida:    { name: 'Kawaida (Legacy)', price: 10000, bots: 1, maxTokens: 1200, tier: 'eco' },
+  biashara:   { name: 'Biashara (Legacy)', price: 30000, bots: 10, maxTokens: 2500, tier: 'pro' },
+  kampuni:    { name: 'Kampuni (Legacy)', price: 100000, bots: 50, maxTokens: 4000, tier: 'pro' },
 };
 const VIDEO_PACKAGES = { video_5:{name:'Video 5 kwa mwezi',price:7500,credits:5,days:30}, video_10:{name:'Video 10 kwa mwezi',price:15000,credits:10,days:30}, video_30:{name:'Video 30 kwa mwezi',price:45000,credits:30,days:30} };
 const OR_URL = env.OPENROUTER_URL || 'https://openrouter.ai/api/v1';
@@ -521,7 +521,7 @@ app.get('/api/plans', (_req, res) => {
   res.json({
     payAsYouGo:true, minTopupTzs:1000, maxTopupTzs:2000000,
     rates:{ chat:'Gharama hutegemea tokens zilizotumika; salio hukatwa baada ya kila jibu.', video5sTzs, video15sTzs:video5sTzs*3, advertisement15sTzs:ad15sTzs, liveTalkMinuteTzs:price('live_talk_minute_tzs') },
-    paymentProvider:'PawaPay', paymentEnvironment:env.PAWAPAY_ENV === 'sandbox' ? 'sandbox' : 'live'
+    paymentProvider:'ClickPesa BillPay', paymentEnvironment:'manual_review'
   });
 });
 app.get('/api/usage', need, async (req, res) => {
@@ -647,7 +647,7 @@ registerBillingRoutes(app, { db, pool: walletPool, need, admin, plans: PLANS, on
   if (key === 'usd_tzs' && value > 0) USD_TZS = value;
 } });
 registerPawaPayRoutes(app, { db, pool: walletPool, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, notify });
-registerClickPesaManualRoutes(app, { pool: walletPool, need, admin });
+registerClickPesaManualRoutes(app, { pool: walletPool, need, admin, db });
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
   paid: db.prepare("select count(*) c from users where plan!='free' and expires>?").get(Date.now()).c,
