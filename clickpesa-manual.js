@@ -16,7 +16,7 @@ const SUBSCRIPTION_PLANS = Object.freeze({
 
 export function registerClickPesaManualRoutes(app, { pool, need, admin, activate = () => {} }) {
   let schemaReady;
-  const ensureSchema = () => schemaReady ||= pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS customer_note TEXT');
+  const ensureSchema = () => schemaReady ||= Promise.all([pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS customer_note TEXT'),pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS credit_amount BIGINT')]);
   // The merchant BillPay number is static. Requests stay pending until an Admin
   // checks the ClickPesa merchant dashboard and approves them manually.
   app.post('/api/clickpesa/manual/topups', need, async (req, res) => {
@@ -70,13 +70,36 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, activate
       return res.status(503).json({ error: 'Ombi la usajili halijahifadhiwa. Tafadhali jaribu tena.' });
     }
   });
+  app.post('/api/clickpesa/manual/video-credits', need, async (req, res) => {
+    const credits = Number(req.body?.credits);
+    const amountTzs = Math.ceil(credits / 100 * 1.1);
+    const phone = normalizePhone(req.body?.phone);
+    const note = String(req.body?.note || '').trim().slice(0, 500);
+    if (!Number.isSafeInteger(credits) || credits < 100000 || credits > 100000000) return res.status(400).json({ error: 'Chagua credits kati ya 100,000 na 100,000,000.' });
+    if (!phone) return res.status(400).json({ error: 'Weka namba sahihi ya simu uliyotumia kulipia.' });
+    if (note.length < 5) return res.status(400).json({ error: 'Andika ujumbe mfupi wa uthibitisho wa muamala.' });
+    const ref = randomUUID(), now = Date.now();
+    try {
+      await ensureSchema();
+      const result = await pool.query(
+        `INSERT INTO ainew_wallet_payments(user_id,plan,phone,ref,created,amount_tzs,status,provider,provider_status,customer_note,credit_amount,updated_at)
+         VALUES($1,'video_credit_topup',$2,$3,$4,$5,'pending','clickpesa_manual','MANUAL_REVIEW',$6,$7,$4)
+         RETURNING ref,status,amount_tzs,credit_amount,created`,
+        [req.user.id, phone, ref, now, amountTzs, note, credits],
+      );
+      return res.status(201).json({ ok: true, request: result.rows[0], credits, amountTzs, surchargePercent: 10, billPayNumber: '5046' });
+    } catch (error) {
+      console.error('[ClickPesa video credits] create:', error.message);
+      return res.status(503).json({ error: 'Ombi la credits halijahifadhiwa. Tafadhali jaribu tena.' });
+    }
+  });
   app.get('/api/admin/clickpesa/manual/topups', admin, async (_req, res) => {
     try {
       await ensureSchema();
       const result = await pool.query(
-        `SELECT id,user_id,plan,phone,ref,created,amount_tzs,status,customer_note
+        `SELECT id,user_id,plan,phone,ref,created,amount_tzs,credit_amount,status,customer_note
            FROM ainew_wallet_payments
-          WHERE (plan='wallet_topup' OR plan IN ('subscription_starter','subscription_standard','subscription_pro','subscription_enterprise')) AND provider='clickpesa_manual'
+          WHERE (plan='wallet_topup' OR plan IN ('subscription_starter','subscription_standard','subscription_pro','subscription_enterprise','video_credit_topup')) AND provider='clickpesa_manual'
           ORDER BY created DESC,id DESC LIMIT 100`,
       );
       res.set('Cache-Control', 'no-store');
@@ -148,6 +171,21 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, activate
           );
         }
         activate(payment.user_id, planKey, 30, payment.id);
+      } else if (payment.plan === 'video_credit_topup') {
+        const credits = Number(payment.credit_amount || 0), expectedAmount = Math.ceil(credits / 100 * 1.1);
+        if (!Number.isSafeInteger(credits) || credits < 100000 || amount !== expectedAmount) throw new Error('Kiasi cha malipo ya credits hakilingani na ombi.');
+        const creditRef = 'clickpesa_video_credits:' + ref;
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [creditRef]);
+        const existing = await client.query('SELECT user_id,amount FROM ainew_wallet_ledger WHERE reference=$1', [creditRef]);
+        if (existing.rowCount && (String(existing.rows[0].user_id) !== String(payment.user_id) || Math.abs(Number(existing.rows[0].amount) - credits) > 0.000001)) throw new Error('Video credit ledger reference conflict.');
+        if (!existing.rowCount) {
+          const now = Date.now();
+          await client.query(`INSERT INTO ainew_wallet_balances(user_id,service,bucket,balance,expires_at,updated_at) VALUES($1,'video','purchased',0,NULL,$2) ON CONFLICT(user_id,service,bucket) DO NOTHING`, [payment.user_id, now]);
+          const locked = await client.query(`SELECT balance FROM ainew_wallet_balances WHERE user_id=$1 AND service='video' AND bucket='purchased' FOR UPDATE`, [payment.user_id]);
+          const balance = Number(locked.rows[0]?.balance || 0) + credits;
+          await client.query(`UPDATE ainew_wallet_balances SET balance=$1,expires_at=NULL,updated_at=$2 WHERE user_id=$3 AND service='video' AND bucket='purchased'`, [balance, now, payment.user_id]);
+          await client.query(`INSERT INTO ainew_wallet_ledger(user_id,service,bucket,entry_type,amount,balance_after,reference,description,created_at) VALUES($1,'video','purchased','video_credit_topup',$2,$3,$4,$5,$6)`, [payment.user_id, credits, balance, creditRef, 'Ununuzi wa credits za ziada za video kupitia ClickPesa', now]);
+        }
       } else if (payment.plan !== 'wallet_topup') {
         throw new Error('Aina ya ombi la malipo haitambuliki.');
       }
@@ -189,7 +227,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, activate
         [Date.now(), payment.id],
       );
       await client.query('COMMIT');
-      return res.json({ ok: true, credited: payment.plan === 'wallet_topup' ? amount : SUBSCRIPTION_PLANS[String(payment.plan).slice('subscription_'.length)].credits, subscription: String(payment.plan).startsWith('subscription_') });
+      return res.json({ ok: true, credited: payment.plan === 'wallet_topup' ? amount : payment.plan === 'video_credit_topup' ? Number(payment.credit_amount) : SUBSCRIPTION_PLANS[String(payment.plan).slice('subscription_'.length)].credits, subscription: String(payment.plan).startsWith('subscription_'), videoCredits: payment.plan === 'video_credit_topup' ? Number(payment.credit_amount) : undefined });
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
       console.error('[ClickPesa manual top-up] approve:', error.message);
