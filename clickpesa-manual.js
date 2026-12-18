@@ -14,7 +14,12 @@ const SUBSCRIPTION_PLANS = Object.freeze({
   enterprise: { name: 'Enterprise', priceTzs: 100000, credits: 10000000 },
 });
 
-export function registerClickPesaManualRoutes(app, { pool, need, admin, activate = () => {} }) {
+export function registerClickPesaManualRoutes(app, { pool, need, admin, db }) {
+  const getSubscriptionPlan = key => {
+    const row = db?.prepare('SELECT name,monthly_price_tzs,video_credits,duration_days,status FROM subscription_plans WHERE plan_key=?').get(key);
+    if (row) return row.status === 'active' ? { name: row.name, priceTzs: Number(row.monthly_price_tzs), credits: Number(row.video_credits), durationDays: Number(row.duration_days) || 30 } : null;
+    return SUBSCRIPTION_PLANS[key] ? { ...SUBSCRIPTION_PLANS[key], durationDays: 30 } : null;
+  };
   let schemaReady;
   const ensureSchema = () => schemaReady ||= Promise.all([pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS customer_note TEXT'),pool.query('ALTER TABLE ainew_wallet_payments ADD COLUMN IF NOT EXISTS credit_amount BIGINT')]);
   // The merchant BillPay number is static. Requests stay pending until an Admin
@@ -48,7 +53,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, activate
 
   app.post('/api/clickpesa/manual/subscriptions', need, async (req, res) => {
     const planKey = String(req.body?.planKey || '').trim().toLowerCase();
-    const plan = SUBSCRIPTION_PLANS[planKey];
+    const plan = getSubscriptionPlan(planKey);
     const phone = normalizePhone(req.body?.phone);
     const note = String(req.body?.note || '').trim().slice(0, 500);
     if (!plan) return res.status(400).json({ error: 'Chagua kifurushi sahihi.' });
@@ -129,7 +134,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, activate
       const amount = Number(payment.amount_tzs);
       if (String(payment.plan || '').startsWith('subscription_')) {
         const planKey = String(payment.plan).slice('subscription_'.length);
-        const plan = SUBSCRIPTION_PLANS[planKey];
+        const plan = getSubscriptionPlan(planKey);
         if (!plan || amount !== plan.priceTzs) throw new Error('Kifurushi au kiasi cha usajili hakilingani na bei iliyowekwa.');
         const subscriptionRef = 'clickpesa_subscription:' + ref;
         await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [subscriptionRef]);
@@ -139,7 +144,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, activate
           throw new Error('Subscription ledger reference conflict.');
         }
         if (!existing.rowCount) {
-          const now = Date.now(), expiresAt = now + 30 * 86400e3;
+          const now = Date.now(), expiresAt = now + plan.durationDays * 86400e3;
           await client.query(
             `INSERT INTO ainew_wallet_balances(user_id,service,bucket,balance,expires_at,updated_at)
              VALUES($1,'video','subscription',0,$2,$3)
@@ -170,7 +175,8 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, activate
             [payment.user_id, plan.credits, plan.credits, subscriptionRef, 'Usajili wa mwezi ' + plan.name + ' — credits za video', now],
           );
         }
-        activate(payment.user_id, planKey, 30, payment.id);
+        await client.query("UPDATE ainew_studio_video_subscriptions SET status='expired' WHERE user_id=$1 AND status='active'", [payment.user_id]);
+        await client.query(`INSERT INTO ainew_studio_video_subscriptions(user_id,plan_key,status,starts_at,ends_at,payment_id,created_at) VALUES($1,$2,'active',$3,$4,$5,$3) ON CONFLICT(payment_id) DO NOTHING`, [payment.user_id, planKey, Date.now(), Date.now() + plan.durationDays * 86400e3, payment.id]);
       } else if (payment.plan === 'video_credit_topup') {
         const credits = Number(payment.credit_amount || 0), expectedAmount = Math.ceil(credits / 100 * 1.1);
         if (!Number.isSafeInteger(credits) || credits < 100000 || amount !== expectedAmount) throw new Error('Kiasi cha malipo ya credits hakilingani na ombi.');
