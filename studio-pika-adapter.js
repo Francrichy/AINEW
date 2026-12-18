@@ -16,6 +16,12 @@ const SUBSCRIPTION_RESOLUTIONS = Object.freeze({ starter: new Set(['480p']), sta
 const ALLOWED_DURATIONS = new Set([5, 10, 15]);
 const ALLOWED_RATIOS = new Set(['21:9','16:9','3:2','4:3','5:4','1:1','4:5','3:4','2:3','9:16','9:21']);
 
+export function calculatePikaSubscriptionCredits(durationSeconds, resolution) {
+  const seconds = Number(durationSeconds), rate = SUBSCRIPTION_CREDITS_PER_SECOND[resolution];
+  if (!Number.isInteger(seconds) || !ALLOWED_DURATIONS.has(seconds) || !Number.isFinite(rate)) throw new Error('Muda au ubora wa video si sahihi kwa credits.');
+  return seconds * rate;
+}
+
 export function calculatePikaPrice(durationSeconds, resolution, usdTzs, markup = 4, customerPriceOverride = null) {
   const seconds = Number(durationSeconds);
   const rateUsd = RESOLUTION_USD_PER_SECOND[resolution];
@@ -382,7 +388,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
     const balanceCredits = await walletAvailable(pool, userId, 'video');
     if (!active && balanceCredits <= 0) return null;
     if (active && !SUBSCRIPTION_RESOLUTIONS[plan].has(input.resolution)) throw Object.assign(new Error('Ubora huu haujajumuishwa kwenye kifurushi chako. Boresha kifurushi ili kutumia ' + input.resolution.toUpperCase() + '.'), { status: 403 });
-    const requiredCredits = SUBSCRIPTION_CREDITS_PER_SECOND[input.resolution] * input.durationSeconds;
+    const requiredCredits = calculatePikaSubscriptionCredits(input.durationSeconds, input.resolution);
     return { plan: active ? plan : 'purchased_credits', billingBucket: active ? 'subscription' : 'purchased', expiresAt: active ? expiresAt : null, requiredCredits, balanceCredits, shortfallCredits: Math.max(0, requiredCredits - balanceCredits) };
   }
   app.get('/api/studio/pika/estimate', need, async (req, res) => {
