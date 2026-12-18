@@ -115,6 +115,21 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, db }) {
     }
   });
 
+  app.get('/api/admin/clickpesa/manual/subscriptions', admin, async (_req, res) => {
+    try {
+      const result = await pool.query(
+        `SELECT s.id,s.user_id,s.plan_key,s.status,s.starts_at,s.ends_at,s.payment_id,COALESCE(b.balance,0) AS remaining_credits
+           FROM ainew_studio_video_subscriptions s
+           LEFT JOIN ainew_wallet_balances b ON b.user_id=s.user_id AND b.service='video' AND b.bucket='subscription'
+          ORDER BY s.starts_at DESC LIMIT 100`
+      );
+      res.set('Cache-Control','no-store');
+      return res.json({ subscriptions: result.rows });
+    } catch (error) {
+      console.error('[ClickPesa subscriptions] list:', error.message);
+      return res.status(503).json({ error: 'Imeshindikana kupakia usajili wa Studio.' });
+    }
+  });
   app.post('/api/admin/clickpesa/manual/topups/:ref/approve', admin, async (req, res) => {
     const ref = String(req.params.ref || '');
     const client = await pool.connect();
