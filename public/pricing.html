@@ -86,5 +86,5 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
 <div class="bottom"><a class="action primary" href="/production-studio.html?mode=video">Anza Kutengeneza Video ↗</a></div>
 </main>
 </div>
-</body>
+<script>document.querySelectorAll('.plan-action').forEach(link=>link.addEventListener('click',event=>{if(localStorage.getItem('t')){event.preventDefault();const next=new URL(link.href,location.origin).searchParams.get('next');const target=new URL(next||'/production-studio.html',location.origin);location.href=target.pathname+target.search;}}));</script>\n</body>
 </html>
