@@ -651,7 +651,7 @@ registerBillingRoutes(app, { db, pool: walletPool, need, admin, plans: PLANS, on
   if (key === 'usd_tzs' && value > 0) USD_TZS = value;
 } });
 registerPawaPayRoutes(app, { db, pool: walletPool, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, notify });
-registerClickPesaManualRoutes(app, { pool: walletPool, need, admin });
+registerClickPesaManualRoutes(app, { pool: walletPool, need, admin, activate });
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
   paid: db.prepare("select count(*) c from users where plan!='free' and expires>?").get(Date.now()).c,
