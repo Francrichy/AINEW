@@ -64,10 +64,10 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, db }) {
       await ensureSchema();
       const result = await pool.query(
         `INSERT INTO ainew_wallet_payments
-          (user_id,plan,phone,ref,created,amount_tzs,status,provider,provider_status,customer_note,updated_at)
-         VALUES($1,$2,$3,$4,$5,$6,'pending','clickpesa_manual','MANUAL_REVIEW',$7,$5)
+          (user_id,plan,phone,ref,created,amount_tzs,status,provider,provider_status,customer_note,credit_amount,updated_at)
+         VALUES($1,$2,$3,$4,$5,$6,'pending','clickpesa_manual','MANUAL_REVIEW',$7,$8,$5)
          RETURNING ref,status,amount_tzs,created`,
-        [req.user.id, 'subscription_' + planKey, phone, ref, now, plan.priceTzs, note],
+        [req.user.id, 'subscription_' + planKey, phone, ref, now, plan.priceTzs, note, plan.credits],
       );
       return res.status(201).json({ ok: true, request: result.rows[0], plan: { key: planKey, name: plan.name, credits: plan.credits }, billPayNumber: '5046' });
     } catch (error) {
@@ -150,7 +150,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, db }) {
       if (String(payment.plan || '').startsWith('subscription_')) {
         const planKey = String(payment.plan).slice('subscription_'.length);
         const plan = getSubscriptionPlan(planKey);
-        if (!plan || amount !== plan.priceTzs) throw new Error('Kifurushi au kiasi cha usajili hakilingani na bei iliyowekwa.');
+        if (!plan || amount !== plan.priceTzs || Number(payment.credit_amount) !== plan.credits) throw new Error('Kifurushi, bei au credits za usajili zimebadilika tangu ombi lilipotumwa. Tathmini ombi upya.');
         const subscriptionRef = 'clickpesa_subscription:' + ref;
         await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [subscriptionRef]);
         const existing = await client.query('SELECT user_id,amount FROM ainew_wallet_ledger WHERE reference=$1', [subscriptionRef]);
