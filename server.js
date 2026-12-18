@@ -39,10 +39,6 @@ const PLANS = {
   kawaida:    { name: 'Kawaida (Legacy)', price: 10000, bots: 1, maxTokens: 1200, tier: 'eco' },
   biashara:   { name: 'Biashara (Legacy)', price: 30000, bots: 10, maxTokens: 2500, tier: 'pro' },
   kampuni:    { name: 'Kampuni (Legacy)', price: 100000, bots: 50, maxTokens: 4000, tier: 'pro' },
-  starter:    { name: 'Starter', price: 3000, bots: 0, maxTokens: 1200, tier: 'eco' },
-  standard:   { name: 'Standard', price: 9000, bots: 0, maxTokens: 1200, tier: 'eco' },
-  pro:        { name: 'Pro', price: 30000, bots: 0, maxTokens: 2500, tier: 'pro' },
-  enterprise: { name: 'Enterprise', price: 100000, bots: 0, maxTokens: 4000, tier: 'pro' },
 };
 const VIDEO_PACKAGES = { video_5:{name:'Video 5 kwa mwezi',price:7500,credits:5,days:30}, video_10:{name:'Video 10 kwa mwezi',price:15000,credits:10,days:30}, video_30:{name:'Video 30 kwa mwezi',price:45000,credits:30,days:30} };
 const OR_URL = env.OPENROUTER_URL || 'https://openrouter.ai/api/v1';
@@ -651,7 +647,7 @@ registerBillingRoutes(app, { db, pool: walletPool, need, admin, plans: PLANS, on
   if (key === 'usd_tzs' && value > 0) USD_TZS = value;
 } });
 registerPawaPayRoutes(app, { db, pool: walletPool, need, env, activate, activateVideo, videoPackages: VIDEO_PACKAGES, notify });
-registerClickPesaManualRoutes(app, { pool: walletPool, need, admin, activate });
+registerClickPesaManualRoutes(app, { pool: walletPool, need, admin, db });
 app.get('/api/admin/stats', admin, (_req, res) => res.json({
   users: db.prepare('select count(*) c from users').get().c,
   paid: db.prepare("select count(*) c from users where plan!='free' and expires>?").get(Date.now()).c,
