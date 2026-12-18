@@ -31,9 +31,15 @@ const DEFAULT_PRICING = [
 
 const DEFAULT_PLANS = [
   ['free', 'Bure', 0, 0, 30, 0, 0, 0, 0, 0, 'active'],
-  ['kawaida', 'Kawaida', 10000, 10000, 30, 1, 10000, 0, 0, 0, 'active'],
-  ['biashara', 'Biashara', 30000, 30000, 30, 10, 30000, 0, 0, 0, 'active'],
-  ['kampuni', 'Kampuni', 100000, 100000, 30, 50, 100000, 0, 0, 0, 'active']
+  // Legacy AI platform plans are retained for existing accounts.
+  ['kawaida', 'Kawaida (Legacy)', 10000, 10000, 30, 1, 10000, 0, 0, 0, 'inactive'],
+  ['biashara', 'Biashara (Legacy)', 30000, 30000, 30, 10, 30000, 0, 0, 0, 'inactive'],
+  ['kampuni', 'Kampuni (Legacy)', 100000, 100000, 30, 50, 100000, 0, 0, 0, 'inactive'],
+  // Mlimani Labs Studio monthly video-credit subscriptions.
+  ['starter', 'Starter', 3000, 300000, 30, 0, 0, 300000, 0, 0, 'active'],
+  ['standard', 'Standard', 9000, 900000, 30, 0, 0, 900000, 0, 0, 'active'],
+  ['pro', 'Pro', 30000, 3000000, 30, 0, 0, 3000000, 0, 0, 'active'],
+  ['enterprise', 'Enterprise', 100000, 10000000, 30, 0, 0, 10000000, 0, 0, 'active']
 ];
 
 export function initializeBilling(db) {
