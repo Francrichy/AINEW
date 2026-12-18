@@ -190,7 +190,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <details class="wallet-pay-guide"><summary>Mixx by Yas</summary><div class="advanced-inner"><strong>USSD</strong><ol><li>Piga <code>*150*01#</code>.</li><li>Chagua 4 — Lipia Bili.</li><li>Chagua 3 — Ingiza Namba ya Kampuni.</li><li>Ingiza namba ya kampuni <strong>889999</strong>.</li><li>Weka kumbukumbu ya malipo <strong>5046</strong> na kiasi.</li><li>Ingiza PIN kuthibitisha.</li></ol><strong>Mixx by Yas App</strong><ol><li>Fungua app, chagua Kulipa Bili.</li><li>Tafuta <strong>ClickPesa</strong> na uchague ClickPesa-889999.</li><li>Weka kumbukumbu <strong>5046</strong> na kiasi.</li><li>Bonyeza Endelea, ingiza PIN, kisha Thibitisha.</li></ol></div></details>
 <details class="wallet-pay-guide"><summary>HaloPesa</summary><div class="advanced-inner"><strong>USSD</strong><ol><li>Piga <code>*150*88#</code>.</li><li>Chagua 4 — Lipia Bili.</li><li>Chagua 3 — Ingiza Namba ya Kampuni.</li><li>Ingiza namba ya kampuni <strong>889999</strong>.</li><li>Weka kumbukumbu <strong>5046</strong> na kiasi.</li><li>Ingiza PIN, kisha chagua 1 — Ndiyo kuthibitisha.</li></ol><strong>HaloPesa App</strong><ol><li>Fungua app na uchague Lipia Bili.</li><li>Tafuta namba ya biashara <strong>889999</strong>, kisha bonyeza Endelea.</li><li>Weka kumbukumbu <strong>5046</strong> na kiasi.</li><li>Bonyeza Endelea, ingiza PIN na OTP ili kuthibitisha.</li></ol></div></details>
 <details class="wallet-pay-guide"><summary>CRDB SimBanking</summary><div class="advanced-inner"><ol><li>Fungua CRDB SimBanking App na uweke PIN yako.</li><li>Nenda kwenye Pata huduma zaidi, kisha Malipo Zaidi.</li><li>Tafuta au chagua kampuni <strong>CLICKPESA</strong>.</li><li>Weka namba ya kumbukumbu ya malipo (Reference Number) <strong>5046</strong>.</li><li>Bonyeza Pata Taarifa.</li><li>Hakiki taarifa za bili, chagua akaunti ya kutoa fedha na weka kiasi.</li><li>Bonyeza Endelea, kagua muamala, kisha Thibitisha.</li></ol><p class="help">Kwa CRDB, chagua jina la kampuni CLICKPESA; kumbukumbu ya malipo ni 5046.</p></div></details>
-<label for="walletTopupAmount">Kiasi cha kuongeza (Token)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><p class="help">Token 1 = TZS 1. Kiasi cha chini TZS 1,000.</p><label for="walletTopupPhone">Namba ya simu uliyotumia kulipia</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><label for="walletTopupNote">Ujumbe mfupi wa muamala</label><textarea id="walletTopupNote" rows="3" maxlength="500" placeholder="Andika ujumbe mfupi wa uthibitisho wa malipo kutoka kwenye SMS yako. Transaction ID si lazima."></textarea><p class="help">Ombi lako litaonekana kwa Admin kwa ajili ya kuhakikiwa. Salio litaongezwa baada ya malipo kuthibitishwa.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Confirm Payment</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Lipa kwanza kwa ClickPesa kwa kutumia mwongozo wa mtandao wako, kisha tuma uthibitisho hapa.</div><div class="wallet-history"><div class="wallet-head"><h3>Historia ya miamala</h3><button type="button" class="btn soft" id="refreshWalletHistory">Refresh</button></div><div id="walletLedger" class="status">Inapakia historia ya Wallet...</div></div></div></div>
+<label for="walletTopupAmount">Kiasi cha kuongeza (Token)</label><input id="walletTopupAmount" type="number" min="1000" max="2000000" step="500" value="10000"><p class="help">Token 1 = TZS 1. Kiasi cha chini TZS 1,000.</p><label for="walletTopupPhone">Namba ya simu uliyotumia kulipia</label><input id="walletTopupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712345678"><label for="walletTopupNote">Ujumbe mfupi wa muamala</label><textarea id="walletTopupNote" rows="3" maxlength="500" placeholder="Andika ujumbe mfupi wa uthibitisho wa malipo kutoka kwenye SMS yako. Transaction ID si lazima."></textarea>
+<section class="wallet-pay-guide" style="padding:13px 14px;margin-top:14px">
+<strong style="color:#ffd27a">Nunua credits za ziada za video</strong>
+<p class="help">Credits hazina muda wa kuisha. Bei ya malipo ina nyongeza ya 10% kwa gharama za miamala.</p>
+<label for="videoCreditAmount">Idadi ya credits</label>
+<input id="videoCreditAmount" type="number" min="100000" max="100000000" step="100000" value="100000" style="width:100%;padding:11px;border-radius:9px;background:#100e17;color:#fff;border:1px solid #40364d">
+<p id="videoCreditPrice" class="help">Utahitaji kulipa TZS 1,100 kwa credits 100,000.</p>
+<div class="actions"><button type="button" class="btn gold" id="videoCreditTopupButton">Tuma ombi la credits</button></div>
+<div id="videoCreditTopupStatus" class="status" aria-live="polite">Lipa kwanza kwa ClickPesa BillPay 5046, kisha tuma ombi hapa.</div>
+</section><p class="help">Ombi lako litaonekana kwa Admin kwa ajili ya kuhakikiwa. Salio litaongezwa baada ya malipo kuthibitishwa.</p><div class="actions"><button type="button" class="btn gold" id="walletTopupButton">Confirm Payment</button></div><div id="walletTopupStatus" class="status" aria-live="polite">Lipa kwanza kwa ClickPesa kwa kutumia mwongozo wa mtandao wako, kisha tuma uthibitisho hapa.</div><div class="wallet-history"><div class="wallet-head"><h3>Historia ya miamala</h3><button type="button" class="btn soft" id="refreshWalletHistory">Refresh</button></div><div id="walletLedger" class="status">Inapakia historia ya Wallet...</div></div></div></div>
 <main><div class="intro"><span class="pill">MLIMANI LAB STUDIO</span><h1>Mlimani Lab Studio</h1><p>Tengeneza video za AI zenye mwendo na sauti. Andika wazo lako, chagua mazingira na ubora, kisha kagua bei kabla ya kuthibitisha.</p></div>
 
 <section id="record" class="panel">
@@ -922,6 +931,27 @@ $('subscriptionPlan').addEventListener('change',()=>{
  const p={starter:['Starter','3,000','300,000','480p'],standard:['Standard','9,000','900,000','768p'],pro:['Pro','30,000','3,000,000','1080p'],enterprise:['Enterprise','100,000','10,000,000','4K']}[$('subscriptionPlan').value];
  $('subscriptionPlanSummary').textContent=p[0]+': TZS '+p[1]+' kwa siku 30 · '+p[2]+' credits · ubora hadi '+p[3]+'.';
 });
+$('videoCreditAmount').addEventListener('input',()=>{
+ const credits=Math.round(Number($('videoCreditAmount').value)||0),amount=Math.ceil(credits/100*1.1);
+ $('videoCreditPrice').textContent='Utahitaji kulipa TZS '+amount.toLocaleString('sw-TZ')+' kwa credits '+credits.toLocaleString('sw-TZ')+' (pamoja na 10%).';
+});
+$('videoCreditTopupButton').onclick=async()=>{
+ const token=auth();if(!token){setStatus('videoCreditTopupStatus','Tafadhali ingia kwanza.');return}
+ const credits=Math.round(Number($('videoCreditAmount').value)),phone=$('walletTopupPhone').value.trim(),note=$('walletTopupNote').value.trim(),amount=Math.ceil(credits/100*1.1);
+ if(!Number.isSafeInteger(credits)||credits<100000||credits>100000000){setStatus('videoCreditTopupStatus','Credits ziwe kati ya 100,000 na 100,000,000.');return}
+ if(!phone){setStatus('videoCreditTopupStatus','Weka namba ya simu uliyotumia kulipia.');return}
+ if(note.length<5){setStatus('videoCreditTopupStatus','Andika ujumbe mfupi wa muamala.');return}
+ if(!window.confirm('Umeshafanya malipo ya TZS '+amount.toLocaleString('sw-TZ')+' kwa ClickPesa BillPay 5046 kwa ajili ya credits '+credits.toLocaleString('sw-TZ')+'?'))return;
+ const button=$('videoCreditTopupButton');button.disabled=true;
+ try{
+  setStatus('videoCreditTopupStatus','Tunatuma ombi la credits kwa Admin kwa ajili ya uhakiki...');
+  const response=await fetch('/api/clickpesa/manual/video-credits',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({credits,phone,note})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'Ombi la credits halijahifadhiwa.');
+  setStatus('videoCreditTopupStatus','Ombi limetumwa. Credits '+credits.toLocaleString('sw-TZ')+' zitaongezwa baada ya Admin kuthibitisha malipo ya TZS '+amount.toLocaleString('sw-TZ')+'.');
+  await refreshTopWallet();
+ }catch(e){setStatus('videoCreditTopupStatus',e.message||'Imeshindikana kutuma ombi.')}
+ finally{button.disabled=false}
+};
 $('walletSubscriptionButton').onclick=async()=>{
  const token=auth();if(!token){setStatus('walletSubscriptionStatus','Tafadhali ingia kwanza.');return}
  const planKey=$('subscriptionPlan').value,phone=$('walletTopupPhone').value.trim(),note=$('walletTopupNote').value.trim();
