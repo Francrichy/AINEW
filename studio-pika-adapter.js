@@ -448,8 +448,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
     let pikaSubmissionAttempted = false;
     try {
       const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
-      const chargeResult = await consumeWalletCredits(pool, req.user.id, pricing.billingService, pricing.chargeAmount, 'Mlimani Lab 2.0 reservation ' + id, 'studio-pika-charge:' + id); if (pricing.billingService === 'video') db.prepare('UPDATE studio_pika_jobs SET billing_allocations=? WHERE id=?').run(JSON.stringify(chargeResult.touched || []), id);
-      db.prepare("UPDATE studio_pika_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
+      const chargeResult = await consumeWalletCredits(pool, req.user.id, pricing.billingService, pricing.chargeAmount, 'Mlimani Lab 2.0 reservation ' + id, 'studio-pika-charge:' + id); try { db.prepare("UPDATE studio_pika_jobs SET billing_allocations=?,billing_status='charged',updated_at=? WHERE id=?").run(JSON.stringify(chargeResult.touched || []), Date.now(), id); } catch (persistChargeError) { if (pricing.billingService === 'video') { for (const item of chargeResult.touched || []) await adjustWalletBalance(pool, { userId: req.user.id, service: 'video', bucket: item.bucket, amount: Number(item.amount), expiresAt: item.bucket === 'subscription' ? pricing.subscriptionExpiresAt : null, reference: 'studio-pika-persist-refund:' + id + ':' + item.bucket, description: 'Refund ya credits baada ya hitilafu ya kuhifadhi kazi ' + id }); } else { await creditCashWallet(pool, req.user.id, pricing.chargeAmount, 'studio-pika-persist-refund:' + id, 'Refund baada ya hitilafu ya kuhifadhi kazi ' + id); } throw persistChargeError; }
       const payload = {
         prompt: input.pikaPrompt, duration: input.durationSeconds, resolution: input.resolution,
         aspect_ratio: input.aspectRatio, rewrite: !input.voiceText, output_mode: 'video', channel_mode: 'stereo'
