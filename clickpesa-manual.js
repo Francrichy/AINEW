@@ -151,6 +151,7 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, activate
       } else if (payment.plan !== 'wallet_topup') {
         throw new Error('Aina ya ombi la malipo haitambuliki.');
       }
+      if (payment.plan === 'wallet_topup') {
       const ledgerRef = 'clickpesa_manual:' + ref;
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [ledgerRef]);
       const existing = await client.query('SELECT user_id,amount FROM ainew_wallet_ledger WHERE reference=$1', [ledgerRef]);
@@ -182,12 +183,13 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, activate
           [payment.user_id, amount, balance, ledgerRef, 'Wallet top-up kupitia ClickPesa BillPay', now],
         );
       }
+      }
       await client.query(
         `UPDATE ainew_wallet_payments SET status='approved',provider_status='MANUALLY_VERIFIED',updated_at=$1 WHERE id=$2`,
         [Date.now(), payment.id],
       );
       await client.query('COMMIT');
-      return res.json({ ok: true, credited: amount });
+      return res.json({ ok: true, credited: payment.plan === 'wallet_topup' ? amount : SUBSCRIPTION_PLANS[String(payment.plan).slice('subscription_'.length)].credits, subscription: String(payment.plan).startsWith('subscription_') });
     } catch (error) {
       await client.query('ROLLBACK').catch(() => {});
       console.error('[ClickPesa manual top-up] approve:', error.message);
