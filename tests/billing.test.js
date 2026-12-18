@@ -45,3 +45,16 @@ test('Pika launch rates migrate existing Admin rows once and preserve later Admi
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM billing_migrations WHERE migration_key='pika_customer_rates_2026_12_10'").get().n, 1);
   db.close();
 });
+
+
+test('Mlimani Studio monthly plans seed the agreed prices and video credits', () => {
+  const db = setup();
+  const plans = db.prepare("SELECT plan_key,monthly_price_tzs,video_credits,duration_days,status FROM subscription_plans WHERE plan_key IN ('starter','standard','pro','enterprise') ORDER BY monthly_price_tzs").all();
+  assert.deepEqual(plans.map(p => [p.plan_key,p.monthly_price_tzs,p.video_credits,p.duration_days,p.status]), [
+    ['starter',3000,300000,30,'active'],
+    ['standard',9000,900000,30,'active'],
+    ['pro',30000,3000000,30,'active'],
+    ['enterprise',100000,10000000,30,'active'],
+  ]);
+  db.close();
+});
