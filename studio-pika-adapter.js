@@ -382,9 +382,10 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
   });
 
   async function subscriptionQuote(userId, input) {
-    const account = db.prepare('SELECT plan,expires FROM users WHERE id=?').get(userId);
-    const plan = String(account?.plan || ''), expiresAt = Number(account?.expires || 0);
-    const active = Boolean(SUBSCRIPTION_RESOLUTIONS[plan] && expiresAt > Date.now());
+    const activeResult = await pool.query("SELECT plan_key,ends_at FROM ainew_studio_video_subscriptions WHERE user_id=$1 AND status='active' AND ends_at>$2 ORDER BY ends_at DESC LIMIT 1", [userId, Date.now()]);
+    const activeRow = activeResult.rows[0] || null;
+    const plan = String(activeRow?.plan_key || ''), expiresAt = Number(activeRow?.ends_at || 0);
+    const active = Boolean(activeRow && SUBSCRIPTION_RESOLUTIONS[plan]);
     const balanceCredits = await walletAvailable(pool, userId, 'video');
     if (!active && balanceCredits <= 0) return null;
     if (active && !SUBSCRIPTION_RESOLUTIONS[plan].has(input.resolution)) throw Object.assign(new Error('Ubora huu haujajumuishwa kwenye kifurushi chako. Boresha kifurushi ili kutumia ' + input.resolution.toUpperCase() + '.'), { status: 403 });
