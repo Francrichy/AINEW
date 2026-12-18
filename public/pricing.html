@@ -29,6 +29,14 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
 .amount{font-size:clamp(2rem,5vw,3.4rem);font-weight:900;letter-spacing:-.055em;margin:0}
 .amount small{font-size:.95rem;font-weight:650;letter-spacing:0;color:#b9b2c6}
 .version{color:#aaa2b7;font-size:.8rem;margin-top:12px}
+.quality-section{margin-top:54px}
+.quality-section h2{font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.035em;margin:0 0 10px}
+.quality-intro{color:var(--muted);line-height:1.65;margin:0 0 22px}
+.quality-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.quality-card{overflow:hidden;border:1px solid var(--line);border-radius:17px;background:#14111d}
+.quality-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#09070f}
+.quality-card figcaption{padding:13px 15px;font-weight:850;letter-spacing:.02em}
+.quality-card figcaption small{display:block;color:var(--muted);font-size:.76rem;font-weight:500;margin-top:4px}
 .bottom{margin-top:28px}
 @media(max-width:900px){.prices{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.page{padding:0 16px}header{height:68px}.brand{font-size:.83rem}.brand-mark{width:34px;height:34px}nav{gap:6px}.action{font-size:.73rem;padding:9px 11px}main{padding:44px 0}.prices{grid-template-columns:1fr}.price-card{padding:23px}}
@@ -49,6 +57,17 @@ h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.06em;margin:14px 0 10px}
 <article class="price-card"><h2>MLIMANI LABS 2.0 · 720p</h2><p class="amount">TZS 345 <small>/ sekunde</small></p><div class="version">720p · Standard</div></article>
 <article class="price-card"><h2>MLIMANI LABS 2.1 · 1080p</h2><p class="amount">TZS 480 <small>/ sekunde</small></p><div class="version">1080p · High Quality</div></article>
 </div>
+<section class="quality-section" aria-labelledby="quality-title">
+<h2 id="quality-title">Linganisha Ubora wa Video</h2>
+<p class="quality-intro">Angalia mifano ya picha katika viwango tofauti vya ubora kabla ya kuchagua video yako.</p>
+<div class="quality-grid">
+<figure class="quality-card"><img src="/468p.jpeg" alt="Mfano wa ubora wa 480p" loading="lazy"><figcaption>480p<small>Ubora wa kuanzia</small></figcaption></figure>
+<figure class="quality-card"><img src="/780p.jpeg" alt="Mfano wa ubora wa 768p" loading="lazy"><figcaption>768p<small>Ubora wa kawaida</small></figcaption></figure>
+<figure class="quality-card"><img src="/1080p.jpeg" alt="Mfano wa ubora wa 1080p" loading="lazy"><figcaption>1080p<small>High Definition</small></figcaption></figure>
+<figure class="quality-card"><img src="/2k.jpeg" alt="Mfano wa ubora wa 2K" loading="lazy"><figcaption>2K<small>Ubora wa juu</small></figcaption></figure>
+<figure class="quality-card"><img src="/4k.jpeg" alt="Mfano wa ubora wa 4K" loading="lazy"><figcaption>4K<small>Ubora wa juu zaidi</small></figcaption></figure>
+</div>
+</section>
 <div class="bottom"><a class="action primary" href="/production-studio.html?mode=video">Anza Kutengeneza Video ↗</a></div>
 </main>
 </div>
