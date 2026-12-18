@@ -24,7 +24,7 @@ async function loadClickPesaRequests(){
  root.innerHTML='';const rows=Array.isArray(d.requests)?d.requests:[];
  if(!rows.length){root.textContent='Hakuna maombi ya ClickPesa yanayosubiri.';return}
  rows.forEach(x=>{
-  const card=el('div',{class:'msg'});const info=el('div',{},'#'+x.id+' · User ID: '+x.user_id+' · '+(x.plan||'wallet_topup')+' · TZS '+Number(x.amount_tzs).toLocaleString('sw-TZ')+' · '+x.status);
+  const card=el('div',{class:'msg'});const detail=x.plan==='video_credit_topup'?'Video credits: '+Number(x.credit_amount||0).toLocaleString('sw-TZ'):x.plan==='wallet_topup'?'Wallet top-up':String(x.plan||'').replace('subscription_','Subscription: ');const info=el('div',{},'#'+x.id+' · User ID: '+x.user_id+' · '+detail+' · TZS '+Number(x.amount_tzs).toLocaleString('sw-TZ')+' · '+x.status);
   const details=el('div',{class:'muted'},'Simu iliyotumika: '+(x.phone||'—')+' · '+new Date(Number(x.created)).toLocaleString('sw-TZ'));
   const note=el('p',{},'Ujumbe wa mteja: '+(x.customer_note||'—'));
   card.append(info,details,note);
