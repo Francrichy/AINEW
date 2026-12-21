@@ -360,13 +360,19 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <section id="labs" class="panel hidden" aria-label="Mlimani Lab internal test"><h2>Jaribio la ndani</h2><p class="help">Sehemu hii ni ya akaunti iliyoidhinishwa pekee; haichanganywi na prompt ya wateja.</p></section>
 <section id="music" class="panel hidden" aria-label="Music Generator"><div class="music-head"><div><span class="pill">MLIMANI MUSIC</span><h2>Music Generator</h2><p class="muted">Tengeneza nyimbo zako kwa maelezo rahisi. Music ina kifurushi chake tofauti na Video Creator.</p></div><div class="music-quota-note">Akaunti moja · Music na Video subscriptions tofauti</div></div><div class="music-plan-grid"><article class="music-plan"><span class="music-plan-label">FREE</span><strong>3 songs <small>/ month</small></strong><p>Downloads 2 kwa mwezi</p></article><article class="music-plan featured"><span class="music-plan-label">MUSIC BASIC</span><strong>TZS 3,000 <small>/ month</small></strong><p>Nyimbo 50 kwa mwezi · Downloads zote</p></article></div><p class="music-stage-note">Muonekano wa vifurushi umeandaliwa. Quota, malipo ya Music Basic na muunganisho wa ACE-Step bado havijawashwa; hakuna malipo yatakayofanyika kupitia ukurasa huu wa majaribio.</p>
 <div class="music-create-card">
-<label for="theme">Describe your song</label>
-<textarea id="theme" rows="5" placeholder="Mfano: Wimbo wa Amapiano wenye beat nzito, bass kali na ujumbe wa matumaini kwa Kiswahili..."></textarea>
-<div class="grid"><div><label for="genre">Music style</label><select id="genre"><option>Bongo Flava</option><option>Amapiano</option><option>Afrobeats</option><option>Gospel</option><option>Singeli</option><option>Hip-hop</option><option>R&B</option><option>Acoustic</option></select></div><div><label for="songLang">Language</label><select id="songLang"><option>Kiswahili</option><option>English</option><option>Kiswahili and English</option></select></div><div><label for="mood">Mood</label><select id="mood"><option>Furaha na matumaini</option><option>Mapenzi</option><option>Hamasa</option><option>Ibada na shukrani</option><option>Maisha na changamoto</option></select></div></div>
-<details class="music-advanced"><summary>Advanced settings</summary><div class="grid"><div><label for="songTitle">Song title (optional)</label><input id="songTitle" placeholder="Jina la wimbo"></div><div><label for="musicDuration">Duration</label><select id="musicDuration"><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></div></div><label class="check"><input type="checkbox" id="instrumental"> Instrumental only (no vocals)</label></details>
-<div class="actions"><button class="btn primary" id="makeMusic">Prepare lyrics</button><button class="btn gold" id="generateMusic" disabled title="Music generation will be enabled after the approved engine and monthly quota integration.">Create Music</button></div>
-<label for="musicResult">Lyrics and song structure</label><textarea id="musicResult" class="output" placeholder="Your lyrics and song structure will appear here..."></textarea>
-<div class="actions"><button class="btn soft" id="downloadMusic">Download lyrics</button></div><audio id="musicPreview" class="hidden" controls></audio><div class="actions"><button class="btn soft hidden" id="downloadMusicAudio">Download MP3</button></div><div class="status" id="musicStatus">Music generation will be enabled after the engine, monthly quotas and Music payments are integrated.</div>
+<label for="genre">Music style</label>
+<select id="genre"><option>Amapiano</option><option>Bongo Flava</option><option>Afrobeats</option><option>Gospel</option><option>Singeli</option><option>Hip-hop</option><option>R&amp;B</option><option>Acoustic</option></select>
+<label for="theme">Lyrics</label>
+<textarea id="theme" rows="8" placeholder="Andika lyrics za wimbo wako hapa..."></textarea>
+<div class="actions"><button class="btn gold" id="generateMusic" disabled title="Music generation will be enabled after ACE-Step, monthly quotas and Music payments are integrated.">Create Music</button></div>
+<audio id="musicPreview" class="hidden" controls></audio>
+<div class="actions"><button class="btn soft hidden" id="downloadMusicAudio">Download Song</button></div>
+<div class="status" id="musicStatus">Music generation will be enabled after ACE-Step, monthly quotas and Music payments are integrated.</div>
+<div hidden aria-hidden="true">
+<input id="songTitle" value=""><input id="songLang" value="Kiswahili"><input id="mood" value="Furaha na matumaini">
+<select id="musicDuration"><option value="60" selected>60</option></select><input type="checkbox" id="instrumental">
+<button id="makeMusic" type="button"></button><textarea id="musicResult"></textarea><button id="downloadMusic" type="button"></button>
+</div>
 </div>
 </section>
 <section id="film" class="panel hidden" aria-label="Director Mode">
