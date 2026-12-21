@@ -358,16 +358,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 </div>
 </section>
 <section id="labs" class="panel hidden" aria-label="Mlimani Lab internal test"><h2>Jaribio la ndani</h2><p class="help">Sehemu hii ni ya akaunti iliyoidhinishwa pekee; haichanganywi na prompt ya wateja.</p></section>
-<section id="music" class="panel hidden" aria-label="Music Generator"><div class="music-head"><div><span class="pill">MLIMANI MUSIC</span><h2>Music Generator</h2><p class="muted">Tengeneza nyimbo zako kwa maelezo rahisi. Music ina kifurushi chake tofauti na Video Creator.</p></div><div class="music-quota-note">Akaunti moja · Music na Video subscriptions tofauti</div></div><div class="music-plan-grid"><article class="music-plan"><span class="music-plan-label">FREE</span><strong>3 songs <small>/ month</small></strong><p>Downloads 2 kwa mwezi</p></article><article class="music-plan featured"><span class="music-plan-label">MUSIC BASIC</span><strong>TZS 3,000 <small>/ month</small></strong><p>Nyimbo 50 kwa mwezi · Downloads zote</p></article></div><p class="music-stage-note">Muonekano wa vifurushi umeandaliwa. Quota, malipo ya Music Basic na muunganisho wa ACE-Step bado havijawashwa; hakuna malipo yatakayofanyika kupitia ukurasa huu wa majaribio.</p>
+<section id="music" class="panel hidden" aria-label="Music Generator"><div class="music-head"><div><span class="pill">MLIMANI MUSIC</span><h2>Music Generator</h2><p class="muted">Tengeneza nyimbo zako kwa maelezo rahisi. Music ina kifurushi chake tofauti na Video Creator.</p></div><div class="music-quota-note">Akaunti moja · Music na Video subscriptions tofauti</div></div><div class="music-plan-grid"><article class="music-plan"><span class="music-plan-label">FREE</span><strong>3 songs <small>/ month</small></strong><p>Downloads 2 kwa mwezi</p></article><article class="music-plan featured"><span class="music-plan-label">MUSIC BASIC</span><strong>TZS 3,000 <small>/ month</small></strong><p>Nyimbo 50 kwa mwezi · Downloads zote</p></article></div>
 <div class="music-create-card">
 <label for="genre">Music style</label>
 <select id="genre"><option>Amapiano</option><option>Bongo Flava</option><option>Afrobeats</option><option>Gospel</option><option>Singeli</option><option>Hip-hop</option><option>R&amp;B</option><option>Acoustic</option></select>
 <label for="theme">Lyrics</label>
 <textarea id="theme" rows="8" placeholder="Andika lyrics za wimbo wako hapa..."></textarea>
-<div class="actions"><button class="btn gold" id="generateMusic" disabled title="Music generation will be enabled after ACE-Step, monthly quotas and Music payments are integrated.">Create Music</button></div>
+<div class="actions"><button class="btn gold" id="generateMusic" disabled>Create Music</button></div>
 <audio id="musicPreview" class="hidden" controls></audio>
 <div class="actions"><button class="btn soft hidden" id="downloadMusicAudio">Download Song</button></div>
-<div class="status" id="musicStatus">Music generation will be enabled after ACE-Step, monthly quotas and Music payments are integrated.</div>
+<div class="status" id="musicStatus"></div>
 <div hidden aria-hidden="true">
 <input id="songTitle" value=""><input id="songLang" value="Kiswahili"><input id="mood" value="Furaha na matumaini">
 <select id="musicDuration"><option value="60" selected>60</option></select><input type="checkbox" id="instrumental">
