@@ -7,6 +7,7 @@ const providerDefinitions = [
   { id: 'ltx25', name: 'LTX-2.5 · RunPod', services: ['video_generation'], key: 'RUNPOD_API_KEY', serviceRequiredEnv: { video_generation: ['RUNPOD_LTX25_ENDPOINT_ID','LTX25_CUSTOMER_ENABLED','R2_BUCKET','R2_ENDPOINT','R2_ACCESS_KEY_ID','R2_SECRET_ACCESS_KEY'] }, integration: 'active', description: 'Mlimani primary video engine. RunPod endpoint and private R2 storage must be configured; customer generation remains disabled until explicitly enabled.' },
   { id: 'openrouter-chat', name: 'OpenRouter', services: ['chat', 'text_generation'], key: 'OPENROUTER_API_KEY', integration: 'active', description: 'Text and chat model routing.' },
   { id: 'elevenlabs', name: 'ElevenLabs', services: ['music_generation'], key: 'ELEVENLABS_API_KEY', integration: 'active', description: 'Music generation adapter is available in Mlimani Studio.' },
+  { id: 'acestep', name: 'ACE-Step Music', services: ['music_generation'], key: 'GOOGLE_SERVICE_ACCOUNT_JSON', serviceRequiredEnv: { music_generation: ['ACESTEP_API_URL','ACESTEP_CUSTOMER_ENABLED'] }, integration: 'active', description: 'Mlimani Music generation through the isolated ACE-Step service.' },
   { id: 'cartesia', name: 'Cartesia', services: ['voice_generation'], key: 'CARTESIA_API_KEY', integration: 'active', description: 'Text-to-speech adapter is available; a valid voice ID and approved price are required.' },
   { id: 'deepgram', name: 'Deepgram', services: ['speech_to_text', 'speech_recognition'], key: 'DEEPGRAM_API_KEY', integration: 'active', description: 'Pre-recorded audio transcription adapter is available; language support must be verified per account/model.' },
   { id: 'replicate', name: 'Replicate', services: ['animation'], key: 'REPLICATE_API_TOKEN', integration: 'planned', description: 'Animation adapter code is staged but its routes are not registered in the current server release.' },
@@ -31,11 +32,13 @@ export function buildAiProviderCatalog(env = process.env) {
     const selected = provider.id === 'pollinations'
       || provider.id === 'pika' && String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
       || provider.id === 'ltx25' && String(env.LTX25_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
-      || ['liveavatar', 'elevenlabs', 'cartesia', 'deepgram', 'stability', 'openrouter-chat'].includes(provider.id)
+      || provider.id === 'acestep' && String(env.STUDIO_MUSIC_PROVIDER || '').toLowerCase() === 'acestep' && String(env.ACESTEP_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
+      || provider.id === 'elevenlabs' && String(env.STUDIO_MUSIC_PROVIDER || 'acestep').toLowerCase() === 'elevenlabs'
+      || ['liveavatar', 'cartesia', 'deepgram', 'stability', 'openrouter-chat'].includes(provider.id)
       || provider.id === 'replicate' && String(env.STUDIO_ANIMATION_PROVIDER || 'replicate').toLowerCase() === 'replicate';
     const taskReady = provider.serviceRequiredEnv
       ? Object.fromEntries(Object.entries(provider.serviceRequiredEnv).map(([service, keys]) => [service, credentialConfigured && keys.every(key =>
-          key === 'LTX25_CUSTOMER_ENABLED'
+          key.endsWith('_CUSTOMER_ENABLED')
             ? String(env[key] || '').toLowerCase() === 'true'
             : Boolean(env[key])
         )]))
