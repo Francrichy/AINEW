@@ -84,10 +84,12 @@ export function registerStudioAcestepRoutes(app, deps) {
     return quotaSchemaPromise;
   };
 
-  function currentSubscription(userId, now = Date.now()) {
-    const row = db.prepare(
-      "SELECT id,plan_key,starts_at,ends_at FROM user_subscriptions WHERE user_id=? AND status='active' AND starts_at<=? AND ends_at>? ORDER BY ends_at DESC,id DESC LIMIT 1"
-    ).get(userId, now);
+  async function currentSubscription(userId, now = Date.now()) {
+    const result = await walletPool.query(
+      "SELECT id,plan_key,starts_at,ends_at FROM ainew_studio_video_subscriptions WHERE user_id=$1 AND status='active' AND starts_at<=$2 AND ends_at>$2 ORDER BY ends_at DESC,id DESC LIMIT 1",
+      [userId, now],
+    );
+    const row = result.rows[0];
     if (!row) return null;
     const limit = MUSIC_PLAN_LIMITS[String(row.plan_key || '').toLowerCase()];
     if (!limit) return null;
@@ -97,7 +99,7 @@ export function registerStudioAcestepRoutes(app, deps) {
   async function getMusicQuota(userId) {
     await ensureQuotaSchema();
     const now = Date.now();
-    const subscription = currentSubscription(userId, now);
+    const subscription = await currentSubscription(userId, now);
     if (subscription) {
       const usage = await walletPool.query(
         'SELECT used_songs FROM ainew_studio_music_plan_usage WHERE user_id=$1 AND subscription_id=$2',
