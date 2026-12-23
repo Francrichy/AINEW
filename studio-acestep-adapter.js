@@ -395,8 +395,6 @@ export function registerStudioAcestepRoutes(app, deps) {
     if (!instrumental && lyrics.length < 10) return res.status(400).json({ error: 'Weka lyrics za wimbo kabla ya kuendelea.' });
     if (BAD?.test(prompt) || BAD?.test(lyrics)) return res.status(400).json({ error: 'Maudhui haya hayaruhusiwi.' });
     if (bpm < 60 || bpm > 200) return res.status(400).json({ error: 'BPM iwe kati ya 60 na 200.' });
-    if (!configured()) return res.status(503).json({ error: 'Mlimani Music bado haijawashwa kwa wateja. Admin anakamilisha usanidi.' });
-
     if (!configured()) return res.status(503).json({ error: 'Mlimani Music bado haijawashwa kwa wateja.' });
     let reservationId;
     try { reservationId = await reserveMusicSong(req.user.id); }
@@ -413,8 +411,8 @@ export function registerStudioAcestepRoutes(app, deps) {
       }, env);
       const audio = await generateAudio(payload);
       await finishMusicReservation(reservationId, false);
-      reserved = false;
       const quotaAfter = await getMusicQuota(req.user.id);
+      reserved = false;
       res.set({
         'Content-Type': 'audio/mpeg',
         'Content-Length': String(audio.length),
