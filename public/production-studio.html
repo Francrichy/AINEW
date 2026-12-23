@@ -177,9 +177,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <p class="help">Chagua kifurushi, lipia kiasi chake kwa ClickPesa BillPay 5046, kisha tuma uthibitisho. Credits zitawekwa baada ya Admin kuthibitisha malipo.</p>
 <label for="subscriptionPlan">Kifurushi cha mwezi</label>
 <select id="subscriptionPlan" style="width:100%;padding:11px;border-radius:9px;background:#100e17;color:#fff;border:1px solid #40364d">
-<option value="starter">Starter — TZS 3,000 · 300,000 credits · 480p</option>
-<option value="standard">Standard — TZS 9,000 · 900,000 credits · hadi 768p</option>
-<option value="pro">Pro — TZS 30,000 · 3,000,000 credits · hadi 1080p</option>
+<option value="starter">Starter — TZS 3,000 · 300,000 credits · 480p · Music 10</option>
+<option value="standard">Standard — TZS 9,000 · 900,000 credits · hadi 768p · Music 20</option>
+<option value="pro">Pro — TZS 30,000 · 3,000,000 credits · hadi 1080p · Music 50</option>
 
 </select>
 <p id="subscriptionPlanSummary" class="help">Starter: TZS 3,000 kwa siku 30. Credits za usajili huisha mwisho wa kipindi.</p>
@@ -953,8 +953,8 @@ $('refreshWalletHistory').addEventListener('click',e=>{e.preventDefault();refres
 $('closeWallet').onclick=()=> $('walletDialog').classList.add('hidden');
 $('walletDialog').addEventListener('click',e=>{if(e.target===$('walletDialog'))$('walletDialog').classList.add('hidden')});
 $('subscriptionPlan').addEventListener('change',()=>{
- const p={starter:['Starter','3,000','300,000','480p'],standard:['Standard','9,000','900,000','768p'],pro:['Pro','30,000','3,000,000','1080p']}[$('subscriptionPlan').value];
- $('subscriptionPlanSummary').textContent=p[0]+': TZS '+p[1]+' kwa siku 30 · '+p[2]+' credits · ubora hadi '+p[3]+'.';
+ const p={starter:['Starter','3,000','300,000','480p','10'],standard:['Standard','9,000','900,000','768p','20'],pro:['Pro','30,000','3,000,000','1080p','50']}[$('subscriptionPlan').value];
+ $('subscriptionPlanSummary').textContent=p[0]+': TZS '+p[1]+' kwa siku 30 · '+p[2]+' credits · ubora hadi '+p[3]+' · nyimbo '+p[4]+' za Music kwa mwezi.';
 });
 $('videoCreditAmount').addEventListener('input',()=>{
  const credits=Math.round(Number($('videoCreditAmount').value)||0),amount=Math.ceil(credits/100*1.1);
