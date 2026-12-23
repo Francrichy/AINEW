@@ -791,7 +791,7 @@ async function saveMusicProject(userId, audio, prompt, durationSeconds, reservat
     Metadata: { owner: String(userId), project: id, 'music-reservation': String(reservationId) }
   }));
   const project = {
-    id, ownerId: userId, title: String(prompt || 'Mlimani Music').replace(/\\s+/g, ' ').slice(0, 90),
+    id, ownerId: userId, title: String(prompt || 'Mlimani Music').replace(/\s+/g, ' ').slice(0, 90),
     type: 'music', storageKey, filename, contentType: 'audio/mpeg',
     sizeBytes: audio.length, durationSeconds: Number(durationSeconds) || 0,
     musicReservationId: String(reservationId), createdAt: now, updatedAt: now,
