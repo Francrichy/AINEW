@@ -230,7 +230,7 @@ export function registerStudioAcestepRoutes(app, deps) {
       );
       return { purchased: true, priceTzs: MUSIC_PACKAGE_PRICE_TZS, songLimit: MUSIC_PACKAGE_SONGS, endsAt };
     } catch (error) {
-      if (error.code !== 'INSUFFICIENT_WALLET' && error.status !== 409) {
+      if (charged) {
         try { await pgCreditCashWallet(walletPool, userId, MUSIC_PACKAGE_PRICE_TZS, reference + ':refund', 'Refund ya kifurushi cha Mlimani Music kilichoshindwa kuanzishwa'); }
         catch (refundError) { console.error('Mlimani Music package refund failed:', refundError.message); }
       }
