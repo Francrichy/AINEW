@@ -130,11 +130,11 @@ export function registerStudioAcestepRoutes(app, deps) {
 
   async function reserveMusicSong(userId) {
     await ensureQuotaSchema();
-    const client = await walletPool.connect();
-    const reservationId = randomUUID();
     const now = Date.now();
     const periodKey = eatPeriod();
-    const subscription = currentSubscription(userId, now);
+    const subscription = await currentSubscription(userId, now);
+    const client = await walletPool.connect();
+    const reservationId = randomUUID();
     try {
       await client.query('BEGIN');
       await client.query("SELECT pg_advisory_xact_lock(hashtext('studio-music-user:' || $1::text))", [userId]);
