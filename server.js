@@ -779,6 +779,31 @@ async function readStudioProject(userId, projectId) {
     throw Object.assign(new Error('Project haijapatikana.'), { status: 404 });
   }
 }
+
+async function saveMusicProject(userId, audio, prompt, durationSeconds, reservationId) {
+  if (!studioS3 || !R2_BUCKET) throw Object.assign(new Error('Music library haijaunganishwa.'), { status: 503 });
+  const id = randomUUID();
+  const filename = 'mlimani-music-' + id + '.mp3';
+  const storageKey = studioPrefix(userId) + 'music/' + id + '.mp3';
+  const now = Date.now();
+  await studioS3.send(new PutObjectCommand({
+    Bucket: R2_BUCKET, Key: storageKey, Body: audio, ContentType: 'audio/mpeg',
+    Metadata: { owner: String(userId), project: id, 'music-reservation': String(reservationId) }
+  }));
+  const project = {
+    id, ownerId: userId, title: String(prompt || 'Mlimani Music').replace(/\s+/g, ' ').slice(0, 90),
+    type: 'music', storageKey, filename, contentType: 'audio/mpeg',
+    sizeBytes: audio.length, durationSeconds: Number(durationSeconds) || 0,
+    musicReservationId: String(reservationId), createdAt: now, updatedAt: now,
+    status: 'stored', source: 'mlimani-acestep-music'
+  };
+  await studioS3.send(new PutObjectCommand({
+    Bucket: R2_BUCKET, Key: studioPrefix(userId) + 'projects/' + id + '.json',
+    Body: JSON.stringify(project), ContentType: 'application/json',
+    Metadata: { owner: String(userId) }
+  }));
+  return project;
+}
 app.get('/api/studio/storage/status', need, async (_req, res) => {
   if (!studioS3 || !R2_BUCKET) return res.status(503).json({ configured: false, connected: false, writable: false });
   const key = 'studio/health-check/' + randomUUID() + '.txt';
@@ -919,6 +944,27 @@ app.get('/api/studio/projects', need, async (req, res) => {
 app.get('/api/studio/projects/:id/download', need, async (req, res) => {
   try {
     const { project } = await readStudioProject(req.user.id, req.params.id);
+    if (project.type === 'music') {
+      if (!project.musicReservationId) return res.status(403).json({ error: 'Download ya wimbo huu haipatikani.' });
+      const client = await walletPool.connect();
+      try {
+        await client.query('BEGIN');
+        const usage = await client.query(
+          "SELECT plan_type,download_count FROM ainew_studio_music_usage WHERE reservation_id=$1 AND user_id=$2 AND status='completed' FOR UPDATE",
+          [project.musicReservationId, req.user.id],
+        );
+        if (!usage.rowCount) { await client.query('ROLLBACK'); return res.status(403).json({ error: 'Huna ruhusa ya kupakua wimbo huu.' }); }
+        if (usage.rows[0].plan_type === 'free' && Number(usage.rows[0].download_count || 0) >= 1) {
+          await client.query('ROLLBACK');
+          return res.status(403).json({ error: 'Mpango wa bure unaruhusu kupakua wimbo huu mara moja tu. Mpango wa kulipia unaruhusu downloads bila kikomo.' });
+        }
+        await client.query('UPDATE ainew_studio_music_usage SET download_count=download_count+1,updated_at=$2 WHERE reservation_id=$1', [project.musicReservationId, Date.now()]);
+        await client.query('COMMIT');
+      } catch (error) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw error;
+      } finally { client.release(); }
+    }
     const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: R2_BUCKET, Key: project.storageKey, ResponseContentDisposition: 'attachment; filename="' + studioSafeName(project.filename) + '"' }), { expiresIn: 600 });
     res.json({ url, expiresIn: 600, project });
   } catch (error) { res.status(error.status || 502).json({ error: error.message || 'Imeshindikana kuandaa download.' }); }
@@ -932,7 +978,7 @@ app.delete('/api/studio/projects/:id', need, async (req, res) => {
   } catch (error) { res.status(error.status || 502).json({ error: error.message || 'Imeshindikana kufuta project.' }); }
 });
 
-registerStudioAcestepRoutes(app, { need, env, db, walletPool, pgCashWalletBalance, pgConsumeWalletCredits, pgCreditCashWallet, used, bump, randomUUID, BAD });
+registerStudioAcestepRoutes(app, { need, env, db, walletPool, pgCashWalletBalance, pgConsumeWalletCredits, pgCreditCashWallet, used, bump, randomUUID, BAD, saveMusicProject });
 
 // ---------- MLIMANI STUDIO: MUSIC GENERATION (separate Studio billing) ----------
 app.get('/api/studio/music/estimate', need, async (req, res) => {
