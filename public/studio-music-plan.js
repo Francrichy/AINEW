@@ -5,13 +5,12 @@
   const date = value => value ? new Date(Number(value)).toLocaleDateString('sw-TZ') : '';
   async function refreshMusicQuota() {
     const summary = $('musicQuotaSummary');
-    const buy = $('buyMusicPackage');
     const status = $('musicPackageStatus');
-    if (!summary || !buy) return;
+    if (!summary) return;
     const bearer = token();
     if (!bearer) {
-      summary.textContent = 'Ingia kwenye akaunti yako kuona kifurushi na nyimbo zilizobaki.';
-      buy.disabled = true;
+      summary.textContent = 'Ingia kwenye akaunti yako kuona nyimbo zilizobaki kwenye mpango wako.';
+      if (status) status.textContent = 'Music hutumia mpango wako wa kawaida wa Mlimani Labs Studio.';
       return;
     }
     try {
@@ -20,54 +19,18 @@
         cache: 'no-store'
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Imeshindikana kusoma kifurushi.');
-      if (data.plan === 'paid') {
-        summary.textContent = 'Kifurushi kinatumika: ' + data.remainingSongs + ' kati ya ' + data.songLimit + ' nyimbo zimebaki. Kinaisha: ' + date(data.endsAt) + '.';
-        buy.textContent = 'Kifurushi kinaendelea';
-        buy.disabled = true;
-      } else {
-        summary.textContent = 'Mpango wa bure: nyimbo ' + data.remainingSongs + ' kati ya ' + data.songLimit + ' zimebaki mwezi huu.';
-        buy.textContent = 'Nunua nyimbo 30 · TZS ' + money(data.packagePriceTzs);
-        buy.disabled = !data.serviceReady;
-      }
-      if (status && !status.textContent) status.textContent = data.serviceReady
-        ? 'Unaweza kununua kifurushi kwa kutumia salio la Wallet.'
-        : 'Kifurushi kitafunguliwa baada ya huduma ya Music kuwashwa.';
+      if (!response.ok) throw new Error(data.error || 'Imeshindikana kusoma quota ya Music.');
+      const planName = data.plan === 'paid' ? data.planName : 'Bure';
+      summary.textContent = planName + ': nyimbo ' + data.remainingSongs + ' kati ya ' + data.songLimit +
+        ' zimebaki' + (data.plan === 'paid' ? '. Mpango unaisha: ' + date(data.endsAt) + '.' : ' mwezi huu.');
+      if (status) status.textContent = data.plan === 'paid'
+        ? 'Unaweza kupakua nyimbo zako bila kikomo. Music inatumia usajili wako wa ' + planName + '.'
+        : 'Mpango wa bure unaruhusu wimbo 1 kwa mwezi na download 1 ya wimbo huo. Kwa nyimbo zaidi na downloads bila kikomo, chagua Starter (nyimbo 10), Standard (20) au Pro (50).';
     } catch (error) {
-      summary.textContent = error.message || 'Imeshindikana kusoma kifurushi.';
-      buy.disabled = true;
+      summary.textContent = error.message || 'Imeshindikana kusoma quota ya Music.';
     }
   }
-
-  async function buyMusicPackage() {
-    const button = $('buyMusicPackage');
-    const status = $('musicPackageStatus');
-    const bearer = token();
-    if (!bearer) {
-      if (status) status.textContent = 'Tafadhali ingia kwanza.';
-      return;
-    }
-    if (!window.confirm('Nunua kifurushi cha Mlimani Music?\nBei: TZS 5,000\nNyimbo: 30\nMuda: siku 30\nKiasi kitakatwa kwenye Wallet yako.')) return;
-    button.disabled = true;
-    if (status) status.textContent = 'Tunawasha kifurushi chako...';
-    try {
-      const response = await fetch('/api/studio/music/purchase', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
-        body: JSON.stringify({})
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Imeshindikana kununua kifurushi.');
-      if (status) status.textContent = data.message || 'Kifurushi kimewashwa.';
-      await refreshMusicQuota();
-    } catch (error) {
-      if (status) status.textContent = error.message || 'Imeshindikana kununua kifurushi.';
-      button.disabled = false;
-    }
-  }
-
   document.addEventListener('DOMContentLoaded', () => {
-    $('buyMusicPackage')?.addEventListener('click', buyMusicPackage);
     $('refreshMusicQuota')?.addEventListener('click', refreshMusicQuota);
     refreshMusicQuota();
     if (typeof window.showTab === 'function') {
