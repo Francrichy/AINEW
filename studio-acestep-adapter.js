@@ -428,7 +428,7 @@ export function registerStudioAcestepRoutes(app, deps) {
         catch (refundError) { console.error('Mlimani Music quota refund FAILED:', refundError.message); }
       }
       console.error('Mlimani ACE-Step Music:', error.message);
-      return res.status(502).json({ error: 'Imeshindikana kutengeneza muziki kwa sasa. Salio limerudishwa ikiwa provider ameshindwa.' });
+      return res.status(502).json({ error: 'Imeshindikana kutengeneza muziki kwa sasa. Nafasi ya wimbo imerudishwa kwenye kifurushi chako.' });
     }
   });
 }
