@@ -180,7 +180,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <option value="starter">Starter — TZS 3,000 · 300,000 credits · 480p</option>
 <option value="standard">Standard — TZS 9,000 · 900,000 credits · hadi 768p</option>
 <option value="pro">Pro — TZS 30,000 · 3,000,000 credits · hadi 1080p</option>
-<option value="enterprise">Enterprise — TZS 100,000 · 10,000,000 credits · hadi 4K</option>
+
 </select>
 <p id="subscriptionPlanSummary" class="help">Starter: TZS 3,000 kwa siku 30. Credits za usajili huisha mwisho wa kipindi.</p>
 <div class="actions"><button type="button" class="btn gold" id="walletSubscriptionButton">Tuma uthibitisho wa usajili</button></div>
@@ -918,7 +918,7 @@ async function refreshMl2R2StorageStatus(){
 }
 $('labs').append($('ml2LabsTestPanel'));refreshStudioAccountStatus();refreshRecentVideoSamples();
 $('checkMl2R2Storage').addEventListener('click',refreshMl2R2StorageStatus);
-const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');const requestedSubscription=params.get('subscribe');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,8000);$('videoPrompt').value=incomingPrompt.slice(0,8000)}if(q==='music'){showTab('music')}else if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('ai')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());refreshMl2R2StorageStatus();if(['starter','standard','pro','enterprise'].includes(requestedSubscription)){ $('subscriptionPlan').value=requestedSubscription;$('subscriptionPlan').dispatchEvent(new Event('change'));$('walletDialog').classList.remove('hidden');refreshTopWallet();}
+const params=new URLSearchParams(location.search);const q=params.get('mode');const incomingPrompt=params.get('prompt');const requestedSubscription=params.get('subscribe');if(incomingPrompt){$('videoKeyMessage').value=incomingPrompt.slice(0,8000);$('videoPrompt').value=incomingPrompt.slice(0,8000)}if(q==='music'){showTab('music')}else if(q==='labs'){showTab('labs')}else if(q==='projects'){showTab('projects');setTimeout(()=>$('projects').scrollIntoView({behavior:'smooth',block:'start'}),120)}else if(q==='record'){showTab('record')}else if(q==='director'){showTab('ai')}else{showTab('ai');setTimeout(()=>$('creator').scrollIntoView({behavior:'smooth',block:'start'}),120)}refreshMl2LabsTestAccess().then(()=>resumeMl2LabsTest());refreshMl2R2StorageStatus();if(['starter','standard','pro'].includes(requestedSubscription)){ $('subscriptionPlan').value=requestedSubscription;$('subscriptionPlan').dispatchEvent(new Event('change'));$('walletDialog').classList.remove('hidden');refreshTopWallet();}
 document.querySelectorAll('#ai .quick-create>.panel').forEach(p=>{if(p.id!=='ml2ImagePanel')p.classList.add('hidden')});$('aspectRatio').closest('div').classList.add('hidden');$('prepareVideoPrompt').classList.add('hidden');document.querySelectorAll('#ai .prompt-preview').forEach(p=>p.classList.add('hidden'));refreshVideoEstimate();refreshTopWallet();
 
 async function refreshTopWallet(){
@@ -953,7 +953,7 @@ $('refreshWalletHistory').addEventListener('click',e=>{e.preventDefault();refres
 $('closeWallet').onclick=()=> $('walletDialog').classList.add('hidden');
 $('walletDialog').addEventListener('click',e=>{if(e.target===$('walletDialog'))$('walletDialog').classList.add('hidden')});
 $('subscriptionPlan').addEventListener('change',()=>{
- const p={starter:['Starter','3,000','300,000','480p'],standard:['Standard','9,000','900,000','768p'],pro:['Pro','30,000','3,000,000','1080p'],enterprise:['Enterprise','100,000','10,000,000','4K']}[$('subscriptionPlan').value];
+ const p={starter:['Starter','3,000','300,000','480p'],standard:['Standard','9,000','900,000','768p'],pro:['Pro','30,000','3,000,000','1080p']}[$('subscriptionPlan').value];
  $('subscriptionPlanSummary').textContent=p[0]+': TZS '+p[1]+' kwa siku 30 · '+p[2]+' credits · ubora hadi '+p[3]+'.';
 });
 $('videoCreditAmount').addEventListener('input',()=>{
@@ -982,7 +982,7 @@ $('walletSubscriptionButton').onclick=async()=>{
  const planKey=$('subscriptionPlan').value,phone=$('walletTopupPhone').value.trim(),note=$('walletTopupNote').value.trim();
  if(!phone){setStatus('walletSubscriptionStatus','Weka namba ya simu uliyotumia kulipia kwenye sehemu iliyo hapa chini.');return}
  if(note.length<5){setStatus('walletSubscriptionStatus','Andika ujumbe mfupi wa muamala kwenye sehemu iliyo hapa chini.');return}
- const prices={starter:3000,standard:9000,pro:30000,enterprise:100000};
+ const prices={starter:3000,standard:9000,pro:30000};
  const amount=prices[planKey];if(!window.confirm('Umeshafanya malipo ya TZS '+amount.toLocaleString('sw-TZ')+' kwa ClickPesa BillPay 5046 kwa ajili ya usajili?'))return;
  const button=$('walletSubscriptionButton');button.disabled=true;
  try{
