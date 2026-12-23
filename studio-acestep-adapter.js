@@ -380,7 +380,7 @@ export function registerStudioAcestepRoutes(app, deps) {
       if (typeof deps.saveMusicProject !== 'function') throw new Error('Music library haijaunganishwa.');
       const project = await deps.saveMusicProject(req.user.id, audio, prompt, durationSeconds, reservationId);
       const quotaAfter = await getMusicQuota(req.user.id);
-      await finishMusicReservation(reservationId, false, 1);
+      await finishMusicReservation(reservationId, false, 0);
       reserved = false;
       res.set({
         'Content-Type': 'audio/mpeg',
