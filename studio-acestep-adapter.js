@@ -46,33 +46,25 @@ export function registerStudioAcestepRoutes(app, deps) {
   } = deps;
 
 
-  const MUSIC_PACKAGE_PRICE_TZS = 5000;
-  const MUSIC_PACKAGE_SONGS = 30;
-  const MUSIC_PACKAGE_DAYS = 30;
-  const FREE_MUSIC_SONGS = 2;
+  const FREE_MUSIC_SONGS = 1;
+  const MUSIC_PLAN_LIMITS = { starter: 10, standard: 20, pro: 50, enterprise: 50 };
   const eatPeriod = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
   let quotaSchemaPromise;
   const ensureQuotaSchema = () => {
     if (!quotaSchemaPromise) quotaSchemaPromise = walletPool.query(`
-      CREATE TABLE IF NOT EXISTS ainew_studio_music_subscriptions (
-        id BIGSERIAL PRIMARY KEY,
-        user_id BIGINT NOT NULL,
-        status TEXT NOT NULL DEFAULT 'active',
-        starts_at BIGINT NOT NULL,
-        ends_at BIGINT NOT NULL,
-        song_limit INTEGER NOT NULL DEFAULT 30 CHECK (song_limit > 0),
-        used_songs INTEGER NOT NULL DEFAULT 0 CHECK (used_songs >= 0),
-        payment_reference TEXT NOT NULL UNIQUE,
-        created_at BIGINT NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS ainew_studio_music_subscriptions_user
-        ON ainew_studio_music_subscriptions(user_id, ends_at DESC);
       CREATE TABLE IF NOT EXISTS ainew_studio_music_free_usage (
         user_id BIGINT NOT NULL,
         period_key TEXT NOT NULL,
         used_songs INTEGER NOT NULL DEFAULT 0 CHECK (used_songs >= 0),
         updated_at BIGINT NOT NULL,
         PRIMARY KEY(user_id, period_key)
+      );
+      CREATE TABLE IF NOT EXISTS ainew_studio_music_plan_usage (
+        user_id BIGINT NOT NULL,
+        subscription_id BIGINT NOT NULL,
+        used_songs INTEGER NOT NULL DEFAULT 0 CHECK (used_songs >= 0),
+        updated_at BIGINT NOT NULL,
+        PRIMARY KEY(user_id, subscription_id)
       );
       CREATE TABLE IF NOT EXISTS ainew_studio_music_usage (
         reservation_id TEXT PRIMARY KEY,
@@ -81,30 +73,43 @@ export function registerStudioAcestepRoutes(app, deps) {
         subscription_id BIGINT,
         period_key TEXT,
         status TEXT NOT NULL DEFAULT 'reserved',
+        download_count INTEGER NOT NULL DEFAULT 0,
         created_at BIGINT NOT NULL,
         updated_at BIGINT NOT NULL
       );
+      ALTER TABLE ainew_studio_music_usage ADD COLUMN IF NOT EXISTS download_count INTEGER NOT NULL DEFAULT 0;
       CREATE INDEX IF NOT EXISTS ainew_studio_music_usage_user
         ON ainew_studio_music_usage(user_id, created_at DESC);
     `);
     return quotaSchemaPromise;
   };
 
+  function currentSubscription(userId, now = Date.now()) {
+    const row = db.prepare(
+      "SELECT id,plan_key,starts_at,ends_at FROM user_subscriptions WHERE user_id=? AND status='active' AND starts_at<=? AND ends_at>? ORDER BY ends_at DESC,id DESC LIMIT 1"
+    ).get(userId, now);
+    if (!row) return null;
+    const limit = MUSIC_PLAN_LIMITS[String(row.plan_key || '').toLowerCase()];
+    if (!limit) return null;
+    return { id: Number(row.id), planKey: String(row.plan_key), limit, startsAt: Number(row.starts_at), endsAt: Number(row.ends_at) };
+  }
+
   async function getMusicQuota(userId) {
     await ensureQuotaSchema();
     const now = Date.now();
-    const paid = await walletPool.query(
-      "SELECT id,starts_at,ends_at,song_limit,used_songs FROM ainew_studio_music_subscriptions WHERE user_id=$1 AND status='active' AND starts_at<=$2 AND ends_at>$2 ORDER BY ends_at DESC,id DESC LIMIT 1",
-      [userId, now],
-    );
-    if (paid.rowCount) {
-      const row = paid.rows[0];
+    const subscription = currentSubscription(userId, now);
+    if (subscription) {
+      const usage = await walletPool.query(
+        'SELECT used_songs FROM ainew_studio_music_plan_usage WHERE user_id=$1 AND subscription_id=$2',
+        [userId, subscription.id],
+      );
+      const usedSongs = Number(usage.rows[0]?.used_songs || 0);
       return {
-        plan: 'paid', planName: 'Mlimani Music · Nyimbo 30',
-        songLimit: Number(row.song_limit), usedSongs: Number(row.used_songs),
-        remainingSongs: Math.max(0, Number(row.song_limit) - Number(row.used_songs)),
-        startsAt: Number(row.starts_at), endsAt: Number(row.ends_at),
-        packagePriceTzs: MUSIC_PACKAGE_PRICE_TZS,
+        plan: 'paid', planKey: subscription.planKey, planName: subscription.planKey[0].toUpperCase() + subscription.planKey.slice(1),
+        songLimit: subscription.limit, usedSongs,
+        remainingSongs: Math.max(0, subscription.limit - usedSongs),
+        startsAt: subscription.startsAt, endsAt: subscription.endsAt,
+        downloads: 'unlimited',
       };
     }
     const periodKey = eatPeriod();
@@ -114,10 +119,10 @@ export function registerStudioAcestepRoutes(app, deps) {
     );
     const usedSongs = Number(free.rows[0]?.used_songs || 0);
     return {
-      plan: 'free', planName: 'Bure',
+      plan: 'free', planKey: 'free', planName: 'Bure',
       songLimit: FREE_MUSIC_SONGS, usedSongs,
       remainingSongs: Math.max(0, FREE_MUSIC_SONGS - usedSongs),
-      periodKey, packagePriceTzs: MUSIC_PACKAGE_PRICE_TZS,
+      periodKey, downloads: 'one-per-song',
     };
   }
 
@@ -127,23 +132,30 @@ export function registerStudioAcestepRoutes(app, deps) {
     const reservationId = randomUUID();
     const now = Date.now();
     const periodKey = eatPeriod();
+    const subscription = currentSubscription(userId, now);
     try {
       await client.query('BEGIN');
       await client.query("SELECT pg_advisory_xact_lock(hashtext('studio-music-user:' || $1::text))", [userId]);
-      const paid = await client.query(
-        "SELECT id,song_limit,used_songs FROM ainew_studio_music_subscriptions WHERE user_id=$1 AND status='active' AND starts_at<=$2 AND ends_at>$2 ORDER BY ends_at DESC,id DESC LIMIT 1 FOR UPDATE",
-        [userId, now],
-      );
-      if (paid.rowCount) {
-        const row = paid.rows[0];
-        if (Number(row.used_songs) >= Number(row.song_limit)) {
-          const error = new Error('Umetumia nyimbo zote za kifurushi chako cha mwezi.');
+      if (subscription) {
+        await client.query(
+          'INSERT INTO ainew_studio_music_plan_usage(user_id,subscription_id,used_songs,updated_at) VALUES($1,$2,0,$3) ON CONFLICT(user_id,subscription_id) DO NOTHING',
+          [userId, subscription.id, now],
+        );
+        const usage = await client.query(
+          'SELECT used_songs FROM ainew_studio_music_plan_usage WHERE user_id=$1 AND subscription_id=$2 FOR UPDATE',
+          [userId, subscription.id],
+        );
+        if (Number(usage.rows[0]?.used_songs || 0) >= subscription.limit) {
+          const error = new Error('Umetumia nyimbo zote za mpango wako wa mwezi. Ongeza au fanya upya usajili wako ili kuendelea.');
           error.status = 429; throw error;
         }
-        await client.query('UPDATE ainew_studio_music_subscriptions SET used_songs=used_songs+1 WHERE id=$1', [row.id]);
+        await client.query(
+          'UPDATE ainew_studio_music_plan_usage SET used_songs=used_songs+1,updated_at=$3 WHERE user_id=$1 AND subscription_id=$2',
+          [userId, subscription.id, now],
+        );
         await client.query(
           "INSERT INTO ainew_studio_music_usage(reservation_id,user_id,plan_type,subscription_id,status,created_at,updated_at) VALUES($1,$2,'paid',$3,'reserved',$4,$4)",
-          [reservationId, userId, row.id, now],
+          [reservationId, userId, subscription.id, now],
         );
       } else {
         await client.query(
@@ -155,7 +167,7 @@ export function registerStudioAcestepRoutes(app, deps) {
           [userId, periodKey],
         );
         if (Number(free.rows[0]?.used_songs || 0) >= FREE_MUSIC_SONGS) {
-          const error = new Error('Umetumia nyimbo 2 za bure za mwezi huu. Nunua kifurushi cha TZS 5,000 kupata nyimbo 30.');
+          const error = new Error('Umetumia wimbo wako 1 wa bure wa mwezi huu. Chagua mpango wa Starter, Standard au Pro ili kuendelea.');
           error.status = 429; throw error;
         }
         await client.query(
@@ -175,7 +187,7 @@ export function registerStudioAcestepRoutes(app, deps) {
     } finally { client.release(); }
   }
 
-  async function finishMusicReservation(reservationId, refund = false) {
+  async function finishMusicReservation(reservationId, refund = false, initialDownloads = 0) {
     await ensureQuotaSchema();
     const client = await walletPool.connect();
     const now = Date.now();
@@ -188,11 +200,11 @@ export function registerStudioAcestepRoutes(app, deps) {
       if (!found.rowCount) { await client.query('COMMIT'); return; }
       const row = found.rows[0];
       await client.query(
-        'UPDATE ainew_studio_music_usage SET status=$2,updated_at=$3 WHERE reservation_id=$1',
-        [reservationId, refund ? 'refunded' : 'completed', now],
+        'UPDATE ainew_studio_music_usage SET status=$2,download_count=$3,updated_at=$4 WHERE reservation_id=$1',
+        [reservationId, refund ? 'refunded' : 'completed', refund ? 0 : initialDownloads, now],
       );
       if (refund && row.plan_type === 'paid') {
-        await client.query('UPDATE ainew_studio_music_subscriptions SET used_songs=GREATEST(0,used_songs-1) WHERE id=$1', [row.subscription_id]);
+        await client.query('UPDATE ainew_studio_music_plan_usage SET used_songs=GREATEST(0,used_songs-1),updated_at=$3 WHERE user_id=$1 AND subscription_id=$2', [row.user_id, row.subscription_id, now]);
       } else if (refund) {
         await client.query(
           'UPDATE ainew_studio_music_free_usage SET used_songs=GREATEST(0,used_songs-1),updated_at=$3 WHERE user_id=$1 AND period_key=$2',
@@ -204,41 +216,6 @@ export function registerStudioAcestepRoutes(app, deps) {
       try { await client.query('ROLLBACK'); } catch {}
       throw error;
     } finally { client.release(); }
-  }
-
-  async function purchaseMusicPackage(userId) {
-    await ensureQuotaSchema();
-    const client = await walletPool.connect();
-    const reference = 'mlimani-music-package:' + randomUUID();
-    const now = Date.now();
-    try {
-      await client.query("SELECT pg_advisory_lock(hashtext('studio-music-purchase:' || $1::text))", [userId]);
-      const active = await client.query(
-        "SELECT id,ends_at FROM ainew_studio_music_subscriptions WHERE user_id=$1 AND status='active' AND ends_at>$2 ORDER BY ends_at DESC LIMIT 1",
-        [userId, now],
-      );
-      if (active.rowCount) {
-        const error = new Error('Tayari una kifurushi cha Music kinachoendelea. Tumia nyimbo zako zilizobaki kwanza.');
-        error.status = 409; throw error;
-      }
-      await pgConsumeWalletCredits(walletPool, userId, 'cash', MUSIC_PACKAGE_PRICE_TZS,
-        'Mlimani Music: kifurushi cha nyimbo 30 kwa siku 30', reference);
-      const startsAt = now, endsAt = now + MUSIC_PACKAGE_DAYS * 24 * 3600 * 1000;
-      await client.query(
-        "INSERT INTO ainew_studio_music_subscriptions(user_id,status,starts_at,ends_at,song_limit,used_songs,payment_reference,created_at) VALUES($1,'active',$2,$3,$4,0,$5,$2)",
-        [userId, startsAt, endsAt, MUSIC_PACKAGE_SONGS, reference],
-      );
-      return { purchased: true, priceTzs: MUSIC_PACKAGE_PRICE_TZS, songLimit: MUSIC_PACKAGE_SONGS, endsAt };
-    } catch (error) {
-      if (charged) {
-        try { await pgCreditCashWallet(walletPool, userId, MUSIC_PACKAGE_PRICE_TZS, reference + ':refund', 'Refund ya kifurushi cha Mlimani Music kilichoshindwa kuanzishwa'); }
-        catch (refundError) { console.error('Mlimani Music package refund failed:', refundError.message); }
-      }
-      throw error;
-    } finally {
-      try { await client.query("SELECT pg_advisory_unlock(hashtext('studio-music-purchase:' || $1::text))", [userId]); } catch {}
-      client.release();
-    }
   }
 
   const selected = () => String(env.STUDIO_MUSIC_PROVIDER || 'acestep').toLowerCase() === 'acestep';
@@ -338,24 +315,14 @@ export function registerStudioAcestepRoutes(app, deps) {
     try {
       const quota = await getMusicQuota(req.user.id);
       res.set('Cache-Control', 'no-store');
-      res.json({ ...quota, packageAvailable: !configured() ? false : quota.plan !== 'paid', serviceReady: configured() });
+      res.json({ ...quota, serviceReady: configured() });
     } catch (error) {
       res.status(503).json({ error: 'Imeshindikana kusoma kifurushi cha Music kwa sasa.' });
     }
   });
 
-  app.post('/api/studio/music/purchase', need, async (req, res) => {
-    if (!selected()) return res.status(503).json({ error: 'Kifurushi cha Music hakipatikani kwa sasa.' });
-    if (!configured()) return res.status(503).json({ error: 'Mlimani Music bado haijawashwa kwa wateja.' });
-    try {
-      const result = await purchaseMusicPackage(req.user.id);
-      res.set('Cache-Control', 'no-store');
-      return res.json({ ...result, message: 'Kifurushi kimewashwa. Una nyimbo 30 kwa siku 30.' });
-    } catch (error) {
-      return res.status(error.status || (error.code === 'INSUFFICIENT_WALLET' ? 402 : 503)).json({
-        error: error.code === 'INSUFFICIENT_WALLET' ? 'Salio la Wallet halitoshi. Unahitaji TZS 5,000.' : error.message || 'Imeshindikana kununua kifurushi.',
-      });
-    }
+  app.post('/api/studio/music/purchase', need, async (_req, res) => {
+    return res.status(410).json({ error: 'Music sasa inatumia mpango wako wa kawaida wa Mlimani Labs Studio. Chagua Starter, Standard au Pro kwenye ukurasa wa Bei.' });
   });
 
   app.get('/api/studio/music/estimate', need, async (req, res, next) => {
@@ -410,16 +377,19 @@ export function registerStudioAcestepRoutes(app, deps) {
         instrumental,
       }, env);
       const audio = await generateAudio(payload);
+      if (typeof deps.saveMusicProject !== 'function') throw new Error('Music library haijaunganishwa.');
+      const project = await deps.saveMusicProject(req.user.id, audio, prompt, durationSeconds);
       const quotaAfter = await getMusicQuota(req.user.id);
-      await finishMusicReservation(reservationId, false);
+      await finishMusicReservation(reservationId, false, 1);
       reserved = false;
       res.set({
         'Content-Type': 'audio/mpeg',
         'Content-Length': String(audio.length),
-        'Content-Disposition': 'attachment; filename="mlimani-music.mp3"',
+        'Content-Disposition': 'attachment; filename="' + String(project.filename || 'mlimani-music.mp3').replace(/["\\\\]/g, '') + '"',
         'Cache-Control': 'private, no-store',
         'X-Studio-Charged-Tzs': '0',
         'X-Studio-Music-Remaining': String(quotaAfter.remainingSongs),
+        'X-Studio-Project-Id': String(project.id),
       });
       return res.send(audio);
     } catch (error) {
