@@ -33,7 +33,8 @@ export function buildAiProviderCatalog(env = process.env) {
       || provider.id === 'pika' && String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
       || provider.id === 'ltx25' && String(env.LTX25_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
       || provider.id === 'acestep' && String(env.STUDIO_MUSIC_PROVIDER || '').toLowerCase() === 'acestep' && String(env.ACESTEP_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
-      || ['liveavatar', 'elevenlabs', 'cartesia', 'deepgram', 'stability', 'openrouter-chat'].includes(provider.id)
+      || provider.id === 'elevenlabs' && String(env.STUDIO_MUSIC_PROVIDER || 'acestep').toLowerCase() === 'elevenlabs'
+      || ['liveavatar', 'cartesia', 'deepgram', 'stability', 'openrouter-chat'].includes(provider.id)
       || provider.id === 'replicate' && String(env.STUDIO_ANIMATION_PROVIDER || 'replicate').toLowerCase() === 'replicate';
     const taskReady = provider.serviceRequiredEnv
       ? Object.fromEntries(Object.entries(provider.serviceRequiredEnv).map(([service, keys]) => [service, credentialConfigured && keys.every(key =>
