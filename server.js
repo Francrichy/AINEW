@@ -16,6 +16,7 @@ import { registerStudioLibraryRoutes } from './studio-library.js';
 import { registerPawaPayRoutes } from './pawapay.js';
 import { registerClickPesaManualRoutes } from './clickpesa-manual.js';
 import { createPersistentUserStore } from './auth-store.js';
+import { registerStudioAcestepRoutes } from './studio-acestep-adapter.js';
 import { initializePostgresWallet, importLegacyWalletSnapshot, cashWalletBalance as pgCashWalletBalance, walletAvailable as pgWalletAvailable, walletModeEnabled as pgWalletModeEnabled, consumeWalletCredits as pgConsumeWalletCredits, creditCashWallet as pgCreditCashWallet } from './wallet-postgres.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -930,6 +931,8 @@ app.delete('/api/studio/projects/:id', need, async (req, res) => {
     res.json({ ok: true });
   } catch (error) { res.status(error.status || 502).json({ error: error.message || 'Imeshindikana kufuta project.' }); }
 });
+
+registerStudioAcestepRoutes(app, { need, env, db, walletPool, pgCashWalletBalance, pgConsumeWalletCredits, pgCreditCashWallet, used, bump, randomUUID, BAD });
 
 // ---------- MLIMANI STUDIO: MUSIC GENERATION (separate Studio billing) ----------
 app.get('/api/studio/music/estimate', need, async (req, res) => {
