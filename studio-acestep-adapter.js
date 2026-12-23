@@ -45,7 +45,7 @@ export function registerStudioAcestepRoutes(app, deps) {
     pgCreditCashWallet, used, bump, randomUUID, BAD,
   } = deps;
 
-  const selected = () => String(env.STUDIO_MUSIC_PROVIDER || '').toLowerCase() === 'acestep';
+  const selected = () => String(env.STUDIO_MUSIC_PROVIDER || 'acestep').toLowerCase() === 'acestep';
   const configured = () => Boolean(
     env.ACESTEP_API_URL &&
     env.GOOGLE_SERVICE_ACCOUNT_JSON &&
