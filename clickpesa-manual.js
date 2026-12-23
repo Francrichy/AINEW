@@ -16,6 +16,7 @@ const SUBSCRIPTION_PLANS = Object.freeze({
 
 export function registerClickPesaManualRoutes(app, { pool, need, admin, db }) {
   const getSubscriptionPlan = key => {
+    if (String(key || '').toLowerCase() === 'enterprise') return null;
     const row = db?.prepare('SELECT name,monthly_price_tzs,video_credits,duration_days,status FROM subscription_plans WHERE plan_key=?').get(key);
     if (row) return row.status === 'active' ? { name: row.name, priceTzs: Number(row.monthly_price_tzs), credits: Number(row.video_credits), durationDays: Number(row.duration_days) || 30 } : null;
     return SUBSCRIPTION_PLANS[key] ? { ...SUBSCRIPTION_PLANS[key], durationDays: 30 } : null;
