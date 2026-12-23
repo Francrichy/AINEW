@@ -410,8 +410,8 @@ export function registerStudioAcestepRoutes(app, deps) {
         instrumental,
       }, env);
       const audio = await generateAudio(payload);
-      await finishMusicReservation(reservationId, false);
       const quotaAfter = await getMusicQuota(req.user.id);
+      await finishMusicReservation(reservationId, false);
       reserved = false;
       res.set({
         'Content-Type': 'audio/mpeg',
