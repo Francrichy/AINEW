@@ -30,7 +30,7 @@ def main() -> int:
     checks["python_3_12_plus"] = python_ok
 
     torch_module = None
-    for module in ("torch", "ltx_pipelines", "runpod", "boto3"):
+    for module in ("torch", "ltx_pipelines", "boto3"):
         try:
             imported = importlib.import_module(module)
             checks[f"import_{module}"] = True
