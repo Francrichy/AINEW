@@ -52,13 +52,20 @@ export function cloudRunLtx25Config(env = process.env) {
   }
 }
 
+let cachedAuthClient = null;
+let cachedAuthIdentity = '';
+
 async function accessToken(config) {
-  const auth = new GoogleAuth({
-    credentials: config.credentials,
-    scopes: ['https://www.googleapis.com/auth/cloud-platform'],
-  });
-  const client = await auth.getClient();
-  const token = await client.getAccessToken();
+  const identity = String(config.credentials.client_email || '') + ':' + String(config.credentials.private_key_id || '');
+  if (!cachedAuthClient || identity !== cachedAuthIdentity) {
+    const auth = new GoogleAuth({
+      credentials: config.credentials,
+      scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+    });
+    cachedAuthClient = await auth.getClient();
+    cachedAuthIdentity = identity;
+  }
+  const token = await cachedAuthClient.getAccessToken();
   const value = typeof token === 'string' ? token : token?.token;
   if (!value) throw new Error('Google Cloud access token haikupatikana.');
   return value;
