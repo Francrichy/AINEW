@@ -1,7 +1,7 @@
 """Cloud Run Jobs entrypoint for one isolated LTX-2.5 render.
 
-The backend supplies a per-execution JSON payload and callback URL as Cloud Run
-container overrides. R2 credentials and the callback HMAC secret are configured
+The backend supplies an AES-256-GCM encrypted per-execution payload and callback URL
+as Cloud Run container overrides. The decryption key, R2 credentials, and callback HMAC secret are configured
 on the Job itself; neither is included in the override payload.
 """
 from __future__ import annotations
