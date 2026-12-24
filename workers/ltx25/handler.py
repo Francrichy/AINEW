@@ -1,4 +1,4 @@
-"""Isolated LTX-2.5 RunPod worker.
+"""Isolated LTX-2.5 GPU worker.
 
 No provider fallback is performed. Inference is blocked unless the model pack and
 Cloudflare R2 output storage are configured. A single request runs one local CLI
@@ -24,7 +24,7 @@ from model_loader import inspect_model_pack, resolve_model_paths
 
 FPS = 24
 # Protect the single-GPU pilot from overlapping inference if the host invokes
-# this handler concurrently. RunPod is also configured for one worker/GPU.
+# this handler concurrently. Cloud Run Jobs is configured for parallelism one.
 _INFERENCE_LOCK = threading.Lock()
 RESOLUTIONS = {
     "720p": {
@@ -274,10 +274,10 @@ def _download_conditioning_image(image_url: str, image_object_key: str, owner_id
 def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
     try:
         if not isinstance(event, dict):
-            raise ValueError("RunPod event must be a JSON object.")
+            raise ValueError("Worker event must be a JSON object.")
         payload = event.get("input", event)
         if not isinstance(payload, dict):
-            raise ValueError("RunPod input must be a JSON object.")
+            raise ValueError("Worker input must be a JSON object.")
         request = validate_job(payload, require_identity=True)
         if os.getenv("LTX25_PILOT_ENABLED", "false").lower() != "true":
             return {"status": "blocked", "code": "PILOT_DISABLED",
