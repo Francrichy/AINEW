@@ -1,5 +1,5 @@
 import { GoogleAuth } from 'google-auth-library';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const RUN_API = 'https://run.googleapis.com/v2';
 
@@ -7,6 +7,20 @@ function required(value, name) {
   const clean = String(value || '').trim();
   if (!clean) throw new Error(name + ' haijawekwa.');
   return clean;
+}
+
+function parsePayloadKey(raw) {
+  const value = String(raw || '').trim();
+  const key = /^[a-f0-9]{64}$/i.test(value) ? Buffer.from(value, 'hex') : Buffer.from(value, 'base64');
+  if (key.length !== 32) throw new Error('LTX25_PAYLOAD_ENCRYPTION_KEY must be a 32-byte base64 or hex key.');
+  return key;
+}
+
+function encryptPayload(config, payload) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', config.payloadEncryptionKey, iv);
+  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(payload), 'utf8'), cipher.final()]);
+  return Buffer.concat([iv, ciphertext, cipher.getAuthTag()]).toString('base64');
 }
 
 function parseCredentials(raw) {
@@ -29,9 +43,10 @@ export function cloudRunLtx25Config(env = process.env) {
     const jobName = required(env.LTX25_CLOUD_RUN_JOB, 'LTX25_CLOUD_RUN_JOB');
     const callbackUrl = required(env.LTX25_CALLBACK_URL, 'LTX25_CALLBACK_URL');
     const callbackSecret = required(env.LTX25_CALLBACK_SECRET, 'LTX25_CALLBACK_SECRET');
+    const payloadEncryptionKey = parsePayloadKey(env.LTX25_PAYLOAD_ENCRYPTION_KEY);
     if (!callbackUrl.startsWith('https://') || callbackSecret.length < 32) return null;
     const credentials = parseCredentials(env.GOOGLE_SERVICE_ACCOUNT_JSON || env.GCP_SERVICE_ACCOUNT_JSON || '');
-    return { projectId, region, jobName, callbackUrl, callbackSecret, credentials };
+    return { projectId, region, jobName, callbackUrl, callbackSecret, payloadEncryptionKey, credentials };
   } catch {
     return null;
   }
@@ -79,7 +94,7 @@ export async function runLtx25CloudJob(config, payload) {
       overrides: {
         containerOverrides: [{
           env: [
-            { name: 'LTX25_JOB_PAYLOAD', value: JSON.stringify(payload) },
+            { name: 'LTX25_JOB_PAYLOAD_ENC', value: encryptPayload(config, payload) },
             { name: 'LTX25_CALLBACK_URL', value: config.callbackUrl },
           ],
         }],
