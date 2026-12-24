@@ -30,7 +30,7 @@ def main() -> int:
     checks["python_3_12_plus"] = python_ok
 
     torch_module = None
-    for module in ("torch", "ltx_pipelines", "runpod", "boto3"):
+    for module in ("torch", "ltx_pipelines", "boto3"):
         try:
             imported = importlib.import_module(module)
             checks[f"import_{module}"] = True
@@ -57,7 +57,7 @@ def main() -> int:
     checks["ffmpeg"] = bool(shutil.which("ffmpeg"))
     checks["ffprobe"] = bool(shutil.which("ffprobe"))
 
-    model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/ltx25-models"))
+    model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/mnt/ltx25-models"))
     checks["model_directory_exists"] = model_dir.is_dir()
     try:
         from model_loader import inspect_model_pack

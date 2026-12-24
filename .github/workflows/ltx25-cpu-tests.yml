@@ -5,9 +5,16 @@ on:
     branches:
       - main
       - feature/ltx25-runpod-pilot
+      - feat/ltx25-cloud-run-jobs
+  pull_request:
+    branches:
+      - main
     paths:
       - "workers/ltx25/**"
       - "studio-ltx25-adapter.js"
+      - "ltx25-cloud-run.js"
+      - "ltx25-cloud-run.test.js"
+      - "server.js"
       - "tests/studio-ltx25-adapter.test.js"
       - "docs/LTX25_RUNPOD_PILOT.md"
 
@@ -21,6 +28,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install worker test dependency
+        run: python -m pip install cryptography
       - name: Run CPU-only unit tests
         run: python -m unittest discover -s workers/ltx25 -p "test_*.py" -v
       - name: Install Node dependencies

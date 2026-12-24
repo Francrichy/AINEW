@@ -1,4 +1,4 @@
-"""Isolated LTX-2.5 RunPod worker.
+"""Isolated LTX-2.5 GPU worker.
 
 No provider fallback is performed. Inference is blocked unless the model pack and
 Cloudflare R2 output storage are configured. A single request runs one local CLI
@@ -24,7 +24,7 @@ from model_loader import inspect_model_pack, resolve_model_paths
 
 FPS = 24
 # Protect the single-GPU pilot from overlapping inference if the host invokes
-# this handler concurrently. RunPod is also configured for one worker/GPU.
+# this handler concurrently. Cloud Run Jobs is configured for parallelism one.
 _INFERENCE_LOCK = threading.Lock()
 RESOLUTIONS = {
     "720p": {
@@ -274,18 +274,18 @@ def _download_conditioning_image(image_url: str, image_object_key: str, owner_id
 def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
     try:
         if not isinstance(event, dict):
-            raise ValueError("RunPod event must be a JSON object.")
+            raise ValueError("Worker event must be a JSON object.")
         payload = event.get("input", event)
         if not isinstance(payload, dict):
-            raise ValueError("RunPod input must be a JSON object.")
+            raise ValueError("Worker input must be a JSON object.")
         request = validate_job(payload, require_identity=True)
         if os.getenv("LTX25_PILOT_ENABLED", "false").lower() != "true":
             return {"status": "blocked", "code": "PILOT_DISABLED",
                     "message": "LTX-2.5 inference is disabled until the pilot endpoint is approved."}
 
-        timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "360"))
-        if not 60 <= timeout_seconds <= 360:
-            raise ValueError("LTX25_EXECUTION_TIMEOUT_SECONDS must be between 60 and 360 for the 420-second RunPod endpoint.")
+        timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "3600"))
+        if not 60 <= timeout_seconds <= 3600:
+            raise ValueError("LTX25_EXECUTION_TIMEOUT_SECONDS must be between 60 and 3600 for the Cloud Run Jobs task.")
         url_ttl_seconds = int(os.getenv("R2_URL_TTL_SECONDS", "3600"))
         if not 60 <= url_ttl_seconds <= 86400:
             raise ValueError("R2_URL_TTL_SECONDS must be between 60 and 86400.")
@@ -293,7 +293,7 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
         # Check storage before starting GPU inference, to avoid paying for a render
         # that cannot be delivered to Mlimani Studio.
         _check_r2_access()
-        model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/ltx25-models"))
+        model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/mnt/ltx25-models"))
         model_status = inspect_model_pack(model_dir)
         if not model_status["ready"]:
             return {"status": "blocked", "code": "MODEL_PACK_INCOMPLETE",
@@ -358,7 +358,7 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
 
         return {
             "status": "completed",
-            "provider": "ltx-2.5-runpod",
+            "provider": "ltx-2.5-cloud-run-jobs",
             "job_id": job_id,
             "output": {"url": url, "storage_key": key, "content_type": "video/mp4"},
             "requested_duration_seconds": request["duration_seconds"],

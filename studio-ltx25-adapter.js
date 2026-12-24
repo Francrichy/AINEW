@@ -3,9 +3,9 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { readFile } from 'node:fs/promises';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { cloudRunLtx25Config, runLtx25CloudJob, getLtx25CloudOperation, verifyLtx25Callback } from './ltx25-cloud-run.js';
 
 const PRICE_KEYS = { '720p': 'studio_ltx25_720p_second_tzs', '1080p': 'studio_ltx25_1080p_second_tzs' };
-const RUNPOD_API = 'https://api.runpod.ai/v2';
 const ALLOWED_DURATIONS = new Set([6, 8, 10]);
 const ALLOWED_RATIOS = new Set(['16:9', '9:16', '1:1']);
 const AVATAR_FILES = { ngina: 'ngina-full.jpg', ethan: 'ethan-full.jpg' };
@@ -37,24 +37,6 @@ export function calculateLtx25Charge(durationSeconds, pricePerSecond) {
   const seconds = Number(durationSeconds), rate = Number(pricePerSecond);
   if (!Number.isInteger(seconds) || seconds < 1 || !Number.isFinite(rate) || rate < 0) throw new Error('Muda au bei ya LTX si sahihi.');
   return Math.round(seconds * rate);
-}
-
-function runpodConfig(env) {
-  const key = String(env.RUNPOD_API_KEY || '').trim();
-  const endpointId = String(env.RUNPOD_LTX25_ENDPOINT_ID || '').trim();
-  const enabled = String(env.LTX25_CUSTOMER_ENABLED || '').toLowerCase() === 'true';
-  return key && endpointId && enabled ? { key, endpointId } : null;
-}
-
-async function runpodFetch(config, route, options = {}) {
-  const response = await fetch(RUNPOD_API + '/' + encodeURIComponent(config.endpointId) + route, {
-    ...options,
-    headers: { Authorization: 'Bearer ' + config.key, ...(options.headers || {}) },
-    signal: options.signal || AbortSignal.timeout(25000),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error || data.message || 'RunPod haipatikani kwa sasa.'), { status: response.status >= 500 ? 502 : response.status });
-  return data;
 }
 
 async function createConditioningImage({ input, userId, jobId, studioS3, bucket }) {
@@ -94,6 +76,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
       id TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL,
       runpod_job_id TEXT,
+      cloud_run_operation TEXT,
       prompt TEXT NOT NULL,
       duration_seconds INTEGER NOT NULL,
       aspect_ratio TEXT NOT NULL,
@@ -118,6 +101,8 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
     CREATE INDEX IF NOT EXISTS studio_ltx25_feedback_user_created ON studio_ltx25_feedback(user_id, created_at DESC);
   `);
 
+  try { db.exec('ALTER TABLE studio_ltx25_jobs ADD COLUMN cloud_run_operation TEXT'); } catch {}
+
   const pricePerSecond = resolution => Number(db.prepare('SELECT customer_price FROM admin_pricing WHERE config_key=?').get(PRICE_KEYS[resolution])?.customer_price || 0);
   const failAndRefund = async (job, reason) => {
     if (job.billing_status === 'charged') {
@@ -127,13 +112,48 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
       .run(String(reason || 'LTX generation failed').slice(0, 500), Date.now(), job.id);
   };
 
+  app.post('/api/studio/ltx25/internal/callback', async (req, res) => {
+    const config = cloudRunLtx25Config(env);
+    const rawBody = req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body || {});
+    if (!config || !verifyLtx25Callback(config, rawBody, req.get('x-ltx-timestamp'), req.get('x-ltx-signature'))) {
+      return res.status(401).json({ error: 'Callback ya LTX haijathibitishwa.' });
+    }
+    const event = req.body || {};
+    if (typeof event.job_id !== 'string' || !['generating', 'completed', 'failed'].includes(event.phase)) {
+      return res.status(400).json({ error: 'Callback ya LTX haina taarifa sahihi.' });
+    }
+    const job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(event.job_id);
+    if (!job) return res.status(404).json({ error: 'Kazi ya LTX haijapatikana.' });
+    if (job.status === 'completed' || job.status === 'failed') return res.json({ accepted: true, duplicate: true });
+    if (event.phase === 'generating') {
+      db.prepare("UPDATE studio_ltx25_jobs SET status='generating',updated_at=? WHERE id=? AND status NOT IN ('completed','failed','refund_review')")
+        .run(Date.now(), job.id);
+      return res.json({ accepted: true });
+    }
+    if (event.phase === 'completed') {
+      const result = event.result || {};
+      const output = result.output || {};
+      const expectedKey = 'studio/ltx25/' + String(job.user_id) + '/' + job.id + '.mp4';
+      if (result.status !== 'completed' || result.job_id !== job.id || output.storage_key !== expectedKey) {
+        await failAndRefund(job, 'Matokeo ya Cloud Run LTX hayalingani na akaunti au kazi iliyoombwa.');
+        return res.status(400).json({ error: 'Matokeo ya LTX hayakupita ukaguzi wa usalama.' });
+      }
+      db.prepare("UPDATE studio_ltx25_jobs SET status='completed',billing_status='captured',storage_key=?,error=NULL,updated_at=? WHERE id=?")
+        .run(expectedKey, Date.now(), job.id);
+      return res.json({ accepted: true });
+    }
+    const detail = String(event.result?.message || event.result?.error || event.result?.code || 'Cloud Run LTX job imeshindwa.').slice(0, 500);
+    await failAndRefund(job, detail);
+    return res.json({ accepted: true });
+  });
+
   app.get('/api/studio/ltx25/estimate', need, async (req, res) => {
     try {
       const input = validateLtx25Request({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, aspectRatio: req.query.aspectRatio, resolution: req.query.resolution });
       const rate = pricePerSecond(input.resolution);
       const charge = calculateLtx25Charge(input.durationSeconds, rate);
       const balance = await cashWalletBalance(pool, req.user.id);
-      const configured = Boolean(runpodConfig(env) && studioS3 && R2_BUCKET);
+      const configured = Boolean(cloudRunLtx25Config(env) && studioS3 && R2_BUCKET);
       res.set('Cache-Control', 'no-store');
       res.json({
         provider: 'LTX-2.5',
@@ -156,8 +176,8 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
   });
 
   app.post('/api/studio/ltx25/jobs', need, async (req, res) => {
-    const config = runpodConfig(env);
-    if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'LTX-2.5 au Cloudflare R2 haijaunganishwa kikamilifu. Hakuna malipo yaliyofanyika.' });
+    const config = cloudRunLtx25Config(env);
+    if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Huduma ya video haijaunganishwa kikamilifu. Hakuna malipo yaliyofanyika.' });
     let input, charge;
     try {
       input = validateLtx25Request(req.body || {});
@@ -180,24 +200,20 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
       const conditioningImage = await createConditioningImage({ input, userId: req.user.id, jobId: id, studioS3, bucket: R2_BUCKET });
       await consumeWalletCredits(pool, req.user.id, 'cash', charge, 'Mlimani Studio LTX-2.5 reservation ' + id);
       db.prepare("UPDATE studio_ltx25_jobs SET billing_status='charged',updated_at=? WHERE id=?").run(Date.now(), id);
-      const submitted = await runpodFetch(config, '/run', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input: {
-          prompt: input.prompt,
-          duration_seconds: input.durationSeconds,
-          aspect_ratio: input.aspectRatio,
-          resolution: input.resolution,
-          quality: input.quality,
-          seed: input.seed,
-          owner_id: String(req.user.id),
-          job_id: id,
-          ...(conditioningImage || {})
-        } })
-      });
-      if (!submitted.id) throw new Error('RunPod haikurudisha job ID.');
-      db.prepare("UPDATE studio_ltx25_jobs SET runpod_job_id=?,status='preparing',updated_at=? WHERE id=?")
-        .run(String(submitted.id), Date.now(), id);
+      const payload = {
+        prompt: input.prompt,
+        duration_seconds: input.durationSeconds,
+        aspect_ratio: input.aspectRatio,
+        resolution: input.resolution,
+        quality: input.quality,
+        seed: input.seed,
+        owner_id: String(req.user.id),
+        job_id: id,
+        ...(conditioningImage || {})
+      };
+      const submitted = await runLtx25CloudJob(config, payload);
+      db.prepare("UPDATE studio_ltx25_jobs SET cloud_run_operation=?,status='preparing',updated_at=? WHERE id=?")
+        .run(String(submitted.name), Date.now(), id);
       return res.status(202).json({
         jobId: id,
         status: 'preparing',
@@ -211,15 +227,15 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
       try {
         const job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
         if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
-          // A definitive provider 4xx means RunPod rejected the submission.
-          await failAndRefund(job, 'RunPod imekataa ombi: ' + error.message);
-          return res.status(error.status).json({ error: 'RunPod imekataa kuanza video. Salio limerudishwa ikiwa lilikuwa limekatwa.' });
+          // A definitive Cloud Run 4xx means the job execution was rejected.
+          await failAndRefund(job, 'Cloud Run imekataa ombi: ' + error.message);
+          return res.status(error.status).json({ error: 'Imeshindikana kuanza video. Salio limerudishwa ikiwa lilikuwa limekatwa.' });
         }
         if (job?.billing_status === 'charged') {
-          // Network/5xx/ambiguous responses may mean RunPod accepted the job.
+          // Network/5xx/ambiguous responses may mean Cloud Run accepted the execution.
           // Do not refund automatically and risk a free render; flag for reconciliation.
           db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=?")
-            .run('Hali ya kuwasilisha RunPod haijathibitishwa. Usirudie ombi; linahitaji ukaguzi wa Admin.', Date.now(), id);
+            .run('Hali ya kuwasilisha Cloud Run haijathibitishwa. Usirudie ombi; linahitaji ukaguzi wa Admin.', Date.now(), id);
           return res.status(202).json({
             jobId: id,
             status: 'refund_review',
@@ -250,49 +266,31 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
         jobId: job.id,
         status: job.status,
         customerStatus: job.status === 'completed' ? 'Imekamilika' : job.status === 'refund_review' ? 'Ombi linakaguliwa' : 'Imeshindwa',
-        error: job.error || null
+        error: job.status === 'failed' ? 'Video imeshindwa kutengenezwa. Salio limerudishwa ikiwa lilikuwa limekatwa.' : job.status === 'refund_review' ? 'Ombi linakaguliwa na timu yetu. Tafadhali usirudie ombi hili kwa sasa.' : null
       });
     }
-    const config = runpodConfig(env);
-    if (!config || !job.runpod_job_id) return res.status(503).json({ error: 'Muunganisho wa LTX-2.5 haupatikani.' });
+    const config = cloudRunLtx25Config(env);
+    const operationName = job.cloud_run_operation;
+    if (!config || !operationName) return res.status(503).json({ error: 'Muunganisho wa LTX-2.5 haupatikani.' });
     try {
-      const remote = await runpodFetch(config, '/status/' + encodeURIComponent(job.runpod_job_id));
-      const remoteStatus = String(remote.status || '').toUpperCase();
-      if (remoteStatus === 'IN_QUEUE') {
-        return res.json({ jobId: job.id, status: 'preparing', customerStatus: 'Video inatayarishwa' });
-      }
-      if (remoteStatus === 'IN_PROGRESS') {
-        return res.json({ jobId: job.id, status: 'generating', customerStatus: 'Video inatengenezwa' });
-      }
-      if (remoteStatus === 'COMPLETED') {
-        const output = remote.output || {};
-        if (output.status !== 'completed' || !output.output?.storage_key) {
-          await failAndRefund(job, output.message || output.error || 'LTX worker haikukamilisha video.');
-          job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(job.id);
-          return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: job.error, billingStatus: job.billing_status });
-        }
-        const expectedKey = 'studio/ltx25/' + String(req.user.id) + '/' + job.id + '.mp4';
-        if (output.output.storage_key !== expectedKey || output.job_id !== job.id) {
-          await failAndRefund(job, 'Matokeo ya LTX hayalingani na akaunti au kazi iliyoombwa.');
-          return res.status(502).json({ error: 'Matokeo ya video hayakupita ukaguzi wa usalama.' });
-        }
-        db.prepare("UPDATE studio_ltx25_jobs SET status='completed',billing_status='captured',storage_key=?,updated_at=? WHERE id=? AND user_id=?")
-          .run(expectedKey, Date.now(), job.id, req.user.id);
-        return res.json({
-          jobId: job.id,
-          status: 'completed',
-          customerStatus: 'Imekamilika',
-          durationSeconds: output.actual_duration_seconds || job.duration_seconds,
-          resolution: output.resolution || null,
-          audio: output.audio || 'included'
-        });
-      }
-      if (['FAILED', 'CANCELLED', 'TIMED_OUT'].includes(remoteStatus)) {
-        await failAndRefund(job, remote.error || 'RunPod job ' + remoteStatus);
+      const remote = await getLtx25CloudOperation(config, operationName);
+      if (remote.done && remote.error) {
+        db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=? AND status NOT IN ('completed','failed')")
+          .run('Cloud Run execution imeshindwa kabla callback ya mwisho haijathibitishwa: ' + String(remote.error.message || 'unknown error').slice(0, 350), Date.now(), job.id);
         job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(job.id);
-        return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: job.error, billingStatus: job.billing_status });
+        return res.json({ jobId: job.id, status: job.status, customerStatus: 'Ombi linakaguliwa', error: 'Ombi linahitaji ukaguzi wa timu yetu. Tafadhali usirudie ombi hili kwa sasa.', billingStatus: job.billing_status });
       }
-      return res.json({ jobId: job.id, status: 'preparing', customerStatus: 'Video inatayarishwa' });
+      if (remote.done && job.status !== 'completed' && job.status !== 'failed') {
+        db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=?")
+          .run('Cloud Run execution imekamilika lakini callback ya matokeo haijafika. Inahitaji ukaguzi wa Admin.', Date.now(), job.id);
+        return res.json({ jobId: job.id, status: 'refund_review', customerStatus: 'Ombi linakaguliwa' });
+      }
+      const current = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(job.id);
+      return res.json({
+        jobId: job.id,
+        status: current.status,
+        customerStatus: current.status === 'generating' ? 'Video inatengenezwa' : 'Video inatayarishwa'
+      });
     } catch (error) {
       return res.status(error.status || 502).json({ error: 'Imeshindikana kupata hali ya video kwa sasa.' });
     }
@@ -321,7 +319,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
     if (!job?.storage_key) return res.status(404).json({ error: 'Video bado haijakamilika.' });
     const expectedKey = 'studio/ltx25/' + String(req.user.id) + '/' + job.id + '.mp4';
     if (job.storage_key !== expectedKey) return res.status(403).json({ error: 'Huna ruhusa ya kufungua video hii.' });
-    if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Cloudflare R2 haijaunganishwa kwenye Mlimani.' });
+    if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Huduma ya video haipatikani kwa sasa.' });
     try {
       const object = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey }));
       res.set('Content-Type', 'video/mp4');
@@ -335,7 +333,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
       }
       return res.status(502).end();
     } catch {
-      if (!res.headersSent) return res.status(502).json({ error: 'Imeshindikana kusoma video kutoka R2.' });
+      if (!res.headersSent) return res.status(502).json({ error: 'Imeshindikana kufungua video kwa sasa.' });
       return res.end();
     }
   });
@@ -347,7 +345,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
     if (job.storage_key !== expectedKey) {
       return res.status(403).json({ error: 'Huna ruhusa ya kufungua video hii.' });
     }
-    if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Cloudflare R2 haijaunganishwa kwenye Mlimani.' });
+    if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Huduma ya video haipatikani kwa sasa.' });
     try {
       const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: R2_BUCKET, Key: job.storage_key }), { expiresIn: 3600 });
       return res.json({ url, expiresIn: 3600 });

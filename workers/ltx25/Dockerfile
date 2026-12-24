@@ -1,15 +1,15 @@
-# LTX-2.5 Serverless image skeleton; model weights are not downloaded here.
+# LTX-2.5 Cloud Run Jobs worker; model weights are mounted from Cloud Storage.
 FROM nvidia/cuda:13.2.0-cudnn-runtime-ubuntu24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/LTX-2/.venv \
-    LTX25_MODEL_DIR=/runpod-volume/ltx25-models \
+    LTX25_MODEL_DIR=/mnt/ltx25-models \
     LTX25_PILOT_ENABLED=false \
     LTX25_QUANTIZATION=fp8-cast \
     LTX25_OFFLOAD=cpu \
-    LTX25_EXECUTION_TIMEOUT_SECONDS=360 \
+    LTX25_EXECUTION_TIMEOUT_SECONDS=3600 \
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 # Use HTTPS for Ubuntu mirrors: the CI runner cannot reach the base image's
@@ -26,17 +26,19 @@ ENV PATH="/root/.local/bin:/opt/LTX-2/.venv/bin:$PATH"
 
 WORKDIR /opt
 ARG LTX_REPO_REF=c3a7efb18256cba2d76cc32f5b47811d7c9ad642
+COPY patch_ltx_pyproject.py /tmp/patch_ltx_pyproject.py
 RUN git clone https://github.com/Lightricks/LTX-2.git \
     && cd LTX-2 \
     && git checkout "${LTX_REPO_REF}" \
+    && python3 /tmp/patch_ltx_pyproject.py \
     && uv sync --package ltx-pipelines --no-dev \
-    && uv pip install runpod boto3 huggingface_hub
+    && uv pip install boto3 huggingface_hub cryptography
 
 WORKDIR /app
 COPY handler.py /app/handler.py
 COPY model_loader.py /app/model_loader.py
-COPY runpod_entrypoint.py /app/runpod_entrypoint.py
+COPY cloud_run_entrypoint.py /app/cloud_run_entrypoint.py
 COPY preflight.py /app/preflight.py
 COPY selective_download.py /app/selective_download.py
 
-CMD ["python", "-u", "runpod_entrypoint.py"]
+CMD ["python", "-u", "cloud_run_entrypoint.py"]

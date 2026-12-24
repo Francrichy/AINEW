@@ -25,15 +25,15 @@ class LTX25ContractTests(unittest.TestCase):
         with patch.dict("os.environ", {"LTX25_OFFLOAD": "gpu"}, clear=True):
             with self.assertRaisesRegex(ValueError, "must be cpu, disk, or none"):
                 _optimization_args()
-    def test_rejects_non_object_runpod_event(self):
+    def test_rejects_non_object_worker_event(self):
         result = handler("invalid")
         self.assertEqual(result["status"], "error")
-        self.assertIn("RunPod event must be a JSON object", result["message"])
+        self.assertIn("Worker event must be a JSON object", result["message"])
 
-    def test_rejects_non_object_runpod_input(self):
+    def test_rejects_non_object_worker_input(self):
         result = handler({"input": ["invalid"]})
         self.assertEqual(result["status"], "error")
-        self.assertIn("RunPod input must be a JSON object", result["message"])
+        self.assertIn("Worker input must be a JSON object", result["message"])
 
     def test_valid_request_defaults(self):
         result = validate_job({"prompt": "A calm sunrise over the ocean"})
@@ -116,17 +116,17 @@ class LTX25ContractTests(unittest.TestCase):
         }, clear=True), patch("handler._check_r2_access") as check_storage:
             result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         self.assertEqual(result["status"], "error")
-        self.assertIn("must be between 60 and 360", result["message"])
+        self.assertIn("must be between 60 and 3600", result["message"])
         check_storage.assert_not_called()
 
-    def test_execution_timeout_cannot_exceed_runpod_inference_budget(self):
+    def test_execution_timeout_cannot_exceed_cloud_run_task_budget(self):
         with patch.dict("os.environ", {
             "LTX25_PILOT_ENABLED": "true",
-            "LTX25_EXECUTION_TIMEOUT_SECONDS": "361",
+            "LTX25_EXECUTION_TIMEOUT_SECONDS": "3601",
         }, clear=True), patch("handler._check_r2_access") as check_storage:
             result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         self.assertEqual(result["status"], "error")
-        self.assertIn("between 60 and 360", result["message"])
+        self.assertIn("between 60 and 3600", result["message"])
         check_storage.assert_not_called()
 
     def test_invalid_signed_url_ttl_is_rejected_before_storage_or_inference(self):
