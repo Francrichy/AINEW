@@ -25,15 +25,15 @@ class LTX25ContractTests(unittest.TestCase):
         with patch.dict("os.environ", {"LTX25_OFFLOAD": "gpu"}, clear=True):
             with self.assertRaisesRegex(ValueError, "must be cpu, disk, or none"):
                 _optimization_args()
-    def test_rejects_non_object_runpod_event(self):
+    def test_rejects_non_object_worker_event(self):
         result = handler("invalid")
         self.assertEqual(result["status"], "error")
-        self.assertIn("RunPod event must be a JSON object", result["message"])
+        self.assertIn("Worker event must be a JSON object", result["message"])
 
-    def test_rejects_non_object_runpod_input(self):
+    def test_rejects_non_object_worker_input(self):
         result = handler({"input": ["invalid"]})
         self.assertEqual(result["status"], "error")
-        self.assertIn("RunPod input must be a JSON object", result["message"])
+        self.assertIn("Worker input must be a JSON object", result["message"])
 
     def test_valid_request_defaults(self):
         result = validate_job({"prompt": "A calm sunrise over the ocean"})
