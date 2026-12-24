@@ -29,7 +29,7 @@ export function cloudRunLtx25Config(env = process.env) {
     const callbackUrl = required(env.LTX25_CALLBACK_URL, 'LTX25_CALLBACK_URL');
     const callbackSecret = required(env.LTX25_CALLBACK_SECRET, 'LTX25_CALLBACK_SECRET');
     if (!callbackUrl.startsWith('https://') || callbackSecret.length < 32) return null;
-    const credentials = parseCredentials(env.GCP_SERVICE_ACCOUNT_JSON || '');
+    const credentials = parseCredentials(env.GOOGLE_SERVICE_ACCOUNT_JSON || env.GCP_SERVICE_ACCOUNT_JSON || '');
     return { projectId, region, jobName, callbackUrl, callbackSecret, credentials };
   } catch {
     return null;
