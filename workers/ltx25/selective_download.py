@@ -34,8 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", required=True,
                         help="Immutable Hugging Face commit SHA for Lightricks/LTX-2.5.")
-    parser.add_argument("--target", default=os.getenv("LTX25_DOWNLOAD_DIR", "/runpod-volume/ltx25-models"),
-                        help="Destination directory (default: /runpod-volume/ltx25-models).")
+    parser.add_argument("--target", default=os.getenv("LTX25_DOWNLOAD_DIR", "/mnt/ltx25-models"),
+                        help="Destination directory (default: /mnt/ltx25-models).")
     parser.add_argument("--execute", action="store_true",
                         help="Actually download. Without this flag the script is dry-run only.")
     parser.add_argument("--confirm-download", default="",
