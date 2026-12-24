@@ -345,7 +345,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
     if (job.storage_key !== expectedKey) {
       return res.status(403).json({ error: 'Huna ruhusa ya kufungua video hii.' });
     }
-    if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Cloudflare R2 haijaunganishwa kwenye Mlimani.' });
+    if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Huduma ya video haipatikani kwa sasa.' });
     try {
       const url = await getSignedUrl(studioS3, new GetObjectCommand({ Bucket: R2_BUCKET, Key: job.storage_key }), { expiresIn: 3600 });
       return res.json({ url, expiresIn: 3600 });
