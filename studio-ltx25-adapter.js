@@ -177,7 +177,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
 
   app.post('/api/studio/ltx25/jobs', need, async (req, res) => {
     const config = cloudRunLtx25Config(env);
-    if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'LTX-2.5 au Cloudflare R2 haijaunganishwa kikamilifu. Hakuna malipo yaliyofanyika.' });
+    if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Huduma ya video haijaunganishwa kikamilifu. Hakuna malipo yaliyofanyika.' });
     let input, charge;
     try {
       input = validateLtx25Request(req.body || {});
@@ -229,7 +229,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
         if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
           // A definitive Cloud Run 4xx means the job execution was rejected.
           await failAndRefund(job, 'Cloud Run imekataa ombi: ' + error.message);
-          return res.status(error.status).json({ error: 'Cloud Run imekataa kuanza video. Salio limerudishwa ikiwa lilikuwa limekatwa.' });
+          return res.status(error.status).json({ error: 'Imeshindikana kuanza video. Salio limerudishwa ikiwa lilikuwa limekatwa.' });
         }
         if (job?.billing_status === 'charged') {
           // Network/5xx/ambiguous responses may mean Cloud Run accepted the execution.
@@ -266,7 +266,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
         jobId: job.id,
         status: job.status,
         customerStatus: job.status === 'completed' ? 'Imekamilika' : job.status === 'refund_review' ? 'Ombi linakaguliwa' : 'Imeshindwa',
-        error: job.error || null
+        error: job.status === 'failed' ? 'Video imeshindwa kutengenezwa. Salio limerudishwa ikiwa lilikuwa limekatwa.' : job.status === 'refund_review' ? 'Ombi linakaguliwa na timu yetu. Tafadhali usirudie ombi hili kwa sasa.' : null
       });
     }
     const config = cloudRunLtx25Config(env);
@@ -278,7 +278,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
         db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=? AND status NOT IN ('completed','failed')")
           .run('Cloud Run execution imeshindwa kabla callback ya mwisho haijathibitishwa: ' + String(remote.error.message || 'unknown error').slice(0, 350), Date.now(), job.id);
         job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(job.id);
-        return res.json({ jobId: job.id, status: job.status, customerStatus: 'Ombi linakaguliwa', error: job.error, billingStatus: job.billing_status });
+        return res.json({ jobId: job.id, status: job.status, customerStatus: 'Ombi linakaguliwa', error: 'Video imeshindwa kutengenezwa. Salio limerudishwa ikiwa lilikuwa limekatwa.', billingStatus: job.billing_status });
       }
       if (remote.done && job.status !== 'completed' && job.status !== 'failed') {
         db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=?")
@@ -319,7 +319,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
     if (!job?.storage_key) return res.status(404).json({ error: 'Video bado haijakamilika.' });
     const expectedKey = 'studio/ltx25/' + String(req.user.id) + '/' + job.id + '.mp4';
     if (job.storage_key !== expectedKey) return res.status(403).json({ error: 'Huna ruhusa ya kufungua video hii.' });
-    if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Cloudflare R2 haijaunganishwa kwenye Mlimani.' });
+    if (!studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Huduma ya video haipatikani kwa sasa.' });
     try {
       const object = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: expectedKey }));
       res.set('Content-Type', 'video/mp4');
@@ -333,7 +333,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
       }
       return res.status(502).end();
     } catch {
-      if (!res.headersSent) return res.status(502).json({ error: 'Imeshindikana kusoma video kutoka R2.' });
+      if (!res.headersSent) return res.status(502).json({ error: 'Imeshindikana kufungua video kwa sasa.' });
       return res.end();
     }
   });
