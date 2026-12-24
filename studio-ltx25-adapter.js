@@ -275,9 +275,10 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
     try {
       const remote = await getLtx25CloudOperation(config, operationName);
       if (remote.done && remote.error) {
-        await failAndRefund(job, remote.error.message || 'Cloud Run LTX execution imeshindwa.');
+        db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=? AND status NOT IN ('completed','failed')")
+          .run('Cloud Run execution imeshindwa kabla callback ya mwisho haijathibitishwa: ' + String(remote.error.message || 'unknown error').slice(0, 350), Date.now(), job.id);
         job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=?').get(job.id);
-        return res.json({ jobId: job.id, status: 'failed', customerStatus: 'Video imeshindwa', error: job.error, billingStatus: job.billing_status });
+        return res.json({ jobId: job.id, status: job.status, customerStatus: 'Ombi linakaguliwa', error: job.error, billingStatus: job.billing_status });
       }
       if (remote.done && job.status !== 'completed' && job.status !== 'failed') {
         db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=?")
