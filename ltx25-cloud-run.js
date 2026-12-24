@@ -1,4 +1,5 @@
 import { GoogleAuth } from 'google-auth-library';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const RUN_API = 'https://run.googleapis.com/v2';
 
@@ -112,7 +113,6 @@ export function verifyLtx25Callback(config, rawBody, timestamp, signature) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-import { createHmac, timingSafeEqual } from 'node:crypto';
 function createHmacDigest(secret, value) {
   return createHmac('sha256', secret).update(value).digest('hex');
 }
