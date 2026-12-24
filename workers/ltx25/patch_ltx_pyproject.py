@@ -8,13 +8,13 @@ text = project.read_text()
 # Remove only the optional NATTEN extra and its dead wheel index, whose root
 # currently returns 404. Keep the PyTorch CUDA indexes intact.
 text = re.sub(
-    r"(?ms)^\\[project\\.optional-dependencies\\]\\n.*?(?=^\\[|\\Z)",
+    r"(?ms)^\[project\.optional-dependencies\]\n.*?(?=^\[|\Z)",
     "",
     text,
 )
-text = re.sub(r'(?m)^natten = \\{ index = "natten" \\}\\n', "", text)
+text = re.sub(r'(?m)^natten = \{ index = "natten" \}\n', "", text)
 text, removed = re.subn(
-    r'(?ms)^\\[\\[tool\\.uv\\.index\\]\\]\\nname = "natten"\\n.*?(?=^\\[|\\Z)',
+    r'(?ms)^\[\[tool\.uv\.index\]\]\nname = "natten"\n.*?(?=^\[|\Z)',
     "",
     text,
 )
