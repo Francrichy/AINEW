@@ -283,9 +283,9 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
             return {"status": "blocked", "code": "PILOT_DISABLED",
                     "message": "LTX-2.5 inference is disabled until the pilot endpoint is approved."}
 
-        timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "360"))
-        if not 60 <= timeout_seconds <= 360:
-            raise ValueError("LTX25_EXECUTION_TIMEOUT_SECONDS must be between 60 and 360 for the 420-second RunPod endpoint.")
+        timeout_seconds = int(os.getenv("LTX25_EXECUTION_TIMEOUT_SECONDS", "3600"))
+        if not 60 <= timeout_seconds <= 3600:
+            raise ValueError("LTX25_EXECUTION_TIMEOUT_SECONDS must be between 60 and 3600 for the Cloud Run Jobs task.")
         url_ttl_seconds = int(os.getenv("R2_URL_TTL_SECONDS", "3600"))
         if not 60 <= url_ttl_seconds <= 86400:
             raise ValueError("R2_URL_TTL_SECONDS must be between 60 and 86400.")
@@ -293,7 +293,7 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
         # Check storage before starting GPU inference, to avoid paying for a render
         # that cannot be delivered to Mlimani Studio.
         _check_r2_access()
-        model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/runpod-volume/ltx25-models"))
+        model_dir = Path(os.getenv("LTX25_MODEL_DIR", "/mnt/ltx25-models"))
         model_status = inspect_model_pack(model_dir)
         if not model_status["ready"]:
             return {"status": "blocked", "code": "MODEL_PACK_INCOMPLETE",
@@ -358,7 +358,7 @@ def _handle_one(event: dict[str, Any]) -> dict[str, Any]:
 
         return {
             "status": "completed",
-            "provider": "ltx-2.5-runpod",
+            "provider": "ltx-2.5-cloud-run-jobs",
             "job_id": job_id,
             "output": {"url": url, "storage_key": key, "content_type": "video/mp4"},
             "requested_duration_seconds": request["duration_seconds"],
