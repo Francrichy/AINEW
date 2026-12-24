@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -55,7 +56,7 @@ def main() -> int:
         raise RuntimeError("Encrypted LTX job payload is missing or exceeds the allowed size.")
     key_text = os.getenv("LTX25_PAYLOAD_ENCRYPTION_KEY", "")
     try:
-        key = base64.b64decode(key_text, validate=True)
+        key = bytes.fromhex(key_text) if re.fullmatch(r'[a-fA-F0-9]{64}', key_text) else base64.b64decode(key_text, validate=True)
         blob = base64.b64decode(encrypted, validate=True)
         if len(key) != 32 or len(blob) < 29:
             raise ValueError("invalid encrypted payload")
