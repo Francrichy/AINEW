@@ -6,6 +6,7 @@ on the Job itself; neither is included in the override payload.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
@@ -13,6 +14,8 @@ import os
 import sys
 import time
 import urllib.request
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from handler import handler
 
@@ -47,13 +50,19 @@ def _callback(event: dict) -> None:
 
 
 def main() -> int:
-    raw = os.getenv("LTX25_JOB_PAYLOAD", "")
-    if not raw or len(raw) > 12000:
-        raise RuntimeError("LTX25_JOB_PAYLOAD is missing or exceeds the allowed size.")
+    encrypted = os.getenv("LTX25_JOB_PAYLOAD_ENC", "")
+    if not encrypted or len(encrypted) > 20000:
+        raise RuntimeError("Encrypted LTX job payload is missing or exceeds the allowed size.")
+    key_text = os.getenv("LTX25_PAYLOAD_ENCRYPTION_KEY", "")
     try:
+        key = base64.b64decode(key_text, validate=True)
+        blob = base64.b64decode(encrypted, validate=True)
+        if len(key) != 32 or len(blob) < 29:
+            raise ValueError("invalid encrypted payload")
+        raw = AESGCM(key).decrypt(blob[:12], blob[12:], None).decode("utf-8")
         payload = json.loads(raw)
-    except json.JSONDecodeError:
-        raise RuntimeError("LTX25_JOB_PAYLOAD is not valid JSON.") from None
+    except Exception:
+        raise RuntimeError("Encrypted LTX job payload could not be authenticated or decoded.") from None
     if not isinstance(payload, dict):
         raise RuntimeError("LTX25_JOB_PAYLOAD must be a JSON object.")
 
