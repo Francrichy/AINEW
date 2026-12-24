@@ -12,7 +12,6 @@ import json
 import os
 import sys
 import time
-import urllib.error
 import urllib.request
 
 from handler import handler
@@ -27,18 +26,14 @@ def _callback(event: dict) -> None:
     body = json.dumps(event, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     timestamp = str(int(time.time()))
     digest = hmac.new(secret, timestamp.encode() + b"." + body, hashlib.sha256).hexdigest()
-    request = urllib.request.Request(
-        url,
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "X-LTX-Timestamp": timestamp,
-            "X-LTX-Signature": "sha256=" + digest,
-        },
-        method="POST",
-    )
+    headers = {
+        "Content-Type": "application/json",
+        "X-LTX-Timestamp": timestamp,
+        "X-LTX-Signature": "sha256=" + digest,
+    }
     last_error = None
     for attempt in range(3):
+        request = urllib.request.Request(url, data=body, headers=headers, method="POST")
         try:
             with urllib.request.urlopen(request, timeout=15) as response:
                 if 200 <= response.status < 300:
