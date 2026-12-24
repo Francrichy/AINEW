@@ -114,7 +114,7 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
 
   app.post('/api/studio/ltx25/internal/callback', async (req, res) => {
     const config = cloudRunLtx25Config(env);
-    const rawBody = JSON.stringify(req.body || {});
+    const rawBody = req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body || {});
     if (!config || !verifyLtx25Callback(config, rawBody, req.get('x-ltx-timestamp'), req.get('x-ltx-signature'))) {
       return res.status(401).json({ error: 'Callback ya LTX haijathibitishwa.' });
     }
