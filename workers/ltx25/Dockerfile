@@ -1,4 +1,4 @@
-# LTX-2.5 Serverless image skeleton; model weights are not downloaded here.
+# LTX-2.5 Cloud Run Jobs worker; model weights are mounted from Cloud Storage.
 FROM nvidia/cuda:13.2.0-cudnn-runtime-ubuntu24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
