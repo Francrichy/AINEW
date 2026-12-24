@@ -31,6 +31,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install worker test dependency
+        run: python -m pip install cryptography
+
       - name: Run CPU-only worker tests
         run: python -m unittest discover -s workers/ltx25 -p "test_*.py" -v
 
