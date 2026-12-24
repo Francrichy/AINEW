@@ -30,12 +30,11 @@ RUN git clone https://github.com/Lightricks/LTX-2.git \
     && cd LTX-2 \
     && git checkout "${LTX_REPO_REF}" \
     && uv sync --package ltx-pipelines --no-dev \
-    && uv pip install runpod boto3 huggingface_hub
+    && uv pip install boto3 huggingface_hub
 
 WORKDIR /app
 COPY handler.py /app/handler.py
 COPY model_loader.py /app/model_loader.py
-COPY runpod_entrypoint.py /app/runpod_entrypoint.py
 COPY cloud_run_entrypoint.py /app/cloud_run_entrypoint.py
 COPY preflight.py /app/preflight.py
 COPY selective_download.py /app/selective_download.py
