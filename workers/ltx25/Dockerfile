@@ -5,11 +5,11 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/LTX-2/.venv \
-    LTX25_MODEL_DIR=/runpod-volume/ltx25-models \
+    LTX25_MODEL_DIR=/mnt/ltx25-models \
     LTX25_PILOT_ENABLED=false \
     LTX25_QUANTIZATION=fp8-cast \
     LTX25_OFFLOAD=cpu \
-    LTX25_EXECUTION_TIMEOUT_SECONDS=360 \
+    LTX25_EXECUTION_TIMEOUT_SECONDS=3600 \
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 
 # Use HTTPS for Ubuntu mirrors: the CI runner cannot reach the base image's
@@ -36,7 +36,8 @@ WORKDIR /app
 COPY handler.py /app/handler.py
 COPY model_loader.py /app/model_loader.py
 COPY runpod_entrypoint.py /app/runpod_entrypoint.py
+COPY cloud_run_entrypoint.py /app/cloud_run_entrypoint.py
 COPY preflight.py /app/preflight.py
 COPY selective_download.py /app/selective_download.py
 
-CMD ["python", "-u", "runpod_entrypoint.py"]
+CMD ["python", "-u", "cloud_run_entrypoint.py"]
