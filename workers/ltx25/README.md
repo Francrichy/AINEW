@@ -13,7 +13,7 @@ This directory contains an isolated LTX-2.5 text-to-video and image-to-video pil
 - The Cloud Run Job must run one task at a time (`taskCount=1`, parallelism 1) and use a task timeout of at least 3600 seconds. The worker's inference timeout is 3600 seconds.
 - Planned GPU profile: one NVIDIA RTX PRO 6000 Blackwell GPU in `asia-southeast1` (Singapore), with at least 20 vCPU and 80 GiB memory. Configure non-zonal GPU redundancy. GPU availability/quota, actual CUDA driver compatibility, model loading, inference, and real cost remain unverified until a separately approved GPU test.
 - The Render caller needs permission to run the named job with overrides (`run.jobs.runWithOverrides`). The Job execution service account needs read access to the model bucket and access to the configured R2 credentials.
-- Required Render secrets/config: `GCP_SERVICE_ACCOUNT_JSON`, `LTX25_CLOUD_RUN_PROJECT_ID`, `LTX25_CLOUD_RUN_REGION`, `LTX25_CLOUD_RUN_JOB`, `LTX25_CALLBACK_URL`, `LTX25_CALLBACK_SECRET`, and `LTX25_CUSTOMER_ENABLED`. Configure `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `LTX25_PILOT_ENABLED=true` on the Cloud Run Job itself.
+- Required Render secrets/config: `GOOGLE_SERVICE_ACCOUNT_JSON` (or `GCP_SERVICE_ACCOUNT_JSON`), `LTX25_CLOUD_RUN_PROJECT_ID`, `LTX25_CLOUD_RUN_REGION`, `LTX25_CLOUD_RUN_JOB`, `LTX25_CALLBACK_URL`, `LTX25_CALLBACK_SECRET`, and `LTX25_CUSTOMER_ENABLED`. Configure `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `LTX25_PILOT_ENABLED=true` on the Cloud Run Job itself.
 - No Cloud Run Job, bucket, GPU, model download, or deployment is created by this source-code branch.
 
 Cloud Run references:
