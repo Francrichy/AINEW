@@ -1,8 +1,31 @@
-# LTX-2.5 RunPod Serverless worker
+# LTX-2.5 Cloud Run Jobs worker
 
 This directory contains an isolated LTX-2.5 text-to-video and image-to-video pilot worker. It does not change the existing Agnes/fal.ai worker, Mlimani customer routes, or wallet billing.
 
-## Current implementation
+## Cloud Run Jobs implementation (current on this branch)
+
+- Container entrypoint: `cloud_run_entrypoint.py`; the legacy RunPod entrypoint is not used by this image.
+- The Render backend starts one Cloud Run Job execution through the Cloud Run v2 API, passing a per-job JSON payload and callback URL as execution overrides.
+- The worker reports progress and its final result to `/api/studio/ltx25/internal/callback`. Callbacks are authenticated with an HMAC-SHA256 signature and a five-minute timestamp window. The callback secret is a Cloud Run Job secret and a Render secret; it is never placed in the per-execution payload.
+- The worker continues to validate the owner/job namespace, render with the pinned LTX-2.5 CLI, validate the MP4, and upload the result to the existing private R2 bucket. Customer Wallet charging/refunds and job records remain in the backend.
+- Model directory: `/mnt/ltx25-models`. Mount a dedicated Cloud Storage bucket read-only at this path. Upload only the five required distilled model files; do not download the entire 201 GB repository and do not download weights at container startup.
+- Cloud Storage FUSE volume mounts are provided by Cloud Run; no FUSE package is required in the image. The mount must be ready before the container starts. Cloud Run documents a 30-second mount startup limit, so verify the bucket/region/network path before the first GPU execution.
+- The Cloud Run Job must run one task at a time (`taskCount=1`, parallelism 1) and use a task timeout of at least 3600 seconds. The worker's inference timeout is 3600 seconds.
+- Planned GPU profile: one NVIDIA RTX PRO 6000 Blackwell GPU in `asia-southeast1` (Singapore), with at least 20 vCPU and 80 GiB memory. Configure non-zonal GPU redundancy. GPU availability/quota, actual CUDA driver compatibility, model loading, inference, and real cost remain unverified until a separately approved GPU test.
+- The Render caller needs permission to run the named job with overrides (`run.jobs.runWithOverrides`). The Job execution service account needs read access to the model bucket and access to the configured R2 credentials.
+- Required Render secrets/config: `GCP_SERVICE_ACCOUNT_JSON`, `LTX25_CLOUD_RUN_PROJECT_ID`, `LTX25_CLOUD_RUN_REGION`, `LTX25_CLOUD_RUN_JOB`, `LTX25_CALLBACK_URL`, `LTX25_CALLBACK_SECRET`, and `LTX25_CUSTOMER_ENABLED`. Configure `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `LTX25_PILOT_ENABLED=true` on the Cloud Run Job itself.
+- No Cloud Run Job, bucket, GPU, model download, or deployment is created by this source-code branch.
+
+Cloud Run references:
+- https://docs.cloud.google.com/run/docs/execute/jobs
+- https://docs.cloud.google.com/run/docs/configuring/jobs/cloud-storage-volume-mounts
+- https://docs.cloud.google.com/run/docs/configuring/jobs/gpu
+
+## Legacy RunPod design reference
+
+The following section documents the previous RunPod pilot and is retained only as historical reference. It is not the active entrypoint or backend provider on this branch.
+
+## Legacy worker behavior
 
 - RunPod Serverless entrypoint: `runpod_entrypoint.py`.
 - Input validation: prompt, optional private R2 conditioning image, 6/8/10-second duration, 720p/1080p resolution, aspect ratio, seed, and standard quality profile.
