@@ -126,7 +126,7 @@ class LTX25ContractTests(unittest.TestCase):
         }, clear=True), patch("handler._check_r2_access") as check_storage:
             result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         self.assertEqual(result["status"], "error")
-        self.assertIn("between 60 and 360", result["message"])
+        self.assertIn("between 60 and 3600", result["message"])
         check_storage.assert_not_called()
 
     def test_invalid_signed_url_ttl_is_rejected_before_storage_or_inference(self):
