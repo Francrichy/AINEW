@@ -119,10 +119,10 @@ class LTX25ContractTests(unittest.TestCase):
         self.assertIn("must be between 60 and 36000", result["message"])
         check_storage.assert_not_called()
 
-    def test_execution_timeout_cannot_exceed_runpod_inference_budget(self):
+    def test_execution_timeout_cannot_exceed_cloud_run_task_budget(self):
         with patch.dict("os.environ", {
             "LTX25_PILOT_ENABLED": "true",
-            "LTX25_EXECUTION_TIMEOUT_SECONDS": "361",
+            "LTX25_EXECUTION_TIMEOUT_SECONDS": "3601",
         }, clear=True), patch("handler._check_r2_access") as check_storage:
             result = handler({"input": {"prompt": "Test", "owner_id": "123", "job_id": "123e4567-e89b-12d3-a456-426614174000"}})
         self.assertEqual(result["status"], "error")
