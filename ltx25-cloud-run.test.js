@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 import { cloudRunLtx25Config, verifyLtx25Callback } from './ltx25-cloud-run.js';
 
 const secret = 'a'.repeat(48);
+const payloadKey = Buffer.alloc(32, 7).toString('base64');
 const credentials = JSON.stringify({
   type: 'service_account',
   client_email: 'ltx-jobs@example.iam.gserviceaccount.com',
@@ -22,12 +23,14 @@ test('Cloud Run LTX config requires complete job and callback settings', () => {
     LTX25_CLOUD_RUN_JOB: 'mlimani-ltx25',
     LTX25_CALLBACK_URL: 'https://www.mlimani.net/api/studio/ltx25/internal/callback',
     LTX25_CALLBACK_SECRET: secret,
+    LTX25_PAYLOAD_ENCRYPTION_KEY: payloadKey,
     GOOGLE_SERVICE_ACCOUNT_JSON: credentials,
   });
   assert.equal(config.projectId, 'ainew-518405');
   assert.equal(config.region, 'asia-southeast1');
   assert.equal(config.jobName, 'mlimani-ltx25');
   assert.equal(config.callbackSecret, secret);
+  assert.equal(config.payloadEncryptionKey.length, 32);
 });
 
 test('Cloud Run LTX config rejects non-HTTPS callback URLs and short secrets', () => {
@@ -38,6 +41,7 @@ test('Cloud Run LTX config rejects non-HTTPS callback URLs and short secrets', (
     LTX25_CLOUD_RUN_JOB: 'mlimani-ltx25',
     LTX25_CALLBACK_URL: 'http://example.com/callback',
     LTX25_CALLBACK_SECRET: 'short',
+    LTX25_PAYLOAD_ENCRYPTION_KEY: payloadKey,
     GOOGLE_SERVICE_ACCOUNT_JSON: credentials,
   };
   assert.equal(cloudRunLtx25Config(base), null);
