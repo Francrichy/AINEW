@@ -30,7 +30,7 @@ RUN git clone https://github.com/Lightricks/LTX-2.git \
     && cd LTX-2 \
     && git checkout "${LTX_REPO_REF}" \
     && uv sync --package ltx-pipelines --no-dev \
-    && uv pip install boto3 huggingface_hub
+    && uv pip install boto3 huggingface_hub cryptography
 
 WORKDIR /app
 COPY handler.py /app/handler.py
