@@ -310,7 +310,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
     return res.json({
       allowed: true, ready: providerConfigured && storageConfigured,
       providerConfigured, storageConfigured,
-      durationSeconds: 15, resolution: '480p', walletChargedTzs: 0
+      durationSeconds: 15, resolution: '1080p', walletChargedTzs: 0
     });
   });
 
@@ -343,7 +343,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
     if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Huduma ya video au hifadhi ya Cloudflare R2 haijaunganishwa.' });
     let input;
     try {
-      input = validatePikaRequest({ ...(req.body || {}), durationSeconds: 15, resolution: '480p', voiceText: '', voice: null });
+      input = validatePikaRequest({ ...(req.body || {}), durationSeconds: 15, resolution: '1080p', voiceText: '', voice: null });
     } catch (error) {
       return res.status(error.status || 400).json({ error: error.message });
     }
@@ -351,13 +351,13 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
     db.prepare(`INSERT INTO studio_pika_jobs
       (id,user_id,prompt,duration_seconds,resolution,aspect_ratio,charge_tzs,voice_id,voice_text,speech_charge_tzs,billing_status,status,created_at,updated_at)
       VALUES(?,?,?,?,?,?,0,NULL,NULL,0,'internal_test','submitting',?,?)`)
-      .run(id, req.user.id, input.prompt, 15, '480p', input.aspectRatio, now, now);
+      .run(id, req.user.id, input.prompt, 15, '1080p', input.aspectRatio, now, now);
     let submissionAttempted = false;
     try {
       await persistLabsJob(id);
       const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
       const payload = {
-        prompt: input.prompt, duration: 15, resolution: '480p',
+        prompt: input.prompt, duration: 15, resolution: '1080p',
         aspect_ratio: input.aspectRatio, rewrite: true, output_mode: 'video', channel_mode: 'stereo'
       };
       const route = imageUrl ? MODEL_PATH + '/image-to-video' : MODEL_PATH + '/text-to-video';
@@ -371,7 +371,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
       db.prepare("UPDATE studio_pika_jobs SET provider_job_id=?,status='queued',updated_at=? WHERE id=?")
         .run(String(submitted.id), Date.now(), id);
       await persistLabsJob(id);
-      return res.status(202).json({ jobId: id, status: 'queued', internalTest: true, walletChargedTzs: 0, durationSeconds: 15, resolution: '480p', mode: imageUrl ? 'image-to-video' : 'text-to-video' });
+      return res.status(202).json({ jobId: id, status: 'queued', internalTest: true, walletChargedTzs: 0, durationSeconds: 15, resolution: '1080p', mode: imageUrl ? 'image-to-video' : 'text-to-video' });
     } catch (error) {
       const status = submissionAttempted && !(Number(error.status) >= 400 && Number(error.status) < 500) ? 'refund_review' : 'failed';
       db.prepare('UPDATE studio_pika_jobs SET status=?,error=?,updated_at=? WHERE id=?')
