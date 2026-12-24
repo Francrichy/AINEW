@@ -227,12 +227,12 @@ export function registerStudioLtx25Routes(app, { db, pool, need, env, studioS3, 
       try {
         const job = db.prepare('SELECT * FROM studio_ltx25_jobs WHERE id=? AND user_id=?').get(id, req.user.id);
         if (job?.billing_status === 'charged' && Number(error.status) >= 400 && Number(error.status) < 500) {
-          // A definitive provider 4xx means RunPod rejected the submission.
+          // A definitive Cloud Run 4xx means the job execution was rejected.
           await failAndRefund(job, 'Cloud Run imekataa ombi: ' + error.message);
           return res.status(error.status).json({ error: 'Cloud Run imekataa kuanza video. Salio limerudishwa ikiwa lilikuwa limekatwa.' });
         }
         if (job?.billing_status === 'charged') {
-          // Network/5xx/ambiguous responses may mean RunPod accepted the job.
+          // Network/5xx/ambiguous responses may mean Cloud Run accepted the execution.
           // Do not refund automatically and risk a free render; flag for reconciliation.
           db.prepare("UPDATE studio_ltx25_jobs SET status='refund_review',error=?,updated_at=? WHERE id=?")
             .run('Hali ya kuwasilisha Cloud Run haijathibitishwa. Usirudie ombi; linahitaji ukaguzi wa Admin.', Date.now(), id);
