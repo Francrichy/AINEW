@@ -84,7 +84,7 @@ export async function runLtx25CloudJob(config, payload) {
           ],
         }],
         taskCount: 1,
-        timeout: '3600s',
+        timeout: '4200s',
       },
     }),
   });
