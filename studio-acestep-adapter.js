@@ -337,7 +337,7 @@ export function registerStudioAcestepRoutes(app, deps) {
     if (!selected()) return next();
     try {
       const durationSeconds = Math.max(15, Math.min(MAX_MUSIC_DURATION_SECONDS, Math.round(Number(req.query.durationSeconds) || 60)));
-      const quota = await getMusicQuota(req.user.id);
+      const quota = await getMusicQuota(req.user.id, isMusicAdmin(req.user));
       res.set('Cache-Control', 'no-store');
       res.json({
         durationSeconds,
