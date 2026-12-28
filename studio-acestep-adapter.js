@@ -47,6 +47,8 @@ export function registerStudioAcestepRoutes(app, deps) {
 
 
   const FREE_MUSIC_SONGS = 1;
+  const MAX_MUSIC_DURATION_SECONDS = 300;
+  const isMusicAdmin = user => String(user?.email || '').trim().toLowerCase() === 'francrichy@gmail.com';
   const MUSIC_PLAN_LIMITS = { starter: 10, standard: 20, pro: 50, enterprise: 50 };
   const eatPeriod = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
   let quotaSchemaPromise;
@@ -96,8 +98,9 @@ export function registerStudioAcestepRoutes(app, deps) {
     return { id: Number(row.id), planKey: String(row.plan_key), limit, startsAt: Number(row.starts_at), endsAt: Number(row.ends_at) };
   }
 
-  async function getMusicQuota(userId) {
+  async function getMusicQuota(userId, admin = false) {
     await ensureQuotaSchema();
+    if (admin) return { plan: 'admin', planKey: 'admin', planName: 'Admin', songLimit: 1000000, usedSongs: 0, remainingSongs: 1000000, downloads: 'unlimited' };
     const now = Date.now();
     const subscription = await currentSubscription(userId, now);
     if (subscription) {
@@ -128,7 +131,7 @@ export function registerStudioAcestepRoutes(app, deps) {
     };
   }
 
-  async function reserveMusicSong(userId) {
+  async function reserveMusicSong(userId, admin = false) {
     await ensureQuotaSchema();
     const now = Date.now();
     const periodKey = eatPeriod();
@@ -138,7 +141,12 @@ export function registerStudioAcestepRoutes(app, deps) {
     try {
       await client.query('BEGIN');
       await client.query("SELECT pg_advisory_xact_lock(hashtext('studio-music-user:' || $1::text))", [userId]);
-      if (subscription) {
+      if (admin) {
+        await client.query(
+          "INSERT INTO ainew_studio_music_usage(reservation_id,user_id,plan_type,status,created_at,updated_at) VALUES($1,$2,'admin','reserved',$3,$3)",
+          [reservationId, userId, now],
+        );
+      } else if (subscription) {
         await client.query(
           'INSERT INTO ainew_studio_music_plan_usage(user_id,subscription_id,used_songs,updated_at) VALUES($1,$2,0,$3) ON CONFLICT(user_id,subscription_id) DO NOTHING',
           [userId, subscription.id, now],
@@ -221,11 +229,9 @@ export function registerStudioAcestepRoutes(app, deps) {
   }
 
   const selected = () => String(env.STUDIO_MUSIC_PROVIDER || 'acestep').toLowerCase() === 'acestep';
-  const configured = () => Boolean(
-    env.ACESTEP_API_URL &&
-    env.GOOGLE_SERVICE_ACCOUNT_JSON &&
-    String(env.ACESTEP_CUSTOMER_ENABLED || '').toLowerCase() === 'true'
-  );
+  const serviceConfigured = () => Boolean(env.ACESTEP_API_URL && env.GOOGLE_SERVICE_ACCOUNT_JSON);
+  const customersEnabled = () => String(env.ACESTEP_CUSTOMER_ENABLED || '').toLowerCase() === 'true';
+  const configuredForUser = user => serviceConfigured() && (customersEnabled() || isMusicAdmin(user));
 
   let clientPromise;
   async function getClient() {
@@ -315,9 +321,9 @@ export function registerStudioAcestepRoutes(app, deps) {
 
   app.get('/api/studio/music/quota', need, async (req, res) => {
     try {
-      const quota = await getMusicQuota(req.user.id);
+      const quota = await getMusicQuota(req.user.id, isMusicAdmin(req.user));
       res.set('Cache-Control', 'no-store');
-      res.json({ ...quota, serviceReady: configured() });
+      res.json({ ...quota, serviceReady: serviceConfigured() });
     } catch (error) {
       res.status(503).json({ error: 'Imeshindikana kusoma kifurushi cha Music kwa sasa.' });
     }
@@ -330,7 +336,7 @@ export function registerStudioAcestepRoutes(app, deps) {
   app.get('/api/studio/music/estimate', need, async (req, res, next) => {
     if (!selected()) return next();
     try {
-      const durationSeconds = Math.max(15, Math.min(60, Math.round(Number(req.query.durationSeconds) || 60)));
+      const durationSeconds = Math.max(15, Math.min(MAX_MUSIC_DURATION_SECONDS, Math.round(Number(req.query.durationSeconds) || 60)));
       const quota = await getMusicQuota(req.user.id);
       res.set('Cache-Control', 'no-store');
       res.json({
@@ -340,7 +346,7 @@ export function registerStudioAcestepRoutes(app, deps) {
         customerPricePerSecondTzs: 0,
         estimatedChargeTzs: 0,
         walletBalanceTzs: await pgCashWalletBalance(walletPool, req.user.id),
-        enabled: configured() && quota.remainingSongs > 0,
+        enabled: configuredForUser(req.user) && quota.remainingSongs > 0,
         plan: quota.plan,
         remainingSongs: quota.remainingSongs,
         songLimit: quota.songLimit,
@@ -355,7 +361,7 @@ export function registerStudioAcestepRoutes(app, deps) {
 
     const prompt = String(req.body?.prompt || '').trim().slice(0, 4000);
     const lyrics = String(req.body?.lyrics || '').trim().slice(0, 5000);
-    const durationSeconds = Math.max(15, Math.min(60, Math.round(Number(req.body?.durationSeconds) || 60)));
+    const durationSeconds = Math.max(15, Math.min(MAX_MUSIC_DURATION_SECONDS, Math.round(Number(req.body?.durationSeconds) || 60)));
     const bpm = Math.round(Number(req.body?.bpm) || 135);
     const instrumental = req.body?.instrumental === true;
     const vocalLanguage = String(req.body?.vocalLanguage || 'sw').toLowerCase() === 'en' ? 'en' : 'sw';
@@ -364,9 +370,9 @@ export function registerStudioAcestepRoutes(app, deps) {
     if (!instrumental && lyrics.length < 10) return res.status(400).json({ error: 'Weka lyrics za wimbo kabla ya kuendelea.' });
     if (BAD?.test(prompt) || BAD?.test(lyrics)) return res.status(400).json({ error: 'Maudhui haya hayaruhusiwi.' });
     if (bpm < 60 || bpm > 200) return res.status(400).json({ error: 'BPM iwe kati ya 60 na 200.' });
-    if (!configured()) return res.status(503).json({ error: 'Mlimani Music bado haijawashwa kwa wateja.' });
+    if (!configuredForUser(req.user)) return res.status(503).json({ error: 'Mlimani Music bado haijawashwa kwa wateja.' });
     let reservationId;
-    try { reservationId = await reserveMusicSong(req.user.id); }
+    try { reservationId = await reserveMusicSong(req.user.id, isMusicAdmin(req.user)); }
     catch (error) { return res.status(error.status || 503).json({ error: error.message || 'Quota ya Music haipatikani.' }); }
     let reserved = true;
     try {
@@ -381,7 +387,7 @@ export function registerStudioAcestepRoutes(app, deps) {
       const audio = await generateAudio(payload);
       if (typeof deps.saveMusicProject !== 'function') throw new Error('Music library haijaunganishwa.');
       const project = await deps.saveMusicProject(req.user.id, audio, prompt, durationSeconds, reservationId);
-      const quotaAfter = await getMusicQuota(req.user.id);
+      const quotaAfter = await getMusicQuota(req.user.id, isMusicAdmin(req.user));
       await finishMusicReservation(reservationId, false, 0);
       reserved = false;
       res.set({
