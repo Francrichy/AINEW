@@ -373,6 +373,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <div><label for="songLang">Lugha ya wimbo</label><select id="songLang"><option>Kiswahili</option><option>English</option><option>Kiswahili and English</option></select></div>
 <div><label for="bpm">Tempo (BPM)</label><input id="bpm" type="number" min="60" max="200" value="135"></div>
 <div><label for="vocalStyle">Sauti ya mwimbaji</label><select id="vocalStyle"><option>Deep male baritone</option><option>Warm male mid-range</option><option>Female alto</option><option>Instrumental only</option></select></div>
+<div><label for="musicDuration">Muda wa wimbo</label><select id="musicDuration"><option value="60" selected>Dakika 1</option><option value="120">Dakika 2</option><option value="180">Dakika 3</option><option value="240">Dakika 4</option><option value="300">Dakika 5</option></select></div>
 </div>
 <label for="theme">Lyrics</label>
 <textarea id="theme" rows="8" placeholder="Andika lyrics za wimbo wako hapa..."></textarea>
@@ -382,7 +383,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <div class="status" id="musicStatus">Tengeneza wimbo mmoja kwa kutumia nyimbo zilizobaki kwenye kifurushi chako.</div>
 <div hidden aria-hidden="true">
 <input id="songTitle" value=""><input id="mood" value="Furaha na matumaini">
-<select id="musicDuration"><option value="60" selected>60</option></select><input type="checkbox" id="instrumental">
+<input type="checkbox" id="instrumental">
 <button id="makeMusic" type="button"></button><textarea id="musicResult"></textarea><button id="downloadMusic" type="button"></button>
 </div>
 </div>
