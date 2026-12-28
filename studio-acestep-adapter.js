@@ -387,18 +387,30 @@ export function registerStudioAcestepRoutes(app, deps) {
       const audio = await generateAudio(payload);
       if (typeof deps.saveMusicProject !== 'function') throw new Error('Music library haijaunganishwa.');
       const project = await deps.saveMusicProject(req.user.id, audio, prompt, durationSeconds, reservationId);
-      const quotaAfter = await getMusicQuota(req.user.id, isMusicAdmin(req.user));
-      await finishMusicReservation(reservationId, false, 0);
+      // Once both audio and project metadata are persisted, generation has succeeded.
+      // Later quota bookkeeping must never turn a saved track into a false failure/refund.
       reserved = false;
+      try {
+        await finishMusicReservation(reservationId, false, 0);
+      } catch (bookkeepingError) {
+        console.error('Mlimani Music: project saved but reservation finalization failed:', bookkeepingError.message);
+      }
+      let remainingSongs = null;
+      try {
+        const quotaAfter = await getMusicQuota(req.user.id, isMusicAdmin(req.user));
+        remainingSongs = quotaAfter.remainingSongs;
+      } catch (quotaError) {
+        console.error('Mlimani Music: project saved but remaining quota lookup failed:', quotaError.message);
+      }
       res.set({
         'Content-Type': 'audio/mpeg',
         'Content-Length': String(audio.length),
         'Content-Disposition': 'attachment; filename="' + String(project.filename || 'mlimani-music.mp3').replace(/["\\\\]/g, '') + '"',
         'Cache-Control': 'private, no-store',
         'X-Studio-Charged-Tzs': '0',
-        'X-Studio-Music-Remaining': String(quotaAfter.remainingSongs),
         'X-Studio-Project-Id': String(project.id),
       });
+      if (remainingSongs !== null) res.set('X-Studio-Music-Remaining', String(remainingSongs));
       return res.send(audio);
     } catch (error) {
       if (reserved) {
