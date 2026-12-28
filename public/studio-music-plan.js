@@ -20,9 +20,9 @@
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'Imeshindikana kusoma quota ya Music.');
-      const planName = data.plan === 'paid' ? data.planName : 'Bure';
+      const planName = data.plan === 'admin' ? 'Admin' : (data.plan === 'paid' ? data.planName : 'Bure');
       summary.textContent = planName + ': nyimbo ' + data.remainingSongs + ' kati ya ' + data.songLimit +
-        ' zimebaki' + (data.plan === 'paid' ? '. Mpango unaisha: ' + date(data.endsAt) + '.' : ' mwezi huu.');
+        ' zimebaki' + (data.plan === 'paid' ? '. Mpango unaisha: ' + date(data.endsAt) + '.' : (data.plan === 'admin' ? '. Akaunti ya majaribio ya Admin.' : ' mwezi huu.'));
       if (status) status.textContent = data.plan === 'paid'
         ? 'Unaweza kupakua nyimbo zako bila kikomo. Music inatumia usajili wako wa ' + planName + '.'
         : 'Mpango wa bure unaruhusu wimbo 1 kwa mwezi na download 1 ya wimbo huo. Kwa nyimbo zaidi na downloads bila kikomo, chagua Starter (nyimbo 10), Standard (20) au Pro (50).';
