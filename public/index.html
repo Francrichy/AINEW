@@ -89,7 +89,88 @@
  const hints={video:'Eleza wazo la video unayotaka kutengeneza.',music:'Eleza aina ya muziki, hisia, sauti au ala unazotaka.'};
  tabs.forEach(tab=>tab.addEventListener('click',()=>{mode=tab.dataset.mode;tabs.forEach(item=>item.setAttribute('aria-pressed',String(item===tab)));hint.textContent=hints[mode];prompt.placeholder=mode==='music'?'Example: An uplifting Bongo Flava song with warm piano, amapiano-inspired rhythm and soulful Swahili vocals…':'Example: A cinematic product advert with warm lighting, smooth camera movement and a confident Swahili voice-over…';}));
  document.getElementById('clearPrompt').addEventListener('click',()=>{prompt.value='';prompt.focus()});
- const startButton=document.getElementById('startCreate');function updateCreateButton(){startButton.textContent=mode==='music'?'Tengeneza muziki ↗':'Tengeneza video ↗'}tabs.forEach(tab=>tab.addEventListener('click',updateCreateButton));updateCreateButton();startButton.addEventListener('click',()=>{const value=prompt.value.trim();if(!value){prompt.focus();hint.textContent='Tafadhali eleza kwanza unachotaka kutengeneza.';return}sessionStorage.setItem('mlimani_creator_draft',JSON.stringify({mode,prompt:value}));location.href='/production-studio.html?mode='+encodeURIComponent(mode)});
+ const startButton=document.getElementById('startCreate');function updateCreateButton(){startButton.textContent=mode==='music'?'Tengeneza muziki ↗':'Tengeneza video ↗'}tabs.forEach(tab=>tab.addEventListener('click',updateCreateButton));updateCreateButton();
+// Direct generation stays on the homepage; no legacy Create page redirect.
+ const status=document.createElement('div');status.id='homepageGenerationStatus';status.className='workspace-note';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.hidden=true;
+ const result=document.createElement('div');result.id='homepageGenerationResult';result.className='workspace-note';result.hidden=true;
+ const workspace=document.querySelector('.workspace');workspace.append(status,result);
+ let activeMusicUrl=null,activeVideoUrl=null;
+ function showStatus(message){status.hidden=false;status.textContent=message}
+ function token(){return localStorage.getItem('t')||''}
+ async function apiJson(response,label){
+  const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{}}catch(e){throw new Error(label+': seva imerudisha jibu lisilosomeka (HTTP '+response.status+').')}
+  if(!response.ok)throw new Error(data.error||label+' imeshindikana (HTTP '+response.status+').');return data;
+ }
+ async function refreshWallet(){
+  try{window.dispatchEvent(new CustomEvent('mlimani:wallet-refresh'))}catch(e){}
+ }
+ async function generateMusic(value){
+  const t=token();if(!t){showStatus('Tafadhali ingia kwenye akaunti kwanza ili kutengeneza muziki.');return}
+  if(value.length<10){showStatus('Lyrics ziwe na angalau herufi 10. Unaweza kutumia [Verse], [Chorus] na sehemu nyingine.');return}
+  const button=startButton;button.disabled=true;result.hidden=true;showStatus('Tunaangalia mpango na gharama ya wimbo...');
+  try{
+   const durationSeconds=60,bpm=135,vocalStyle='Deep male baritone',genre='South African Amapiano',instrumental=false;
+   const lyrics=value; // Preserve all user-entered lyrics and section markers exactly.
+   const prompt='Create original '+genre+' music in Kiswahili at a natural, moderate tempo. Vocal direction: '+vocalStyle+'. Use a warm, balanced mix and clear pronunciation. Avoid shrill high notes and falsetto unless specifically requested. Do not imitate any named artist or existing song.';
+   const estimate=await apiJson(await fetch('/api/studio/music/estimate?durationSeconds='+durationSeconds,{headers:{Authorization:'Bearer '+t},cache:'no-store'}),'Makadirio ya muziki');
+   if(!estimate.enabled)throw new Error(Number(estimate.remainingSongs)<=0?'Umetumia nyimbo zote zilizopo kwenye mpango wako. Tafadhali angalia mipango ya Music.':'Huduma ya Music haijawashwa kwa sasa.');
+   if(!window.confirm('Mlimani Music\nMuda: sekunde 60\nMatumizi: wimbo 1 kati ya nyimbo '+estimate.songLimit+' za mpango wako.\nNyimbo zitakazobaki: '+Math.max(0,Number(estimate.remainingSongs)-1)+'.\nEndelea?')){showStatus('Umeghairi. Hakuna salio lililokatwa.');return}
+   showStatus('Tunatengeneza wimbo wako. Usifunge ukurasa; hii inaweza kuchukua dakika kadhaa...');
+   const response=await fetch('/api/studio/music',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({prompt,lyrics,bpm,vocalLanguage:'sw',durationSeconds,instrumental,expectedChargeTzs:estimate.estimatedChargeTzs})});
+   if(!response.ok){const d=await response.json().catch(()=>({}));throw new Error(d.error||'Imeshindikana kutengeneza wimbo.')}
+   const blob=await response.blob();if(activeMusicUrl)URL.revokeObjectURL(activeMusicUrl);activeMusicUrl=URL.createObjectURL(blob);
+   result.replaceChildren();const audio=document.createElement('audio');audio.controls=true;audio.src=activeMusicUrl;audio.style.display='block';audio.style.width='100%';
+   const download=document.createElement('button');download.type='button';download.className='outline-btn';download.textContent='Pakua wimbo';download.addEventListener('click',async()=>{
+    const projectId=response.headers.get('X-Studio-Project-Id');if(!projectId){showStatus('Wimbo umehifadhiwa, lakini kitambulisho cha download hakijapatikana. Angalia My Projects.');return}
+    download.disabled=true;try{const d=await apiJson(await fetch('/api/studio/projects/'+encodeURIComponent(projectId)+'/download',{headers:{Authorization:'Bearer '+t},cache:'no-store'}),'Download');window.location.href=d.url;showStatus('Download imeandaliwa. Wimbo umehifadhiwa kwenye My Projects.')}catch(e){showStatus(e.message)}finally{download.disabled=false}
+   });
+   const note=document.createElement('p');note.textContent='Wimbo umetengenezwa na kuhifadhiwa kwenye My Projects. Nyimbo zilizobaki: '+(response.headers.get('X-Studio-Music-Remaining')||'—')+'.';
+   result.append(note,audio,download);result.hidden=false;showStatus('Wimbo umekamilika. Sikiliza hapa chini au pakua MP3.');refreshWallet();
+  }catch(e){showStatus(e.message||'Hitilafu imetokea wakati wa kutengeneza muziki.')}
+  finally{button.disabled=false;updateCreateButton()}
+ }
+ async function generateVideo(value){
+  const t=token();if(!t){showStatus('Tafadhali ingia kwenye akaunti kwanza ili kutengeneza video.');return}
+  if(value.length<8){showStatus('Maelezo ya video yawe na angalau herufi 8.');return}
+  const button=startButton;button.disabled=true;result.hidden=true;showStatus('Tunaangalia gharama na salio la video...');
+  const durationSeconds=5,resolution='768p',aspectRatio='9:16',voice='rehema',voiceText='';
+  let accepted=false;
+  try{
+   const params=new URLSearchParams({durationSeconds:String(durationSeconds),resolution,aspectRatio,voice,voiceText});
+   const estimate=await apiJson(await fetch('/api/studio/video/estimate?'+params.toString(),{headers:{Authorization:'Bearer '+t},cache:'no-store'}),'Makadirio ya video');
+   if(!estimate.enabled)throw new Error(estimate.note||'Huduma ya video haipatikani kwa sasa.');
+   const payment=estimate.billingMode==='subscription'?'Credits: '+Number(estimate.estimatedChargeCredits||0).toLocaleString('sw-TZ')+'; zilizobaki: '+Number(estimate.walletBalanceCredits||0).toLocaleString('sw-TZ'):'Gharama: TZS '+Number(estimate.estimatedChargeTzs||0).toLocaleString('sw-TZ')+'; salio: TZS '+Number(estimate.walletBalanceTzs||0).toLocaleString('sw-TZ');
+   if(!window.confirm('MLIMANI VIDEO\nMuda: sekunde 5\nUbora: 768p\nMuundo: Wima (9:16)\n'+payment+'\nSalio litakatwa kazi ikianza na kurejeshwa ikiwa uzalishaji utashindwa. Endelea?')){showStatus('Umeghairi. Hakuna salio lililokatwa.');return}
+   showStatus('Tunatuma ombi la video...');
+   const response=await fetch('/api/studio/video/jobs',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({prompt:value,durationSeconds,resolution,aspectRatio,expectedChargeTzs:estimate.estimatedChargeTzs,expectedChargeCredits:estimate.estimatedChargeCredits,voice,voiceText})});
+   const job=await apiJson(response,'Kuanzisha video');accepted=true;
+   if(!job.jobId)throw new Error('Seva haikurudisha kitambulisho cha kazi ya video.');
+   localStorage.setItem('mlimani-ml2-job',job.jobId);
+   let latest=job,state=job.status||'preparing';
+   for(let i=0;i<180;i++){
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    const poll=await fetch('/api/studio/video/jobs/'+encodeURIComponent(job.jobId),{headers:{Authorization:'Bearer '+t},cache:'no-store'});
+    latest=await apiJson(poll,'Kufuatilia video');state=latest.status;
+    showStatus(state==='queued'?'Ombi limepokelewa; linasubiri kuanza...':state==='preparing'?'Video inatayarishwa...':state==='generating'?'AI inatengeneza video yako...':'Tunaangalia matokeo ya video...');
+    if(['completed','failed','refund_review'].includes(state))break;
+   }
+   if(state!=='completed'){
+    if(state==='failed'||state==='refund_review')throw new Error(latest.error||'Video imeshindwa kutengenezwa. Kagua hali ya Wallet kabla ya kujaribu tena.');
+    showStatus('Video bado inatengenezwa. Kazi yako imepokelewa; unaweza kuangalia tena baadaye kupitia My Projects.');return;
+   }
+   const fileResponse=await fetch('/api/studio/video/jobs/'+encodeURIComponent(job.jobId)+'/file',{headers:{Authorization:'Bearer '+t},cache:'no-store'});
+   if(!fileResponse.ok)throw new Error('Video imekamilika lakini faili haikuweza kupakuliwa.');
+   const blob=await fileResponse.blob();if(activeVideoUrl)URL.revokeObjectURL(activeVideoUrl);activeVideoUrl=URL.createObjectURL(blob);
+   await fetch('/api/studio/projects/from-video/'+encodeURIComponent(job.jobId),{method:'POST',headers:{Authorization:'Bearer '+t}}).catch(()=>null);
+   localStorage.removeItem('mlimani-ml2-job');
+   result.replaceChildren();const video=document.createElement('video');video.controls=true;video.playsInline=true;video.src=activeVideoUrl;video.style.display='block';video.style.width='100%';video.style.maxWidth='520px';
+   const download=document.createElement('a');download.href=activeVideoUrl;download.download='mlimani-ai-video.mp4';download.className='outline-btn';download.textContent='Pakua MP4';
+   const note=document.createElement('p');note.textContent='Video imekamilika. Imehifadhiwa kwenye My Projects.';result.append(note,video,download);result.hidden=false;showStatus('Video imekamilika. Tazama au pakua hapa chini.');refreshWallet();
+  }catch(e){showStatus(e.message||'Hitilafu imetokea wakati wa kutengeneza video.');if(accepted)showStatus((e.message||'')+' Ombi lilishapokelewa; hakiki My Projects na Wallet kabla ya kuanzisha kazi nyingine.')}
+  finally{button.disabled=false;updateCreateButton()}
+ }
+ startButton.addEventListener('click',()=>{const value=prompt.value.trim();if(!value){prompt.focus();hint.textContent='Tafadhali eleza kwanza unachotaka kutengeneza.';return}if(mode==='music')generateMusic(value);else generateVideo(value)});
+
 })();
 (async function(){
  const box=document.getElementById('homeAccountStatus'),top=document.getElementById('topAccountActions');const token=localStorage.getItem('t')||'';
