@@ -40,6 +40,27 @@ export function registerStoryStudioRoutes(app, { need, env, studioS3, R2_BUCKET,
     }
   });
 
+  app.get('/api/story-studio/characters/:id/reference/:index', need, async (req, res) => {
+    if (!requireStorage(res)) return;
+    if (!/^[a-f0-9-]{36}$/i.test(req.params.id)) return res.status(400).json({ error: 'Character ID si sahihi.' });
+    const index = Number(req.params.index);
+    if (!Number.isInteger(index) || index < 0 || index > 4) return res.status(400).json({ error: 'Reference index si sahihi.' });
+    try {
+      const character = await readJson(root(req.user.id) + 'characters/' + req.params.id + '.json');
+      if (character.ownerId !== req.user.id || !character.imageKeys?.[index]) return res.status(404).json({ error: 'Picha ya character haijapatikana.' });
+      const key = character.imageKeys[index];
+      const object = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+      res.setHeader('Content-Type', object.ContentType || 'image/jpeg');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      object.Body.on('error', error => { if (!res.headersSent) res.status(502); res.destroy(error); });
+      object.Body.pipe(res);
+      res.on('close', () => { if (!res.writableEnded) object.Body.destroy?.(); });
+    } catch (error) {
+      if (!res.headersSent) res.status(404).json({ error: 'Picha ya character haijapatikana.' });
+    }
+  });
+
   app.post('/api/story-studio/characters/upload', need, async (req, res) => {
     if (!requireStorage(res)) return;
     const contentType = String(req.body?.contentType || '').toLowerCase();
