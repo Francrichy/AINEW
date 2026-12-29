@@ -7,6 +7,7 @@ function makeRoutes() {
   const app = {
     get: (...args) => routes.push(['GET', ...args]),
     post: (...args) => routes.push(['POST', ...args]),
+    put: (...args) => routes.push(['PUT', ...args]),
     delete: (...args) => routes.push(['DELETE', ...args]),
   };
   const need = (_req, _res, next) => next();
