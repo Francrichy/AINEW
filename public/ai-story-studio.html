@@ -139,7 +139,13 @@ function renderScenes(){
     const picks=document.createElement('div');picks.className='scene-characters';
     characters.forEach(ch=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=(scene.characterIds||[]).includes(ch.id);input.addEventListener('change',()=>{scene.characterIds=scene.characterIds||[];scene.characterIds=input.checked?[...new Set([...scene.characterIds,ch.id])]:scene.characterIds.filter(id=>id!==ch.id);});label.append(input,document.createTextNode(ch.name));picks.append(label);});
     if(!characters.length){const no=document.createElement('p');no.className='note';no.textContent='Tengeneza character kwanza ili uweze kumchagua hapa.';picks.append(no);}
-    card.append(head,summary,promptLabel,prompt,dialogueLabel,dialogue,continuity,charLabel,picks);host.append(card);
+    const lockLabel=document.createElement('label');lockLabel.textContent='Vipengele vya Character Lock';
+    const lockPicks=document.createElement('div');lockPicks.className='scene-characters';
+    scene.lockSettings=scene.lockSettings||{face:true,outfit:true,body:true,voice:true};
+    [['face','Uso'],['outfit','Mavazi'],['body','Umbo la mwili'],['voice','Sauti / personality']].forEach(([key,labelText])=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=scene.lockSettings[key]!==false;input.addEventListener('change',()=>scene.lockSettings[key]=input.checked);label.append(input,document.createTextNode(labelText));lockPicks.append(label);});
+    const copy=document.createElement('button');copy.className='btn';copy.type='button';copy.textContent='Copy prompt ya video';
+    copy.addEventListener('click',async()=>{const selected=(scene.characterIds||[]).map(id=>characters.find(ch=>ch.id===id)).filter(Boolean);const lock=selected.map(ch=>'CHARACTER LOCK — '+ch.name+': '+ch.description+' Reference images: '+(ch.imageKeys||[]).join(', ')).join('\\n');const enabled=Object.entries(scene.lockSettings).filter(([,v])=>v).map(([k])=>({face:'face identity',outfit:'costume',body:'body proportions',voice:'voice and personality'}[k]));const text=[scene.visualPrompt,scene.continuity,lock,'Keep consistent: '+enabled.join(', ')+'.','15-second cinematic clip; preserve chronology and visual continuity.'].filter(Boolean).join('\\n\\n');try{await navigator.clipboard.writeText(text);copy.textContent='Prompt copied';}catch{status('saveStatus','Imeshindikana kunakili prompt.');}});
+    card.append(head,summary,promptLabel,prompt,dialogueLabel,dialogue,continuity,charLabel,picks,lockLabel,lockPicks,copy);host.append(card);
   });
 }
 $('makeScenes').addEventListener('click',async()=>{
@@ -157,7 +163,7 @@ $('saveStory').addEventListener('click',async()=>{
     const preparedScenes=scenes.map(scene=>{
       const selected=(scene.characterIds||[]).map(id=>byId.get(id)).filter(Boolean);
       const lock=selected.map(ch=>'CHARACTER LOCK — '+ch.name+': '+ch.description+' Reference image keys: '+(ch.imageKeys||[]).join(', ')).join('\n');
-      return {...scene,selectedCharacters:selected.map(ch=>({id:ch.id,name:ch.name,description:ch.description,imageKeys:ch.imageKeys})),generationPrompt:[scene.visualPrompt,scene.continuity,lock,'Maintain exact identity, facial features, body shape and costume continuity across every 15-second clip.'].filter(Boolean).join('\n\n')};
+      return {...scene,selectedCharacters:selected.map(ch=>({id:ch.id,name:ch.name,description:ch.description,imageKeys:ch.imageKeys})),generationPrompt:[scene.visualPrompt,scene.continuity,lock,'Maintain consistency for: '+Object.entries(scene.lockSettings||{face:true,outfit:true,body:true,voice:true}).filter(([,v])=>v).map(([k])=>k).join(', ')+'.'].filter(Boolean).join('\n\n')};
     });
     const result=await api('/api/story-studio/projects',{method:'POST',body:JSON.stringify({title:$('storyTitle').value.trim()||generatedTitle||'Story mpya',story:$('storyText').value,characters:characters.map(c=>c.id),scenes:preparedScenes})});
     status('saveStatus','Story imehifadhiwa. Project ID: '+result.project.id+'. Scenes: '+result.project.scenesCount+'.');loadProjects();
