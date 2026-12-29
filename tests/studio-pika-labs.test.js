@@ -58,7 +58,7 @@ test('Labs test is restricted to the internal account and does not touch Wallet 
     assert.equal(accepted.body.walletChargedTzs, 0);
     assert.equal(requestBody.duration, 15);
     assert.equal(requestBody.prompt, longPrompt.trim());
-    assert.equal(requestBody.resolution, '480p');
+    assert.equal(requestBody.resolution, '1080p');
     assert.equal(walletCalls, 0);
     const insert = db.rows.find(row => row.sql.includes('INSERT INTO studio_pika_jobs'));
     assert.ok(insert);
@@ -97,7 +97,7 @@ test('Labs status is restricted and reports readiness without exposing credentia
   assert.equal(allowed.statusCode, 200);
   assert.equal(allowed.body.ready, true);
   assert.equal(allowed.body.durationSeconds, 15);
-  assert.equal(allowed.body.resolution, '480p');
+  assert.equal(allowed.body.resolution, '1080p');
   assert.equal(allowed.body.walletChargedTzs, 0);
   assert.equal(JSON.stringify(allowed.body).includes('test-secret'), false);
 });
