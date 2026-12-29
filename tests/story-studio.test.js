@@ -34,11 +34,13 @@ test('registers authenticated Story Studio character and project endpoints', () 
   const routes = makeRoutes();
   const expected = [
     ['GET', '/api/story-studio/characters'],
+    ['GET', '/api/story-studio/characters/:id/reference/:index'],
     ['POST', '/api/story-studio/characters/upload'],
     ['POST', '/api/story-studio/characters'],
     ['DELETE', '/api/story-studio/characters/:id'],
     ['POST', '/api/story-studio/outline'],
     ['POST', '/api/story-studio/projects'],
+    ['PUT', '/api/story-studio/projects/:id'],
     ['GET', '/api/story-studio/projects'],
     ['GET', '/api/story-studio/projects/:id'],
   ];
