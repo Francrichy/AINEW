@@ -195,6 +195,26 @@ export function registerStoryStudioRoutes(app, { need, env, studioS3, R2_BUCKET,
     }
   });
 
+  app.put('/api/story-studio/projects/:id', need, async (req, res) => {
+    if (!requireStorage(res)) return;
+    if (!/^[a-f0-9-]{36}$/i.test(req.params.id)) return res.status(400).json({ error: 'Project ID si sahihi.' });
+    const title = safeText(req.body?.title, 100) || 'Story mpya';
+    const story = safeText(req.body?.story, 10000);
+    const characters = Array.isArray(req.body?.characters) ? [...new Set(req.body.characters.map(v => safeText(v, 80)))].slice(0, 20) : [];
+    const scenes = Array.isArray(req.body?.scenes) ? req.body.scenes.slice(0, 120) : [];
+    if (!story || !scenes.length) return res.status(400).json({ error: 'Story na scenes vinahitajika.' });
+    const key = root(req.user.id) + 'projects/' + req.params.id + '.json';
+    try {
+      const existing = await readJson(key);
+      if (existing.ownerId !== req.user.id) return res.status(404).json({ error: 'Project haijapatikana.' });
+      const project = { ...existing, title, story, characters, scenes, updatedAt: Date.now() };
+      await studioS3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: key, Body: JSON.stringify(project), ContentType: 'application/json', Metadata: { owner: String(req.user.id) } }));
+      res.json({ project: { id: project.id, title, scenesCount: scenes.length, updatedAt: project.updatedAt } });
+    } catch (error) {
+      res.status(error.$metadata?.httpStatusCode === 404 ? 404 : 502).json({ error: 'Imeshindikana kusasisha story project.' });
+    }
+  });
+
   app.get('/api/story-studio/projects', need, async (req, res) => {
     if (!requireStorage(res)) return;
     try {
