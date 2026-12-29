@@ -257,7 +257,7 @@ export function registerStudioAcestepRoutes(app, deps) {
 
   async function generateAudio(payload) {
     const client = await getClient();
-    const health = await request(client, '/health', { timeout: 60000 });
+    const health = await request(client, '/health', { timeout: 300000 });
     const healthData = health?.data || {};
     if (!healthData.models_initialized || !healthData.llm_initialized) {
       const initialized = await request(client, '/v1/init', {
