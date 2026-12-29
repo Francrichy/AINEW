@@ -961,9 +961,17 @@ app.get('/api/studio/projects/:id/download', need, async (req, res) => {
           [project.musicReservationId, req.user.id],
         );
         if (!usage.rowCount) { await client.query('ROLLBACK'); return res.status(403).json({ error: 'Huna ruhusa ya kupakua wimbo huu.' }); }
-        if (usage.rows[0].plan_type === 'free' && Number(usage.rows[0].download_count || 0) >= 1) {
-          await client.query('ROLLBACK');
-          return res.status(403).json({ error: 'Mpango wa bure unaruhusu kupakua wimbo huu mara moja tu. Mpango wa kulipia unaruhusu downloads bila kikomo.' });
+        if (usage.rows[0].plan_type === 'free') {
+          await client.query("SELECT pg_advisory_xact_lock(hashtext('studio-music-download:' || $1::text))", [req.user.id]);
+          const periodKey = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
+          const downloads = await client.query(
+            "SELECT COALESCE(SUM(download_count),0)::int AS total FROM ainew_studio_music_usage WHERE user_id=$1 AND plan_type='free' AND period_key=$2 AND status='completed'",
+            [req.user.id, periodKey],
+          );
+          if (Number(downloads.rows[0]?.total || 0) >= 1) {
+            await client.query('ROLLBACK');
+            return res.status(403).json({ error: 'Mpango wa bure unaruhusu download 1 tu kwa mwezi, kwa wimbo wowote uliozalisha. Download yako ya mwezi huu imetumika.' });
+          }
         }
         await client.query('UPDATE ainew_studio_music_usage SET download_count=download_count+1,updated_at=$2 WHERE reservation_id=$1', [project.musicReservationId, Date.now()]);
         await client.query('COMMIT');
