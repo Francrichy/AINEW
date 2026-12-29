@@ -13,6 +13,7 @@ import { buildAiProviderCatalog } from './ai-provider-registry.js';
 import { registerStudioLtx25Routes } from './studio-ltx25-adapter.js';
 import { registerStudioPikaRoutes } from './studio-pika-adapter.js';
 import { registerStudioLibraryRoutes } from './studio-library.js';
+import { registerStoryStudioRoutes } from './story-studio.js';
 import { registerPawaPayRoutes } from './pawapay.js';
 import { registerClickPesaManualRoutes } from './clickpesa-manual.js';
 import { createPersistentUserStore } from './auth-store.js';
@@ -771,6 +772,7 @@ registerStudioPikaRoutes(app, { db, pool: walletPool, need, env, studioS3, R2_BU
 const studioPrefix = userId => 'mlimani-studio/users/' + userId + '/';
 const studioSafeName = value => String(value || 'media').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0,100) || 'media';
 registerStudioLibraryRoutes(app, { need, pluginTestAllowed, studioS3, R2_BUCKET, studioSafeName, randomUUID });
+registerStoryStudioRoutes(app, { need, env, studioS3, R2_BUCKET, randomUUID });
 async function readStudioProject(userId, projectId) {
   if (!studioS3) throw Object.assign(new Error('Cloud storage haijaunganishwa. Admin anahitaji kusanidi Cloudflare R2.'), { status: 503 });
   if (!/^[a-f0-9-]{36}$/i.test(String(projectId || ''))) throw Object.assign(new Error('Project ID si sahihi.'), { status: 400 });
