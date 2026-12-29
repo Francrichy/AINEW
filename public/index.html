@@ -109,8 +109,11 @@
   if(value.length<10){showStatus('Lyrics ziwe na angalau herufi 10. Unaweza kutumia [Verse], [Chorus] na sehemu nyingine.');return}
   const button=startButton;button.disabled=true;result.hidden=true;showStatus('Tunaangalia mpango na gharama ya wimbo...');
   try{
-   const durationSeconds=60,bpm=135,vocalStyle='Deep male baritone',genre='South African Amapiano',instrumental=false;
+   const bpm=135,vocalStyle='Deep male baritone',genre='South African Amapiano',instrumental=false;
    const lyrics=value; // Preserve all user-entered lyrics and section markers exactly.
+   // Estimate a suitable song length from the amount of lyrics instead of forcing every song to 60 seconds.
+   const lyricWords=lyrics.trim().split(/\\s+/).filter(Boolean).length;
+   const durationSeconds=Math.max(30,Math.min(180,Math.ceil((lyricWords/2.2)/15)*15));
    const prompt='Create original '+genre+' music in Kiswahili at a natural, moderate tempo. Vocal direction: '+vocalStyle+'. Use a warm, balanced mix and clear pronunciation. Avoid shrill high notes and falsetto unless specifically requested. Do not imitate any named artist or existing song.';
    const estimate=await apiJson(await fetch('/api/studio/music/estimate?durationSeconds='+durationSeconds,{headers:{Authorization:'Bearer '+t},cache:'no-store'}),'Makadirio ya muziki');
    if(!estimate.enabled)throw new Error(Number(estimate.remainingSongs)<=0?'Umetumia nyimbo zote zilizopo kwenye mpango wako. Tafadhali angalia mipango ya Music.':'Huduma ya Music haijawashwa kwa sasa.');
