@@ -144,15 +144,23 @@ function renderScenes(){
     const continuity=document.createElement('p');continuity.className='note';continuity.textContent='Continuity: '+(scene.continuity||'Endelea na hali ya scene iliyotangulia.');
     const charLabel=document.createElement('label');charLabel.textContent='Characters katika scene hii';
     const picks=document.createElement('div');picks.className='scene-characters';
-    characters.forEach(ch=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=(scene.characterIds||[]).includes(ch.id);input.addEventListener('change',()=>{scene.characterIds=scene.characterIds||[];scene.characterIds=input.checked?[...new Set([...scene.characterIds,ch.id])]:scene.characterIds.filter(id=>id!==ch.id);});label.append(input,document.createTextNode(ch.name));picks.append(label);});
+    characters.forEach(ch=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=(scene.characterIds||[]).includes(ch.id);input.addEventListener('change',()=>{scene.characterIds=scene.characterIds||[];scene.characterIds=input.checked?[...new Set([...scene.characterIds,ch.id])]:scene.characterIds.filter(id=>id!==ch.id);renderScenes();});label.append(input,document.createTextNode(ch.name));picks.append(label);});
     if(!characters.length){const no=document.createElement('p');no.className='note';no.textContent='Tengeneza character kwanza ili uweze kumchagua hapa.';picks.append(no);}
+    const primaryLabel=document.createElement('label');primaryLabel.textContent='Character mkuu wa reference image';
+    const primary=document.createElement('select');
+    const selectedIds=scene.characterIds||[];
+    const selectedCharacters=characters.filter(ch=>selectedIds.includes(ch.id));
+    if(!selectedCharacters.some(ch=>ch.id===scene.primaryCharacterId))scene.primaryCharacterId=selectedCharacters[0]?.id||'';
+    selectedCharacters.forEach(ch=>{const option=document.createElement('option');option.value=ch.id;option.textContent=ch.name;primary.append(option);});
+    primary.disabled=!selectedCharacters.length;primary.value=scene.primaryCharacterId||'';
+    primary.addEventListener('change',()=>scene.primaryCharacterId=primary.value);
     const lockLabel=document.createElement('label');lockLabel.textContent='Vipengele vya Character Lock';
     const lockPicks=document.createElement('div');lockPicks.className='scene-characters';
     scene.lockSettings=scene.lockSettings||{face:true,outfit:true,body:true,voice:true};
     [['face','Uso'],['outfit','Mavazi'],['body','Umbo la mwili'],['voice','Sauti / personality']].forEach(([key,labelText])=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=scene.lockSettings[key]!==false;input.addEventListener('change',()=>scene.lockSettings[key]=input.checked);label.append(input,document.createTextNode(labelText));lockPicks.append(label);});
     const copy=document.createElement('button');copy.className='btn';copy.type='button';copy.textContent='Copy prompt ya video';
     copy.addEventListener('click',async()=>{const selected=(scene.characterIds||[]).map(id=>characters.find(ch=>ch.id===id)).filter(Boolean);const lock=selected.map(ch=>'CHARACTER LOCK — '+ch.name+': '+ch.description+' Reference images: '+(ch.imageKeys||[]).join(', ')).join('\\n');const enabled=Object.entries(scene.lockSettings).filter(([,v])=>v).map(([k])=>({face:'face identity',outfit:'costume',body:'body proportions',voice:'voice and personality'}[k]));const text=[scene.visualPrompt,scene.continuity,lock,'Keep consistent: '+enabled.join(', ')+'.','15-second cinematic clip; preserve chronology and visual continuity.'].filter(Boolean).join('\\n\\n');try{await navigator.clipboard.writeText(text);copy.textContent='Prompt copied';}catch{status('saveStatus','Imeshindikana kunakili prompt.');}});
-    card.append(head,summary,promptLabel,prompt,dialogueLabel,dialogue,continuity,charLabel,picks,lockLabel,lockPicks,copy);host.append(card);
+    card.append(head,summary,promptLabel,prompt,dialogueLabel,dialogue,continuity,charLabel,picks,primaryLabel,primary,lockLabel,lockPicks,copy);host.append(card);
   });
 }
 $('makeScenes').addEventListener('click',async()=>{
@@ -237,7 +245,8 @@ $('generateStory').addEventListener('click',async()=>{
       if((characters.length>0)&&!selected.length)throw new Error('Scene '+(index+1)+' haina character aliyechaguliwa. Chagua character kwa kila scene kwanza.');
       status('generationStatus','Inatengeneza scene '+(index+1)+'/'+scenes.length+'. Clips zilizokamilika: '+completed+'. Usifunge ukurasa.');
       scene.videoStatus='submitting';await persistStoryProgress();
-      const imageDataUrl=selected.length?await getReferenceDataUrl(selected[0]):null;
+      const primaryCharacter=selected.find(ch=>ch.id===scene.primaryCharacterId)||selected[0];
+      const imageDataUrl=primaryCharacter?await getReferenceDataUrl(primaryCharacter):null;
       const payload={prompt:buildScenePrompt(scene),durationSeconds:15,resolution:$('storyResolution').value,aspectRatio:'16:9',imageDataUrl,voiceText:scene.dialogue||'',voice:$('storyVoice').value};
       if(batchEstimate.billingMode==='subscription')payload.expectedChargeCredits=batchEstimate.perClip;
       else payload.expectedChargeTzs=batchEstimate.perClip;
