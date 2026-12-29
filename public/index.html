@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="sw-TZ">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -23,13 +23,13 @@
 <a class="brand" href="/"><span class="brand-mark">✦</span><span>MLIMANI<small>LABS STUDIO</small></span></a>
 <div><div class="nav-label">Workspace</div><nav class="nav" aria-label="Workspace navigation">
 <a class="active" href="/" aria-current="page"><span class="nav-icon">⌂</span>Home / Create</a>
-<a href="/production-studio.html?mode=video"><span class="nav-icon">▣</span>AI Video</a>
-<a href="/production-studio.html?mode=music"><span class="nav-icon">♫</span>AI Music</a>
-<a href="#image-creator"><span class="nav-icon">▧</span>AI Images</a>
+<a href="/production-studio.html?mode=video"><span class="nav-icon">▣</span>Video</a>
+<a href="/production-studio.html?mode=music"><span class="nav-icon">♫</span>Muziki</a>
+<a href="#image-creator"><span class="nav-icon">▧</span>Picha</a>
 <a href="/production-studio.html?mode=projects"><span class="nav-icon">▤</span>My Projects</a>
 <a href="/video-editor.html"><span class="nav-icon">✂</span>Video Editor</a>
 </nav></div>
-<div><div class="nav-label">Discover</div><nav class="nav"><a href="#inspiration"><span class="nav-icon">✧</span>Explore & Templates</a><a href="/pricing.html"><span class="nav-icon">◈</span>Pricing & Wallet</a><a href="/contact.html"><span class="nav-icon">↗</span>Contact Us</a></nav></div>
+<div><div class="nav-label">Discover</div><nav class="nav"><a href="#inspiration"><span class="nav-icon">✧</span>Explore & Templates</a><a href="/pricing.html"><span class="nav-icon">◈</span>Pricing & Wallet</a><a href="/contact.html"><span class="nav-icon">↗</span>Wasiliana nasi</a></nav></div>
 <div class="sidebar-bottom"><div class="help-card"><b>Need a little inspiration?</b><p>Explore ideas and turn your next concept into something real.</p><a href="#inspiration">Explore creations →</a></div><div class="account-mini" id="homeAccountStatus">Checking account…</div></div>
 </aside>
 <main class="main">
@@ -39,16 +39,16 @@
 <div class="workspace-head"><h2>Start with an idea</h2><span>One workspace. Multiple possibilities.</span></div>
 <div class="mode-tabs" role="group" aria-label="Choose creation type">
 <button class="mode-tab" type="button" data-mode="video" aria-pressed="true"><span class="ico">▣</span>Video</button>
-<button class="mode-tab" type="button" data-mode="music" aria-pressed="false"><span class="ico">♫</span>Music</button>
-<button class="mode-tab" type="button" data-mode="image" aria-pressed="false"><span class="ico">▧</span>Images</button>
+<button class="mode-tab" type="button" data-mode="music" aria-pressed="false"><span class="ico">♫</span>Muziki</button>
+<button class="mode-tab" type="button" data-mode="image" aria-pressed="false"><span class="ico">▧</span>Picha</button>
 </div>
-<div class="prompt-wrap"><textarea id="creatorPrompt" placeholder="Describe what you want to create…&#10;&#10;Example: A cinematic product advert with warm lighting, smooth camera movement and a confident Swahili voice-over."></textarea><div class="prompt-foot"><span class="prompt-hint" id="promptHint">Describe your video idea in Swahili or English.</span><div class="prompt-actions"><button class="outline-btn" type="button" id="clearPrompt">Clear</button><button class="primary-btn" type="button" id="startCreate">Continue to create ↗</button></div></div></div>
+<div class="prompt-wrap"><textarea id="creatorPrompt" placeholder="Describe what you want to create…&#10;&#10;Example: A cinematic product advert with warm lighting, smooth camera movement and a confident Swahili voice-over."></textarea><div class="prompt-foot"><span class="prompt-hint" id="promptHint">Describe your video idea in Swahili or English.</span><div class="prompt-actions"><button class="outline-btn" type="button" id="clearPrompt">Clear</button><button class="primary-btn" type="button" id="startCreate">Tengeneza video ↗</button></div></div></div>
 <div class="workspace-note">You can explore the workspace first. Sign in or create an account when you're ready to generate.</div>
 </section>
 <section class="section" id="inspiration"><div class="section-head"><div><h2>Choose your creative path</h2><p>Jump straight into the tool you need.</p></div><a class="view-all" href="/production-studio.html?mode=projects">My projects →</a></div>
 <div class="quick-grid">
-<a class="quick-card video" href="/production-studio.html?mode=video"><div class="card-icon">▣</div><div><h3>AI Video Creator</h3><p>Create cinematic videos from a prompt.</p><div class="arrow">Open video studio ↗</div></div></a>
-<a class="quick-card music" href="/production-studio.html?mode=music"><div class="card-icon">♫</div><div><h3>AI Music Creator</h3><p>Turn a musical idea into a song.</p><div class="arrow">Open music studio ↗</div></div></a>
+<a class="quick-card video" href="/production-studio.html?mode=video"><div class="card-icon">▣</div><div><h3>AI Video Creator</h3><p>Create cinematic videos from a prompt.</p><div class="arrow">Fungua studio ya video ↗</div></div></a>
+<a class="quick-card music" href="/production-studio.html?mode=music"><div class="card-icon">♫</div><div><h3>AI Music Creator</h3><p>Turn a musical idea into a song.</p><div class="arrow">Fungua studio ya muziki ↗</div></div></a>
 <a class="quick-card images" id="image-creator" href="#image-creator"><div class="card-icon">▧</div><div><h3>AI Image Creator</h3><p>Explore image creation as it becomes available.</p><div class="arrow">Image workspace ↗</div></div></a>
 </div></section>
 <section class="section lower-grid"><div class="panel"><h3 class="panel-title">Your recent projects</h3><p class="panel-sub">Your creations will be easy to find here.</p><div class="project-empty"><div class="empty-icon">▤</div><div><b>Pick up where you left off</b><p>Open My Projects to view your saved videos and creations.</p></div></div><a class="view-all" href="/production-studio.html?mode=projects">View My Projects →</a></div>
@@ -59,10 +59,10 @@
 (function(){
  const prompt=document.getElementById('creatorPrompt'),hint=document.getElementById('promptHint');
  const tabs=[...document.querySelectorAll('.mode-tab')];let mode='video';
- const hints={video:'Describe your video idea in Swahili or English.',music:'Describe the song, genre, mood, vocals or instruments you imagine.',image:'Describe the image you would like to create.'};
+ const hints={video:'Eleza wazo la video unayotaka kutengeneza.',music:'Eleza aina ya muziki, hisia, sauti au ala unazotaka.',image:'Eleza picha unayotaka kutengeneza.'};
  tabs.forEach(tab=>tab.addEventListener('click',()=>{mode=tab.dataset.mode;tabs.forEach(item=>item.setAttribute('aria-pressed',String(item===tab)));hint.textContent=hints[mode];prompt.placeholder=mode==='music'?'Example: An uplifting Bongo Flava song with warm piano, amapiano-inspired rhythm and soulful Swahili vocals…':mode==='image'?'Example: A photorealistic cinematic portrait with beautiful studio lighting…':'Example: A cinematic product advert with warm lighting, smooth camera movement and a confident Swahili voice-over…';}));
  document.getElementById('clearPrompt').addEventListener('click',()=>{prompt.value='';prompt.focus()});
- document.getElementById('startCreate').addEventListener('click',()=>{const value=prompt.value.trim();if(!value){prompt.focus();hint.textContent='Please describe what you want to create first.';return}if(mode==='image'){hint.textContent='Image creation is not connected yet. You can currently create video or music.';return}sessionStorage.setItem('mlimani_creator_draft',JSON.stringify({mode,prompt:value}));location.href='/production-studio.html?mode='+encodeURIComponent(mode)});
+ const startButton=document.getElementById('startCreate');tabs.forEach(tab=>tab.addEventListener('click',()=>{startButton.textContent=mode==='music'?'Tengeneza muziki ↗':mode==='image'?'Tengeneza picha ↗':'Tengeneza video ↗'}));startButton.addEventListener('click',()=>{const value=prompt.value.trim();if(!value){prompt.focus();hint.textContent='Tafadhali eleza kwanza unachotaka kutengeneza.';return}if(mode==='image'){hint.textContent='Utengenezaji wa picha bado haujaunganishwa. Kwa sasa unaweza kutengeneza video au muziki.';return}sessionStorage.setItem('mlimani_creator_draft',JSON.stringify({mode,prompt:value}));location.href='/production-studio.html?mode='+encodeURIComponent(mode)});
 })();
 (async function(){
  const box=document.getElementById('homeAccountStatus'),top=document.getElementById('topAccountActions');const token=localStorage.getItem('t')||'';
