@@ -1008,10 +1008,7 @@ app.get('/api/studio/music/estimate', need, async (req, res) => {
   res.json({ durationSeconds, billedMinutes: Math.ceil(durationSeconds / 60), customerPricePerMinuteTzs: rate, estimatedChargeTzs: charge, walletBalanceTzs: await pgCashWalletBalance(walletPool, req.user.id), enabled: Boolean(env.ELEVENLABS_API_KEY && rate > 0 && await pgCashWalletBalance(walletPool, req.user.id) >= charge) });
 });
 app.post('/api/studio/music', need, async (req, res) => {
-  const basePrompt = String(req.body?.prompt || '').trim().slice(0, 1200);
-  const lyrics = String(req.body?.lyrics || '').trim();
-  if (lyrics.length > 3200) return res.status(400).json({ error: 'Lyrics zimezidi urefu unaoruhusiwa. Punguza maandishi ya wimbo kisha ujaribu tena.' });
-  const prompt = (basePrompt + (lyrics ? '\n\nSing these lyrics exactly as written, preserving section labels and order:\n' + lyrics : '')).slice(0, 4000);
+  const prompt = String(req.body?.prompt || '').trim().slice(0, 4000);
   const durationSeconds = Math.max(15, Math.min(180, Math.round(Number(req.body?.durationSeconds) || 60)));
   const instrumental = req.body?.instrumental === true;
   if (prompt.length < 10) return res.status(400).json({ error: 'Andika maelezo ya muziki angalau herufi 10.' });
