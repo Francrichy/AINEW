@@ -11,6 +11,7 @@ export function registerStoryStudioRoutes(app, { need, env, studioS3, R2_BUCKET,
     return true;
   };
   const safeText = (value, max = 1200) => String(value || '').trim().slice(0, max);
+  const outlineUsage = new Map();
   const readJson = async key => {
     const object = await studioS3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }));
     return JSON.parse(await object.Body.transformToString());
@@ -130,6 +131,11 @@ export function registerStoryStudioRoutes(app, { need, env, studioS3, R2_BUCKET,
   });
 
   app.post('/api/story-studio/outline', need, async (req, res) => {
+    const now = Date.now();
+    const previous = (outlineUsage.get(req.user.id) || []).filter(timestamp => now - timestamp < 60 * 60 * 1000);
+    if (previous.length >= 10) return res.status(429).json({ error: 'Umeunda story outlines nyingi kwa saa hii. Jaribu tena baadaye.' });
+    if (outlineUsage.size > 5000) outlineUsage.clear();
+    outlineUsage.set(req.user.id, [...previous, now]);
     const story = safeText(req.body?.story, 10000);
     const language = req.body?.language === 'en' ? 'en' : 'sw';
     if (story.length < 30) return res.status(400).json({ error: 'Andika story yenye maelezo angalau herufi 30.' });
