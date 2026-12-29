@@ -1,163 +1,73 @@
 <!doctype html>
 <html lang="en">
 <head>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08070f">
-<meta name="description" content="Mlimani Labs Studio — create AI videos with motion and sound.">
-<title>Mlimani Labs Studio — Dream it. Create it.</title>
+<meta name="theme-color" content="#0b0b10">
+<meta name="description" content="Mlimani Labs Studio — your AI workspace for creating videos and music.">
+<title>Mlimani Labs Studio — Creator Workspace</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1">
 <style>
-:root{color-scheme:dark;--bg:#08070f;--panel:#11101a;--panel2:#191526;--line:#30283f;--muted:#aaa4b8;--text:#fbf9ff;--violet:#a78bfa;--pink:#ec8df6;--cyan:#7ce8f3}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 76% 0%,#342052 0,transparent 38%),radial-gradient(ellipse at 10% 45%,#17102a 0,transparent 36%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:inherit;text-decoration:none}button,input{font:inherit}.page{max-width:1440px;margin:auto;padding:0 34px}
-header{height:78px;display:flex;align-items:center;justify-content:space-between;gap:22px;border-bottom:1px solid #ffffff12}
-.brand{display:flex;align-items:center;gap:11px;font-weight:950;letter-spacing:.13em;font-size:1rem}.brand-mark{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#9b6cff,#e28ef4);color:#160d22;font-size:1.25rem;box-shadow:0 7px 25px #9b6cff55}.brand small{display:block;color:#a79bbd;font-size:.61rem;letter-spacing:.28em;margin-top:3px}
-nav{display:flex;align-items:center;gap:10px;color:#d2cadd;font-size:.88rem}nav a:hover{color:#fff}.nav-action{min-width:104px;padding:11px 17px;border-radius:12px;border:1px solid #4a3d5e;color:#eee8f8;font-weight:750;font-size:.84rem;text-align:center}.nav-action:hover{border-color:#a78bfa;background:#211a2c;color:#fff}
-.actions{display:flex;align-items:center;gap:10px}.action{display:inline-flex;align-items:center;justify-content:center;padding:11px 17px;border-radius:12px;border:1px solid #4a3d5e;color:#eee8f8;font-weight:750;font-size:.84rem}.action.primary{background:linear-gradient(105deg,#a78bfa,#e879f9);color:#170e21;border:0;box-shadow:0 8px 26px #a78bfa35}
-.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:42px;padding:64px 0 34px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:99px;border:1px solid #60477f;background:#241934;color:#dfc8ff;font-size:.7rem;letter-spacing:.13em;font-weight:850}
-h1{font-size:clamp(2.8rem,5.4vw,5.4rem);line-height:.99;letter-spacing:-.07em;margin:23px 0 18px;font-weight:900}h1 em{font-style:normal;background:linear-gradient(100deg,#c3a6ff,#ef9bf5 58%,#82e6f3);background-clip:text;-webkit-background-clip:text;color:transparent}
-.lead{font-size:1.08rem;line-height:1.7;color:#b9b2c6;max-width:590px;margin:0}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin:27px 0 22px}.hero-actions .action{padding:14px 19px}.trust{display:flex;gap:18px;flex-wrap:wrap;color:#aaa2b7;font-size:.77rem}.trust span{display:flex;align-items:center;gap:7px}
-.showreel{position:relative;min-height:440px;border:1px solid #74599a;border-radius:26px;overflow:hidden;background:#141020;box-shadow:0 30px 90px #0009,0 0 65px #9c67ff20;isolation:isolate}
-.showreel-art{position:absolute;inset:0;width:100%;height:100%;z-index:-2;background:radial-gradient(ellipse at 65% 35%,#f5b67b 0,#9a5e83 15%,transparent 38%),linear-gradient(135deg,#15152c 0%,#3b235e 42%,#d1788e 72%,#f4bd82 100%)}
-.showreel-art:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#090710 0%,transparent 60%),repeating-linear-gradient(115deg,transparent 0 55px,#ffffff08 56px 57px)}
-.orbit{position:absolute;width:62%;aspect-ratio:1;border:1px solid #ffffff25;border-radius:50%;right:7%;top:4%;box-shadow:0 0 70px #c89bff28;animation:orbit 35s linear infinite}
-.orbit:before,.orbit:after{content:"";position:absolute;border:1px solid #ffffff18;border-radius:50%;inset:12%}.orbit:after{inset:25%}
-.scene-silhouette{position:absolute;right:19%;bottom:-2%;width:38%;height:66%;border-radius:48% 48% 8% 8%;background:linear-gradient(130deg,#151020,#090810 65%);clip-path:polygon(37% 0,64% 0,73% 16%,100% 100%,0 100%,24% 20%);filter:drop-shadow(0 0 35px #160e2d)}
-.scene-silhouette:before{content:"";position:absolute;width:31%;height:23%;left:36%;top:-15%;border-radius:50%;background:linear-gradient(130deg,#b77d68,#543b50)}
-.scene-silhouette:after{content:"";position:absolute;left:30%;top:-18%;width:44%;height:23%;border-radius:50% 50% 15% 15%;background:#17101e}
-.showreel:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#08070f66,transparent 65%),linear-gradient(0deg,#08070f 0%,transparent 40%)}
-.reel-top{position:absolute;z-index:2;top:18px;left:18px;right:18px;display:flex;justify-content:space-between;gap:10px}.reel-tag{border:1px solid #ffffff35;background:#09081188;backdrop-filter:blur(12px);padding:8px 11px;border-radius:99px;font-size:.68rem;letter-spacing:.1em;color:#f1e8ff}.reel-play{position:absolute;z-index:2;left:50%;top:44%;transform:translate(-50%,-50%);width:70px;height:70px;border-radius:50%;display:grid;place-items:center;border:1px solid #ffffffb0;background:#120d20a8;color:white;font-size:1.4rem;box-shadow:0 0 0 12px #ffffff12}
-.reel-caption{position:absolute;z-index:2;left:25px;right:25px;bottom:24px}.reel-caption strong{display:block;font-size:1.55rem;letter-spacing:-.04em}.reel-caption span{color:#c8bfd5;font-size:.8rem}
-.showreel-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center center;z-index:1;background:#090811}
-.showreel-video:not([src]){display:none}
-.showreel-video{display:block}
-.showreel:after{z-index:2}
-.showcase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.showcase-card{position:relative;min-height:220px;overflow:hidden;border:1px solid #ffffff24;border-radius:18px;background:#11101a;isolation:isolate}
-.showcase-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
-.showcase-card:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#08070fe8);pointer-events:none}
-.showcase-card strong{position:absolute;z-index:1;left:16px;bottom:15px;font-size:.95rem;letter-spacing:.01em}
-@media(max-width:900px){.showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.showcase-grid{grid-template-columns:1fr}.showcase-card{min-height:210px}}
-.section{padding:48px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}.section-head h2{font-size:1.55rem;letter-spacing:-.04em;margin:0}.section-head p{color:var(--muted);margin:7px 0 0;font-size:.88rem}
-.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.mode{display:flex;gap:15px;align-items:flex-start;padding:21px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#171422,#100f17);transition:.2s}.mode:hover{transform:translateY(-4px);border-color:#8869b4}.mode-icon{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;background:#302044;color:#e5caff;font-size:1.35rem}.mode strong{display:block;margin:2px 0 6px}.mode p{margin:0;color:#a69fb3;font-size:.78rem;line-height:1.55}
-.prompt-card{margin:18px 0 0;padding:9px;border:1px solid #5c4775;border-radius:18px;background:#15111f;display:flex;gap:10px;box-shadow:0 12px 40px #0005}.prompt-card input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:white;padding:12px 14px}.prompt-card button{border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(100deg,#b99aff,#e9a0f4);color:#1a1025;font-weight:900;cursor:pointer}
-.benefits{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.benefit{padding:19px;border-radius:16px;border:1px solid var(--line);background:#11101a}.benefit b{display:block;margin-bottom:7px}.benefit p{margin:0;color:#a39caf;font-size:.8rem;line-height:1.55}
-.faq-list{display:grid;gap:10px}.faq-list details{border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#171422,#100f17);padding:16px 18px}.faq-list summary{cursor:pointer;font-weight:800;color:#f4edff;list-style:none;position:relative;padding-right:28px}.faq-list summary::-webkit-details-marker{display:none}.faq-list summary:after{content:"+";position:absolute;right:0;top:-3px;color:#c5a8ff;font-size:1.35rem}.faq-list details[open] summary:after{content:"−"}.faq-list p{color:#b6aec3;font-size:.86rem;line-height:1.7;margin:12px 0 2px}.faq-list strong{color:#fff}
-footer{border-top:1px solid #ffffff16;padding:24px 0 34px;color:#898296;font-size:.78rem;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
-@keyframes orbit{to{transform:rotate(360deg)}}
-@media(max-width:900px){.page{padding:0 22px}.hero{grid-template-columns:1fr;gap:28px;padding-top:42px}.hero-copy{max-width:760px}.showreel{min-height:390px}.modes,.benefits{grid-template-columns:1fr 1fr}nav{gap:15px}}
-@media(max-width:620px){.page{padding:0 15px}header{height:auto;min-height:66px;flex-wrap:wrap;padding:10px 0}.brand{font-size:.85rem}.brand-mark{width:34px;height:34px}.brand small{font-size:.55rem}nav{display:flex;order:3;width:100%;gap:7px;overflow-x:auto;padding:2px 0 5px}nav .nav-action{flex:1;min-width:0;white-space:nowrap;padding:9px 8px;font-size:.73rem}.actions{gap:6px}.action{font-size:.73rem;padding:9px 11px}.actions .help-link{display:none}.hero{padding:35px 0 20px;gap:22px}h1{font-size:clamp(2.55rem,12vw,3.7rem);margin:18px 0 13px}.lead{font-size:.94rem}.hero-actions{margin:20px 0 16px}.hero-actions .action{flex:1}.trust{gap:10px;font-size:.68rem}.showreel{min-height:270px;border-radius:19px}.reel-caption{left:16px;right:16px;bottom:17px}.reel-caption strong{font-size:1.15rem}.reel-play{width:55px;height:55px}.section{padding:34px 0}.section-head h2{font-size:1.3rem}.modes,.benefits{grid-template-columns:1fr}.mode{padding:16px}.prompt-card{display:grid;grid-template-columns:1fr}.prompt-card input{padding:12px 10px}.prompt-card button{width:100%}footer{font-size:.7rem}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
-
-.account-state{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;color:#f5d49a;font-size:.82rem}
-.account-state .account-label{border:1px solid #65421b;background:#21180e;border-radius:999px;padding:8px 10px;font-weight:750}
-.account-state .action{border:1px solid #65421b;background:#21180e;color:#ffd27a;border-radius:9px;padding:8px 10px;cursor:pointer}
-@media(max-width:720px){.account-state{justify-content:flex-start}.account-state .account-label{padding:6px 8px}}
-
-
-.contact-footer{border-top:1px solid #ffffff18;margin-top:40px;padding:34px 0 28px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(280px,1.2fr);gap:28px;color:var(--text)}
-.contact-footer h2{margin:0 0 8px;font-size:1.35rem}.contact-footer p{color:var(--muted);font-size:.88rem;line-height:1.6;margin:0}
-.contact-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.contact-form input,.contact-form textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:#100e18;color:var(--text);padding:12px;font:inherit}.contact-form textarea{grid-column:1/-1;min-height:110px;resize:vertical}.contact-form button{justify-self:start;border:0;border-radius:10px;padding:12px 20px;background:linear-gradient(105deg,#a78bfa,#e879f9);color:#170e21;font-weight:850;cursor:pointer}.contact-form button:disabled{opacity:.6;cursor:wait}.contact-status{grid-column:1/-1;min-height:1.2em;color:var(--muted);font-size:.85rem}.contact-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
-@media(max-width:700px){.contact-footer{grid-template-columns:1fr;gap:18px}.contact-form{grid-template-columns:1fr}.contact-form textarea,.contact-status{grid-column:auto}}
+:root{color-scheme:dark;--bg:#0b0b10;--panel:#12121a;--panel2:#171720;--line:#272733;--muted:#9292a3;--text:#f7f7fb;--purple:#a78bfa;--pink:#e879f9;--cyan:#7dd3fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}button,textarea{font:inherit}.app{min-height:100vh;display:grid;grid-template-columns:238px minmax(0,1fr)}
+.sidebar{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);background:#0e0e14;padding:24px 15px;display:flex;flex-direction:column;gap:26px}.brand{display:flex;align-items:center;gap:11px;padding:0 8px;font-weight:900;letter-spacing:.11em}.brand-mark{height:37px;width:37px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(140deg,var(--purple),var(--pink));color:#171020;font-size:18px}.brand small{display:block;font-size:9px;letter-spacing:.25em;color:#a5a2b3;margin-top:1px}.nav-label{padding:0 11px;color:#686879;font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;margin-bottom:7px}.nav{display:grid;gap:4px}.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#aaaaba;font-weight:600}.nav a:hover,.nav a.active{background:#211b2d;color:#f5edff}.nav a.active{box-shadow:inset 2px 0 var(--purple)}.nav-icon{width:19px;text-align:center;font-size:16px}.sidebar-bottom{margin-top:auto;display:grid;gap:12px}.help-card{padding:14px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#191523,#111119)}.help-card b{display:block;font-size:12px}.help-card p{font-size:11px;color:var(--muted);margin:5px 0 10px}.help-card a{font-size:11px;color:#d8c5ff;font-weight:700}.account-mini{padding:12px;border-top:1px solid var(--line);color:#aaaaba;font-size:11px;overflow-wrap:anywhere}
+.main{min-width:0;padding:0 42px 44px;max-width:1500px;width:100%;margin:0 auto}.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:15px}.breadcrumb{color:var(--muted);font-size:12px}.top-actions{display:flex;align-items:center;gap:10px}.quiet-link{color:#c4c2d0;font-size:12px;font-weight:650;padding:9px 12px}.outline-btn,.primary-btn{border:1px solid #393443;border-radius:10px;padding:10px 15px;color:#eeeaf5;background:#15141c;font-weight:750;font-size:12px;cursor:pointer}.primary-btn{border:0;background:linear-gradient(105deg,#a78bfa,#df8cf0);color:#1a1222;box-shadow:0 5px 18px #a78bfa20}.welcome{padding:38px 0 22px}.eyebrow{color:#c9b3ff;font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase}.welcome h1{font-size:clamp(27px,3vw,38px);letter-spacing:-.045em;line-height:1.12;margin:9px 0 7px}.welcome p{color:var(--muted);margin:0;font-size:13px}.workspace{border:1px solid #393244;background:linear-gradient(145deg,#171520,#12121a 72%);border-radius:19px;padding:21px;box-shadow:0 18px 60px #0003}.workspace-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.workspace-head h2{font-size:14px;margin:0}.workspace-head span{font-size:11px;color:var(--muted)}.mode-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.mode-tab{display:flex;align-items:center;gap:8px;border:1px solid #34313e;background:#111119;color:#aaa8b7;border-radius:10px;padding:9px 15px;font-weight:750;font-size:12px;cursor:pointer}.mode-tab[aria-pressed=true]{background:#2a2038;border-color:#8065ad;color:#f4eaff}.mode-tab .ico{font-size:15px}.prompt-wrap{border:1px solid #383443;background:#0d0d14;border-radius:13px;padding:14px}.prompt-wrap textarea{width:100%;min-height:112px;resize:vertical;background:transparent;border:0;outline:0;color:var(--text);font-size:14px;line-height:1.65}.prompt-wrap textarea::placeholder{color:#777586}.prompt-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #24232e;padding-top:12px}.prompt-hint{font-size:11px;color:#777586}.prompt-actions{display:flex;align-items:center;gap:10px}.prompt-actions .primary-btn{padding:11px 20px}.workspace-note{color:#777586;font-size:10px;margin:12px 2px 0}.section{padding-top:35px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:15px}.section-head h2{font-size:16px;letter-spacing:-.02em;margin:0}.section-head p{font-size:11px;color:var(--muted);margin:4px 0 0}.view-all{font-size:11px;color:#cbb7fa;font-weight:750}.quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.quick-card{position:relative;overflow:hidden;min-height:152px;border:1px solid var(--line);border-radius:14px;padding:16px;background:#14131c;display:flex;flex-direction:column;justify-content:space-between}.quick-card:before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;right:-50px;top:-65px;background:var(--glow);filter:blur(2px);opacity:.22}.quick-card>*{position:relative}.quick-card .card-icon{font-size:20px}.quick-card h3{font-size:13px;margin:12px 0 3px}.quick-card p{font-size:11px;color:var(--muted);margin:0}.quick-card .arrow{font-size:11px;color:#d9c8ff;font-weight:750;margin-top:13px}.quick-card.video{--glow:#a78bfa}.quick-card.music{--glow:#e879f9}.quick-card.images{--glow:#7dd3fc}.lower-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.panel{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:17px;min-width:0}.panel-title{font-size:13px;font-weight:800;margin:0 0 5px}.panel-sub{font-size:11px;color:var(--muted);margin:0}.project-empty{display:flex;align-items:center;gap:13px;padding:18px 0 2px}.empty-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#211b2d;color:#d8c4ff;font-size:18px}.project-empty b{font-size:12px}.project-empty p{font-size:11px;color:var(--muted);margin:3px 0 0}.wallet-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}.wallet-row strong{font-size:21px;letter-spacing:-.04em}.wallet-row span{font-size:10px;color:var(--muted)}.wallet-row a{font-size:11px;color:#d8c4ff;font-weight:750}.footer{display:flex;justify-content:space-between;gap:15px;color:#6f6e7d;font-size:10px;border-top:1px solid var(--line);padding-top:19px;margin-top:35px}
+@media(max-width:980px){.main{padding:0 25px 35px}.app{grid-template-columns:205px minmax(0,1fr)}.quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.app{display:block}.sidebar{position:relative;height:auto;padding:12px 15px;border-right:0;border-bottom:1px solid var(--line);gap:10px}.brand{padding:0 2px}.nav-label,.sidebar-bottom{display:none}.nav{display:flex;overflow-x:auto;padding-bottom:2px}.nav a{white-space:nowrap;padding:8px 10px;font-size:11px}.nav a:nth-child(n+4){display:none}.nav-icon{display:none}.main{padding:0 15px 28px}.topbar{height:57px}.welcome{padding:28px 0 18px}.workspace{padding:15px}.prompt-wrap textarea{min-height:105px}.prompt-foot{align-items:flex-start;flex-direction:column}.prompt-actions{width:100%;justify-content:space-between}.prompt-actions .primary-btn{flex:1}.quick-grid{grid-template-columns:1fr 1fr}.quick-card{min-height:137px;padding:13px}.lower-grid{grid-template-columns:1fr}.footer{font-size:9px}}
+@media(max-width:390px){.quick-grid{grid-template-columns:1fr}.top-actions .quiet-link{display:none}}
 </style>
 </head>
 <body>
-<div class="page">
-<header>
-<a class="brand" href="/"><span class="brand-mark">▶</span><span>MLIMANI <small>LABS STUDIO</small></span></a>
-<nav aria-label="Main navigation"><a class="nav-action" href="/">Home</a><a class="nav-action" href="/production-studio.html?mode=video">Create Video</a><a class="nav-action" href="/production-studio.html?mode=music">Create Music</a><a class="nav-action" href="/pricing.html">Bei</a><a class="nav-action" href="/contact.html">Contact Us</a></nav>
-<div class="account-state" id="homeAccountStatus"><span class="account-label">Inakagua akaunti...</span></div>
-</header>
-<main>
-<section class="hero">
-<div class="hero-copy">
-<div class="eyebrow">✦ THE AI CREATION STUDIO</div>
-<h1>Dream it.<br>Create it.<br><em>See it move.</em></h1>
-<p class="lead">Tengeneza video za biashara, matangazo na mitandao ya kijamii kwa urahisi kwa kutumia AI.</p>
-<div class="hero-actions"><a class="action primary" href="/production-studio.html?mode=video">Start Creating Video ↗</a><a class="action" href="/production-studio.html?mode=music">Create Music ↗</a></div>
-
+<div class="app">
+<aside class="sidebar">
+<a class="brand" href="/"><span class="brand-mark">✦</span><span>MLIMANI<small>LABS STUDIO</small></span></a>
+<div><div class="nav-label">Workspace</div><nav class="nav" aria-label="Workspace navigation">
+<a class="active" href="/" aria-current="page"><span class="nav-icon">⌂</span>Home / Create</a>
+<a href="/production-studio.html?mode=video"><span class="nav-icon">▣</span>AI Video</a>
+<a href="/production-studio.html?mode=music"><span class="nav-icon">♫</span>AI Music</a>
+<a href="#image-creator"><span class="nav-icon">▧</span>AI Images</a>
+<a href="/production-studio.html?mode=projects"><span class="nav-icon">▤</span>My Projects</a>
+<a href="/video-editor.html"><span class="nav-icon">✂</span>Video Editor</a>
+</nav></div>
+<div><div class="nav-label">Discover</div><nav class="nav"><a href="#inspiration"><span class="nav-icon">✧</span>Explore & Templates</a><a href="/pricing.html"><span class="nav-icon">◈</span>Pricing & Wallet</a><a href="/contact.html"><span class="nav-icon">↗</span>Contact Us</a></nav></div>
+<div class="sidebar-bottom"><div class="help-card"><b>Need a little inspiration?</b><p>Explore ideas and turn your next concept into something real.</p><a href="#inspiration">Explore creations →</a></div><div class="account-mini" id="homeAccountStatus">Checking account…</div></div>
+</aside>
+<main class="main">
+<header class="topbar"><div class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>Home</strong></div><div class="top-actions"><a class="quiet-link" href="/pricing.html">View plans</a><div id="topAccountActions"><a class="outline-btn" href="/login">Log in</a> <a class="primary-btn" href="/register">Sign up</a></div></div></header>
+<section class="welcome"><div class="eyebrow">YOUR CREATIVE SPACE</div><h1>What will you create today?</h1><p>Bring your ideas to life with AI video and music creation.</p></section>
+<section class="workspace" aria-label="AI creation prompt">
+<div class="workspace-head"><h2>Start with an idea</h2><span>One workspace. Multiple possibilities.</span></div>
+<div class="mode-tabs" role="group" aria-label="Choose creation type">
+<button class="mode-tab" type="button" data-mode="video" aria-pressed="true"><span class="ico">▣</span>Video</button>
+<button class="mode-tab" type="button" data-mode="music" aria-pressed="false"><span class="ico">♫</span>Music</button>
+<button class="mode-tab" type="button" data-mode="image" aria-pressed="false"><span class="ico">▧</span>Images</button>
 </div>
-<div class="showreel" id="showcase" aria-label="Mlimani AI homepage video showcase">
-<video class="showreel-video" src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/mlimani-video-28161aab-3ba6-40a4-9073-55aa79913a53%281%29.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Fashion video showcase"></video>
-
-</div>
+<div class="prompt-wrap"><textarea id="creatorPrompt" placeholder="Describe what you want to create…&#10;&#10;Example: A cinematic product advert with warm lighting, smooth camera movement and a confident Swahili voice-over."></textarea><div class="prompt-foot"><span class="prompt-hint" id="promptHint">Describe your video idea in Swahili or English.</span><div class="prompt-actions"><button class="outline-btn" type="button" id="clearPrompt">Clear</button><button class="primary-btn" type="button" id="startCreate">Continue to create ↗</button></div></div></div>
+<div class="workspace-note">You can explore the workspace first. Sign in or create an account when you're ready to generate.</div>
 </section>
-<section class="section" id="video-examples">
-<div class="section-head"><div><h2>Explore what you can create</h2></div></div>
-<div class="showcase-grid"><article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/mlimani-video-5c63bae9-a23b-4166-8d74-3eaa9c0f9a7c%281%29.mp4" autoplay muted loop playsinline preload="none"></video><strong>Ubunifu na Utengenezaji</strong></article>
-
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/FOREST.mp4" autoplay muted loop playsinline preload="none"></video><strong>Mandhari ya Misitu</strong></article>
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/NATURE.mp4" autoplay muted loop playsinline preload="none"></video><strong>Asili</strong></article>
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/SAVANA.mp4" autoplay muted loop playsinline preload="none"></video><strong>Mandhari ya Savana</strong></article>
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/BUSY%20URBAN.mp4" autoplay muted loop playsinline preload="none"></video><strong>Busy Urban</strong></article>
-<article class="showcase-card"><video src="https://pub-b84afb8925054ad98c58d39f31ccf30a.r2.dev/BUSY%20URBAN%202.mp4" autoplay muted loop playsinline preload="none"></video><strong>Busy Urban 2</strong></article>
-</div>
-</section>
-<section class="section">
-<div class="section-head"><div><h2>Made for creators and businesses</h2><p>From first idea to finished video.</p></div></div>
-<div class="benefits">
-<article class="benefit"><b>🎥 Cinematic storytelling</b><p>Build scenes, set the mood and guide the camera with natural-language prompts.</p></article>
-<article class="benefit"><b>🔊 Video with sound and motion</b><p>Create moving scenes with generated audio in one simple AI video workflow.</p></article>
-<article class="benefit"><b>✨ Simple creative workflow</b><p>Describe your idea, review your video settings, then create your video.</p></article>
-</div>
-</section>
-<section class="section faq" id="faq">
-<div class="section-head"><div><h2>Maswali ya mara kwa mara</h2><p>Jinsi ya kutumia Mlimani Labs Studio, hatua kwa hatua.</p></div></div>
-<div class="faq-list">
-<details><summary>Naanzaje kutumia Mlimani Labs Studio?</summary><p>Bonyeza <strong>Log in</strong> kuingia au fungua akaunti mpya. Kisha chagua <strong>Create Video</strong> kuanza kutengeneza video yako.</p></details>
-<details><summary>Ninawezaje kutengeneza video?</summary><p>Andika maelezo ya video unayotaka kwenye sehemu ya prompt. Unaweza kuandika kwa Kiswahili au Kiingereza. Eleza mhusika, kitendo, mazingira na sauti unayotaka.</p></details>
-<details><summary>Ninachaguaje ubora, muundo na urefu wa video?</summary><p>Kwenye mipangilio ya video, chagua ubora unaopatikana kwenye akaunti yako (480p, 768p, 1080p, 2K au 4K), muda wa sekunde 5, 10 au 15, na muundo wa video: wima kwa TikTok/Reels, mlalo kwa YouTube au mraba kwa mitandao ya kijamii. Mfumo utaonyesha makadirio ya gharama kabla hujathibitisha kutengeneza video.</p></details>
-<details><summary>Ninalipia lini video?</summary><p>Gharama ya video huonyeshwa kabla hujathibitisha uzalishaji. Unaweza kutumia salio lililopo kwenye Wallet. Kuongeza salio, tumia ClickPesa BillPay kwa kufuata maelekezo yanayoonekana kwenye sehemu ya Wallet. Baada ya kutuma malipo, wasilisha taarifa za muamala; salio litaongezwa baada ya malipo kuthibitishwa.</p></details>
-<details><summary>Ninaongezaje salio kwenye Wallet?</summary><p>Ingia kwenye akaunti yako, fungua Wallet kisha chagua Add Funds. Chagua mtandao au benki yako na fuata hatua zake hapa chini. Muhimu: tumia namba/jina sahihi la kampuni kwanza, kisha weka kumbukumbu ya malipo <strong>5046</strong> na kiasi unacholipa.</p>
-<p><strong>Airtel Money:</strong> Piga <strong>*150*60#</strong> → 5 (Lipia Bili) → 4 (Weka Namba ya Biashara) → namba ya malipo <strong>901030</strong> → kumbukumbu <strong>5046</strong> → kiasi → 1 (Kubali). Kwenye Airtel Money App: chagua Lipa Bili, tafuta ClickPesa, chagua CLICKPESA TANZANIA, weka kumbukumbu <strong>5046</strong> na kiasi, kisha thibitisha.</p>
-<p><strong>Mixx by Yas:</strong> Piga <strong>*150*01#</strong> → 4 (Lipia Bili) → 3 (Ingiza Namba ya Kampuni) → namba ya kampuni <strong>889999</strong> → kumbukumbu <strong>5046</strong> na kiasi → thibitisha. Kwenye app, chagua Kulipa Bili, tafuta ClickPesa-889999, weka kumbukumbu <strong>5046</strong> na kiasi, kisha thibitisha.</p>
-<p><strong>HaloPesa:</strong> Piga <strong>*150*88#</strong> → 4 (Lipia Bili) → 3 (Ingiza Namba ya Kampuni) → namba ya kampuni <strong>889999</strong> → kumbukumbu <strong>5046</strong> na kiasi → weka PIN na thibitisha. Kwenye app, chagua Lipia Bili, tafuta namba ya biashara <strong>889999</strong>, weka kumbukumbu <strong>5046</strong> na kiasi, kisha thibitisha.</p>
-<p><strong>CRDB SimBanking:</strong> Fungua app → Pata huduma zaidi → Malipo Zaidi → chagua kampuni <strong>CLICKPESA</strong> → weka kumbukumbu ya malipo <strong>5046</strong> → Pata Taarifa → hakiki bili, chagua akaunti na kiasi, kisha thibitisha.</p>
-<p>Baada ya kulipa, jaza kiasi, namba ya simu uliyotumia na ujumbe wa muamala kwenye fomu ya Wallet. Malipo yatakaguliwa na salio litaongezwa baada ya kuthibitishwa. Usimpe mtu PIN au OTP yako.</p></details>
-<details><summary>Nitapataje video yangu ikikamilika?</summary><p>Ukurasa wa Create Video utaonyesha video ikikamilika. Unaweza kuicheza na kuipakua kwenye kifaa chako.</p></details>
-<details><summary>Je, nikishindwa kutengeneza video nitapoteza fedha?</summary><p>Ikiwa uzalishaji utashindwa, mfumo una utaratibu wa kurejesha gharama kwenye Wallet au kufanya ukaguzi wa marejesho pale inapohitajika. Angalia hali ya Wallet na ujumbe wa kazi husika.</p></details>
-</div>
-</section>
-</main>
-<footer><span>© Mlimani Labs Studio</span><span>Dream it. Create it. Bring it to life.</span></footer>
-
-</div>
+<section class="section" id="inspiration"><div class="section-head"><div><h2>Choose your creative path</h2><p>Jump straight into the tool you need.</p></div><a class="view-all" href="/production-studio.html?mode=projects">My projects →</a></div>
+<div class="quick-grid">
+<a class="quick-card video" href="/production-studio.html?mode=video"><div class="card-icon">▣</div><div><h3>AI Video Creator</h3><p>Create cinematic videos from a prompt.</p><div class="arrow">Open video studio ↗</div></div></a>
+<a class="quick-card music" href="/production-studio.html?mode=music"><div class="card-icon">♫</div><div><h3>AI Music Creator</h3><p>Turn a musical idea into a song.</p><div class="arrow">Open music studio ↗</div></div></a>
+<a class="quick-card images" id="image-creator" href="#image-creator"><div class="card-icon">▧</div><div><h3>AI Image Creator</h3><p>Explore image creation as it becomes available.</p><div class="arrow">Image workspace ↗</div></div></a>
+</div></section>
+<section class="section lower-grid"><div class="panel"><h3 class="panel-title">Your recent projects</h3><p class="panel-sub">Your creations will be easy to find here.</p><div class="project-empty"><div class="empty-icon">▤</div><div><b>Pick up where you left off</b><p>Open My Projects to view your saved videos and creations.</p></div></div><a class="view-all" href="/production-studio.html?mode=projects">View My Projects →</a></div>
+<div class="panel"><h3 class="panel-title">Your workspace</h3><p class="panel-sub">Manage your account and creation balance.</p><div class="wallet-row"><div><strong>Wallet</strong><br><span>Credits and payments</span></div><a href="/pricing.html">View wallet & plans ↗</a></div></div></section>
+<footer class="footer"><span>© Mlimani Labs Studio</span><span>Dream it. Create it. Bring it to life.</span></footer>
+</main></div>
 <script>
 (function(){
- const form=document.getElementById('contactForm');if(!form)return;
- const status=document.getElementById('contactStatus'),button=form.querySelector('button[type="submit"]');
- form.addEventListener('submit',async event=>{
-  event.preventDefault();if(!form.reportValidity())return;
-  button.disabled=true;status.textContent='Tunatuma ujumbe wako...';
-  const values=Object.fromEntries(new FormData(form).entries());
-  try{
-   const response=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kutuma ujumbe.');
-   form.reset();status.textContent=data.message||'Asante! Ujumbe wako umepokelewa.';
-  }catch(error){status.textContent=error.message||'Imeshindikana kutuma ujumbe. Tafadhali jaribu tena.'}
-  finally{button.disabled=false}
- });
+ const prompt=document.getElementById('creatorPrompt'),hint=document.getElementById('promptHint');
+ const tabs=[...document.querySelectorAll('.mode-tab')];let mode='video';
+ const hints={video:'Describe your video idea in Swahili or English.',music:'Describe the song, genre, mood, vocals or instruments you imagine.',image:'Describe the image you would like to create.'};
+ tabs.forEach(tab=>tab.addEventListener('click',()=>{mode=tab.dataset.mode;tabs.forEach(item=>item.setAttribute('aria-pressed',String(item===tab)));hint.textContent=hints[mode];prompt.placeholder=mode==='music'?'Example: An uplifting Bongo Flava song with warm piano, amapiano-inspired rhythm and soulful Swahili vocals…':mode==='image'?'Example: A photorealistic cinematic portrait with beautiful studio lighting…':'Example: A cinematic product advert with warm lighting, smooth camera movement and a confident Swahili voice-over…';}));
+ document.getElementById('clearPrompt').addEventListener('click',()=>{prompt.value='';prompt.focus()});
+ document.getElementById('startCreate').addEventListener('click',()=>{const value=prompt.value.trim();if(!value){prompt.focus();hint.textContent='Please describe what you want to create first.';return}if(mode==='image'){hint.textContent='Image creation is not connected yet. You can currently create video or music.';return}sessionStorage.setItem('mlimani_creator_draft',JSON.stringify({mode,prompt:value}));location.href='/production-studio.html?mode='+encodeURIComponent(mode)});
+})();
+(async function(){
+ const box=document.getElementById('homeAccountStatus'),top=document.getElementById('topAccountActions');const token=localStorage.getItem('t')||'';
+ if(!token){box.textContent='Create freely. Sign in when you’re ready.';top.innerHTML='<a class="outline-btn" href="/login">Log in</a> <a class="primary-btn" href="/register">Sign up</a>';return}
+ try{const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json().catch(()=>({}));if(r.status===401||!d.loggedIn){localStorage.removeItem('t');box.textContent='Create freely. Sign in when you’re ready.';top.innerHTML='<a class="outline-btn" href="/login">Log in</a> <a class="primary-btn" href="/register">Sign up</a>';return}const name=String(d.name||d.email||'Your account').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));box.textContent='Signed in: '+name;top.innerHTML='<a class="outline-btn" href="/production-studio.html?mode=projects">My Projects</a>';}catch(e){box.textContent='Account status unavailable';}
 })();
 </script>
-
-<script>
-(async function refreshHomeAccountStatus(){
- const box=document.getElementById('homeAccountStatus');if(!box)return;
- const token=localStorage.getItem('t')||'';
- if(!token){box.innerHTML='<a class="action" href="/login">Log in</a> <a class="action" href="/register">Jisajili</a>';return}
- try{
-  const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-  const d=await r.json().catch(()=>({}));
-  if(r.status===401||!d.loggedIn){localStorage.removeItem('t');box.innerHTML='<a class="action" href="/login">Log in</a> <a class="action" href="/register">Jisajili</a>';return}
-  const label=String(d.name||d.email||'Akaunti').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  box.innerHTML='<span class="account-label">Umeingia: '+label+'</span> <a class="action" href="/production-studio.html?mode=projects">My Projects</a> <button class="action" id="homeLogout" type="button">Log out</button>';
-  document.getElementById('homeLogout').onclick=()=>{localStorage.removeItem('t');location.reload()};
- }catch(e){box.innerHTML='<a class="action" href="/login">Log in</a>'}
-})();
-</script>
-</body>
-</html>
+</body></html>
