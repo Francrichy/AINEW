@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808"><title>AI Story Studio | Mlimani Labs Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#080808;--panel:#141417;--line:#343036;--muted:#aaa5ae;--text:#f8f6f2;--gold:#f5a524;--orange:#ff6a3d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#3b210d 0,transparent 43%),var(--bg);color:var(--text);font:15px Inter,system-ui,sans-serif}
+header{height:68px;padding:0 26px;border-bottom:1px solid #292522;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:#090909ed;z-index:5}a{color:#ffd27a;text-decoration:none;font-weight:700}
+main{max-width:1240px;margin:auto;padding:28px 22px 60px}.hero{margin-bottom:24px}.eyebrow{color:#ffd27a;font-size:.75rem;font-weight:850;letter-spacing:.16em}.hero h1{font-size:clamp(30px,4vw,46px);margin:8px 0}.hero p,.muted,.help{color:var(--muted);line-height:1.55}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}.panel{background:linear-gradient(145deg,#171719,#0e0e10);border:1px solid var(--line);border-radius:17px;padding:18px;margin-bottom:16px}.panel h2{font-size:1.15rem;margin:0 0 7px}.step{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#30200f;color:#ffd27a;margin-right:7px}
+label{display:block;font-weight:750;margin:14px 0 6px}input,textarea,select{width:100%;padding:11px 12px;border:1px solid #49434d;border-radius:10px;background:#0b0b0d;color:#fff;font:inherit}textarea{min-height:130px;resize:vertical}
+.btn{border:1px solid #6b4a20;border-radius:10px;background:#241a0d;color:#ffd27a;padding:11px 14px;font:inherit;font-weight:800;cursor:pointer}.btn.primary{background:linear-gradient(105deg,var(--gold),var(--orange));color:#160e05;border:0}.btn:disabled{opacity:.55;cursor:wait}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.choice label{display:flex;align-items:center;gap:7px;border:1px solid #49434d;border-radius:10px;padding:9px 11px;margin:0;cursor:pointer}.choice input{width:auto}
+.char-list{display:grid;gap:9px;margin-top:12px}.char{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid #38343b;border-radius:12px;padding:9px;background:#0d0d0f}.char img{width:64px;height:68px;object-fit:cover;border-radius:8px;background:#222}.char strong{display:block}.char small{color:var(--muted);display:block;margin-top:3px;line-height:1.35}.char button{padding:7px 9px;font-size:.78rem}
+.status{margin-top:12px;padding:11px;border:1px solid #3b352c;background:#17130e;border-radius:10px;color:#f1dfbd;white-space:pre-wrap;line-height:1.45}.status.error{border-color:#7d3939;color:#ffc4c4}.hidden{display:none!important}
+.scene{border:1px solid #3b3530;border-radius:13px;padding:14px;margin-top:11px;background:#0e0e10}.scene-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.scene-head strong{color:#ffd27a}.scene p{color:#ddd7d0;line-height:1.5}.scene textarea{min-height:85px}.scene-characters{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.scene-characters label{display:flex;align-items:center;gap:6px;border:1px solid #48404b;border-radius:999px;padding:6px 9px;font-size:.8rem;margin:0}.scene-characters input{width:auto}
+.project-row{padding:10px;border-bottom:1px solid #302c32}.project-row:last-child{border-bottom:0}
+.note{font-size:.82rem;color:#aaa5ae}.preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.preview img{width:74px;height:80px;object-fit:cover;border-radius:9px;border:1px solid #4a424a}
+@media(max-width:850px){.layout{grid-template-columns:1fr}header{padding:0 14px}main{padding:18px 12px 40px}}
+</style>
+</head>
+<body>
+<header><a href="/production-studio.html?mode=video">← Mlimani Labs Studio</a><strong>AI STORY STUDIO</strong><a href="/production-studio.html?mode=projects#projects">My Projects</a></header>
+<main>
+<section class="hero"><div class="eyebrow">MLIMANI LABS STUDIO · LONG-FORM STORY WORKFLOW</div><h1>AI Story Studio</h1><p>Tengeneza wahusika wanaotambulika, gawa story katika clips za sekunde 15, na hifadhi muendelezo wa kila scene.</p></section>
+<div class="layout">
+<aside>
+<section class="panel">
+<h2><span class="step">1</span>Character Studio</h2>
+<p class="help">Tengeneza character kwa AI au pakia picha zako. Unaweza kuongeza picha hadi 5 za angles tofauti kwa character mmoja.</p>
+<div class="choice"><label><input type="radio" name="mode" value="ai" checked> Tengeneza kwa AI</label><label><input type="radio" name="mode" value="upload"> Upload picha</label></div>
+<label for="charName">Jina la character</label><input id="charName" maxlength="70" placeholder="Mfano: Juma">
+<label for="charDescription">Maelezo ya character</label><textarea id="charDescription" placeholder="Umri, sura, ngozi, nywele, mwili, mavazi, sauti/personality na mambo yasiyopaswa kubadilika..."></textarea>
+<div id="aiCharacterFields"><p class="note">AI itatengeneza picha ya reference kutokana na maelezo haya. Unaweza kuongeza picha nyingine baada ya hapo.</p></div>
+<div id="uploadCharacterFields" class="hidden"><label for="charPhotos">Pakia picha (JPG, PNG, WEBP; hadi 5)</label><input id="charPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple><div id="photoPreview" class="preview"></div><p class="note">Pakia picha yako mwenyewe au ya mwigizaji mwenye ruhusa ya matumizi.</p></div>
+<div class="actions"><button class="btn primary" id="saveCharacter">Hifadhi Character</button></div>
+<div id="characterStatus" class="status" aria-live="polite">Tengeneza au pakia character wa kwanza.</div>
+<div id="characterList" class="char-list"></div>
+</section>
+<section class="panel"><h2><span class="step">2</span>Story Projects</h2><p class="help">Miradi ya story uliyohifadhi kwenye akaunti yako.</p><div id="projectList" class="note">Inapakia...</div></section>
+</aside>
+<div>
+<section class="panel">
+<h2><span class="step">3</span>Story Builder</h2>
+<p class="help">Bandika story nzima. AI itaigawa katika scenes zinazofuatana za sekunde 15 kila moja.</p>
+<label for="storyTitle">Jina la story (hiari)</label><input id="storyTitle" maxlength="100" placeholder="Mfano: Siri ya Kijiji">
+<label for="storyText">Story nzima</label><textarea id="storyText" style="min-height:190px" placeholder="Andika story yako hapa. Eleza mwanzo, wahusika, matukio na mwisho..."></textarea>
+<div class="actions"><button class="btn primary" id="makeScenes">Gawa story katika scenes za sekunde 15</button><button class="btn" id="clearStory">Futa</button></div>
+<div id="storyStatus" class="status" aria-live="polite">Baada ya kuunda characters, unaweza kuanza kupanga story.</div>
+</section>
+<section class="panel hidden" id="scenePanel">
+<h2><span class="step">4</span>Scene Timeline & Character Lock</h2>
+<p class="help">Chagua characters wanaoonekana katika kila scene. Character description na reference images zitaunganishwa kwenye prompt ya scene ili kusaidia consistency.</p>
+<div id="sceneList"></div>
+<div class="actions"><button class="btn primary" id="saveStory">Hifadhi Story Project</button></div>
+<div id="saveStatus" class="status" aria-live="polite">Story project bado haijahifadhiwa.</div>
+</section>
+<section class="panel"><h2>Muendelezo wa character</h2><p class="help">Kila scene ina kumbukumbu ya continuity kutoka scene iliyotangulia. Character Lock itajumuisha uso, umbo, mavazi, sauti/personality na reference images zilizohifadhiwa. Hatua hii inatengeneza storyboard na prompts; kupeleka reference images moja kwa moja kwenye video generation ni hatua inayofuata ya integration na video provider.</p></section>
+</div>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const token = () => localStorage.getItem('t') || '';
+let characters = [], scenes = [], generatedTitle = '';
+let uploadedKeys = [];
+async function api(path, options={}) {
+  const headers = { ...(options.headers||{}), Authorization: 'Bearer '+token() };
+  if (options.body && !(options.body instanceof FormData)) headers['Content-Type']='application/json';
+  const response = await fetch(path,{...options,headers});
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(data.error || 'Ombi halikufanikiwa.');
+  return data;
+}
+function status(id,message,error=false){$(id).textContent=message;$(id).classList.toggle('error',error);}
+function currentMode(){return document.querySelector('input[name="mode"]:checked').value;}
+document.querySelectorAll('input[name="mode"]').forEach(el=>el.addEventListener('change',()=>{
+  $('aiCharacterFields').classList.toggle('hidden',currentMode()!=='ai');
+  $('uploadCharacterFields').classList.toggle('hidden',currentMode()!=='upload');
+}));
+$('charPhotos').addEventListener('change',()=>{
+  const files=[...$('charPhotos').files].slice(0,5); $('photoPreview').innerHTML='';
+  files.forEach(file=>{const img=document.createElement('img');img.alt='Picha ya reference';img.src=URL.createObjectURL(file);$('photoPreview').append(img);});
+});
+async function uploadReference(file){
+  const prepared=await api('/api/story-studio/characters/upload',{method:'POST',body:JSON.stringify({contentType:file.type,sizeBytes:file.size})});
+  const put=await fetch(prepared.uploadUrl,{method:'PUT',headers:prepared.headers,body:file});
+  if(!put.ok) throw new Error('Picha haikuweza kupakiwa. Jaribu tena.');
+  return prepared.key;
+}
+async function generateCharacterImage(description){
+  const result=await api('/api/image',{method:'POST',body:JSON.stringify({prompt:'Photorealistic cinematic character reference portrait, full head and shoulders, neutral simple background. Keep one clearly identifiable person. Character details: '+description})});
+  const image=result.image;
+  const blob=await (await fetch(image)).blob();
+  const file=new File([blob],'character-reference.png',{type:blob.type||'image/png'});
+  return uploadReference(file);
+}
+$('saveCharacter').addEventListener('click',async()=>{
+  const name=$('charName').value.trim(), description=$('charDescription').value.trim(), mode=currentMode();
+  if(!token()){status('characterStatus','Tafadhali ingia kwenye akaunti yako kwanza.',true);return;}
+  if(name.length<2||description.length<8){status('characterStatus','Weka jina na maelezo ya character.',true);return;}
+  $('saveCharacter').disabled=true;status('characterStatus',mode==='ai'?'AI inatengeneza picha ya character...':'Inapakia picha za reference...');
+  try{
+    let keys=[];
+    if(mode==='ai') keys.push(await generateCharacterImage(description));
+    else{
+      const files=[...$('charPhotos').files].slice(0,5);
+      if(!files.length) throw new Error('Chagua angalau picha moja.');
+      for(const file of files) keys.push(await uploadReference(file));
+    }
+    const result=await api('/api/story-studio/characters',{method:'POST',body:JSON.stringify({name,description,mode,imageKeys:keys})});
+    characters.unshift(result.character);renderCharacters();status('characterStatus','Character '+name+' amehifadhiwa. Reference images: '+keys.length+'.');
+    $('charName').value='';$('charDescription').value='';$('charPhotos').value='';$('photoPreview').innerHTML='';
+  }catch(error){status('characterStatus',error.message,true);}finally{$('saveCharacter').disabled=false;}
+});
+function renderCharacters(){
+  const host=$('characterList');host.innerHTML='';
+  if(!characters.length){host.textContent='Bado hujahifadhi character.';return;}
+  characters.forEach(ch=>{
+    const item=document.createElement('div');item.className='char';
+    const img=document.createElement('img');img.alt=ch.name;img.src=ch.referenceImages?.[0]?.url||'';
+    const info=document.createElement('div');const strong=document.createElement('strong');strong.textContent=ch.name;const small=document.createElement('small');small.textContent=(ch.mode==='upload'?'Uploaded reference':'AI character')+' · '+(ch.imageKeys?.length||0)+' picha';info.append(strong,small);
+    const del=document.createElement('button');del.className='btn';del.textContent='Futa';del.addEventListener('click',async()=>{if(!confirm('Ufute '+ch.name+'?'))return;try{await api('/api/story-studio/characters/'+ch.id,{method:'DELETE'});characters=characters.filter(x=>x.id!==ch.id);renderCharacters();renderScenes();}catch(e){alert(e.message);}});
+    item.append(img,info,del);host.append(item);
+  });
+}
+function renderScenes(){
+  $('scenePanel').classList.toggle('hidden',!scenes.length);
+  const host=$('sceneList');host.innerHTML='';
+  scenes.forEach((scene,index)=>{
+    const card=document.createElement('article');card.className='scene';
+    const head=document.createElement('div');head.className='scene-head';const title=document.createElement('strong');title.textContent='Scene '+(index+1)+' · 00:15';const count=document.createElement('span');count.className='note';count.textContent='Sekunde 15';head.append(title,count);
+    const summary=document.createElement('p');summary.textContent=scene.summary;
+    const promptLabel=document.createElement('label');promptLabel.textContent='Visual prompt';const prompt=document.createElement('textarea');prompt.value=scene.visualPrompt;prompt.addEventListener('input',()=>scene.visualPrompt=prompt.value);
+    const dialogueLabel=document.createElement('label');dialogueLabel.textContent='Dialogue / narration';const dialogue=document.createElement('textarea');dialogue.value=scene.dialogue||'';dialogue.addEventListener('input',()=>scene.dialogue=dialogue.value);
+    const continuity=document.createElement('p');continuity.className='note';continuity.textContent='Continuity: '+(scene.continuity||'Endelea na hali ya scene iliyotangulia.');
+    const charLabel=document.createElement('label');charLabel.textContent='Characters katika scene hii';
+    const picks=document.createElement('div');picks.className='scene-characters';
+    characters.forEach(ch=>{const label=document.createElement('label');const input=document.createElement('input');input.type='checkbox';input.checked=(scene.characterIds||[]).includes(ch.id);input.addEventListener('change',()=>{scene.characterIds=scene.characterIds||[];scene.characterIds=input.checked?[...new Set([...scene.characterIds,ch.id])]:scene.characterIds.filter(id=>id!==ch.id);});label.append(input,document.createTextNode(ch.name));picks.append(label);});
+    if(!characters.length){const no=document.createElement('p');no.className='note';no.textContent='Tengeneza character kwanza ili uweze kumchagua hapa.';picks.append(no);}
+    card.append(head,summary,promptLabel,prompt,dialogueLabel,dialogue,continuity,charLabel,picks);host.append(card);
+  });
+}
+$('makeScenes').addEventListener('click',async()=>{
+  if(!token()){status('storyStatus','Tafadhali ingia kwanza.',true);return;}
+  const story=$('storyText').value.trim();if(story.length<30){status('storyStatus','Story iwe na maelezo angalau herufi 30.',true);return;}
+  $('makeScenes').disabled=true;status('storyStatus','AI inachambua story na kuunda scenes za sekunde 15...');
+  try{const result=await api('/api/story-studio/outline',{method:'POST',body:JSON.stringify({story,language:'sw'})});scenes=result.scenes;generatedTitle=result.title; if(!$('storyTitle').value.trim())$('storyTitle').value=generatedTitle;renderScenes();status('storyStatus','Imetengenezwa scenes '+scenes.length+'. Chagua characters kwa kila scene, kagua prompts kisha hifadhi.');}
+  catch(error){status('storyStatus',error.message,true);}finally{$('makeScenes').disabled=false;}
+});
+$('clearStory').addEventListener('click',()=>{$('storyText').value='';scenes=[];renderScenes();status('storyStatus','Story imeondolewa.');});
+$('saveStory').addEventListener('click',async()=>{
+  if(!scenes.length)return; $('saveStory').disabled=true;status('saveStatus','Inahifadhi story project...');
+  try{
+    const byId=new Map(characters.map(ch=>[ch.id,ch]));
+    const preparedScenes=scenes.map(scene=>{
+      const selected=(scene.characterIds||[]).map(id=>byId.get(id)).filter(Boolean);
+      const lock=selected.map(ch=>'CHARACTER LOCK — '+ch.name+': '+ch.description+' Reference image keys: '+(ch.imageKeys||[]).join(', ')).join('\n');
+      return {...scene,selectedCharacters:selected.map(ch=>({id:ch.id,name:ch.name,description:ch.description,imageKeys:ch.imageKeys})),generationPrompt:[scene.visualPrompt,scene.continuity,lock,'Maintain exact identity, facial features, body shape and costume continuity across every 15-second clip.'].filter(Boolean).join('\n\n')};
+    });
+    const result=await api('/api/story-studio/projects',{method:'POST',body:JSON.stringify({title:$('storyTitle').value.trim()||generatedTitle||'Story mpya',story:$('storyText').value,characters:characters.map(c=>c.id),scenes:preparedScenes})});
+    status('saveStatus','Story imehifadhiwa. Project ID: '+result.project.id+'. Scenes: '+result.project.scenesCount+'.');loadProjects();
+  }catch(error){status('saveStatus',error.message,true);}finally{$('saveStory').disabled=false;}
+});
+async function loadCharacters(){try{const result=await api('/api/story-studio/characters');characters=result.characters||[];renderCharacters();}catch(e){status('characterStatus',e.message,true);}}
+async function loadProjects(){try{const result=await api('/api/story-studio/projects');const host=$('projectList');host.innerHTML='';if(!result.projects?.length){host.textContent='Bado hakuna story project.';return;}result.projects.forEach(p=>{const row=document.createElement('div');row.className='project-row';const b=document.createElement('strong');b.textContent=p.title;const small=document.createElement('div');small.className='note';small.textContent=(p.scenesCount||0)+' scenes · '+new Date(p.updatedAt).toLocaleString();row.append(b,small);host.append(row);});}catch(e){$('projectList').textContent=e.message;}}
+if(!token()){status('characterStatus','Ingia kwanza ili kuhifadhi characters na story zako.',true);status('storyStatus','Ingia kwenye akaunti yako kuanza.');}else{loadCharacters();loadProjects();}
+</script>
+</body></html>
