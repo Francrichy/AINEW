@@ -219,15 +219,17 @@ $('estimateStory').addEventListener('click',async()=>{
   $('estimateStory').disabled=true;status('generationStatus','Inakagua bei na salio la clips '+scenes.length+'...');
   try{
     const query=new URLSearchParams({prompt:'Mlimani Story Studio 15-second scene',durationSeconds:'15',resolution:$('storyResolution').value,aspectRatio:'16:9'});
+    const pendingScenes=scenes.filter(scene=>scene.videoStatus!=='saved');
+    if(!pendingScenes.length){batchEstimate=null;$('generateStory').disabled=true;return status('generationStatus','Scenes zote tayari zimetengenezwa na kuhifadhiwa My Projects.');}
     const estimate=await api('/api/studio/pika/estimate?'+query.toString());
     const subscription=estimate.billingMode==='subscription';
     const perClip=Number(subscription?estimate.estimatedChargeCredits:estimate.estimatedChargeTzs||0);
-    const total=perClip*scenes.length;
+    const total=perClip*pendingScenes.length;
     const balance=Number(subscription?estimate.walletBalanceCredits:estimate.walletBalanceTzs||0);
     const enough=balance>=total;
-    batchEstimate={...estimate,total,perClip,enough,sceneCount:scenes.length};
+    batchEstimate={...estimate,total,perClip,enough,sceneCount:pendingScenes.length};
     const unit=subscription?'credits':'TZS';
-    status('generationStatus','Clips: '+scenes.length+' × 15 sec = '+(scenes.length*15)+' sec. Gharama kwa clip: '+perClip.toLocaleString()+' '+unit+'. Jumla: '+total.toLocaleString()+' '+unit+'. Salio: '+balance.toLocaleString()+' '+unit+'. '+(estimate.note||(!enough?'Salio halitoshi kwa story nzima.':'Tayari kwa uthibitisho.')));
+    status('generationStatus','Clips zilizobaki: '+pendingScenes.length+' × 15 sec = '+(pendingScenes.length*15)+' sec. Gharama kwa clip: '+perClip.toLocaleString()+' '+unit+'. Jumla: '+total.toLocaleString()+' '+unit+'. Salio: '+balance.toLocaleString()+' '+unit+'. '+(estimate.note||(!enough?'Salio halitoshi kwa story nzima.':'Tayari kwa uthibitisho.')));
     $('generateStory').disabled=!(estimate.enabled&&enough);
   }catch(error){batchEstimate=null;$('generateStory').disabled=true;status('generationStatus',error.message,true);}
   finally{$('estimateStory').disabled=false;}
@@ -235,12 +237,13 @@ $('estimateStory').addEventListener('click',async()=>{
 $('generateStory').addEventListener('click',async()=>{
   if(!batchEstimate||!batchEstimate.enabled||!batchEstimate.enough)return;
   const unit=batchEstimate.billingMode==='subscription'?'credits':'TZS';
-  if(!confirm('Unakaribia kutengeneza '+scenes.length+' clips za sekunde 15. Gharama ya juu iliyokadiriwa: '+batchEstimate.total.toLocaleString()+' '+unit+'. Kila clip itatozwa kivyake. Endelea?'))return;
+  if(!confirm('Unakaribia kutengeneza '+batchEstimate.sceneCount+' clips za sekunde 15. Gharama ya juu iliyokadiriwa: '+batchEstimate.total.toLocaleString()+' '+unit+'. Kila clip itatozwa kivyake. Endelea?'))return;
   $('generateStory').disabled=true;$('estimateStory').disabled=true;
   let completed=0;
   try{
     for(let index=0;index<scenes.length;index++){
       const scene=scenes[index];
+      if(scene.videoStatus==='saved')continue;
       const selected=(scene.characterIds||[]).map(id=>characters.find(ch=>ch.id===id)).filter(Boolean);
       if((characters.length>0)&&!selected.length)throw new Error('Scene '+(index+1)+' haina character aliyechaguliwa. Chagua character kwa kila scene kwanza.');
       status('generationStatus','Inatengeneza scene '+(index+1)+'/'+scenes.length+'. Clips zilizokamilika: '+completed+'. Usifunge ukurasa.');
@@ -268,7 +271,7 @@ $('generateStory').addEventListener('click',async()=>{
   finally{$('generateStory').disabled=false;$('estimateStory').disabled=false;}
 });
 async function loadCharacters(){try{const result=await api('/api/story-studio/characters');characters=result.characters||[];renderCharacters();}catch(e){status('characterStatus',e.message,true);}}
-async function loadProjects(){try{const result=await api('/api/story-studio/projects');const host=$('projectList');host.innerHTML='';if(!result.projects?.length){host.textContent='Bado hakuna story project.';return;}result.projects.forEach(p=>{const row=document.createElement('div');row.className='project-row';const b=document.createElement('strong');b.textContent=p.title;const small=document.createElement('div');small.className='note';small.textContent=(p.scenesCount||0)+' scenes · '+new Date(p.updatedAt).toLocaleString();row.append(b,small);host.append(row);});}catch(e){$('projectList').textContent=e.message;}}
+async function loadProjects(){try{const result=await api('/api/story-studio/projects');const host=$('projectList');host.innerHTML='';if(!result.projects?.length){host.textContent='Bado hakuna story project.';return;}result.projects.forEach(p=>{const row=document.createElement('div');row.className='project-row';const b=document.createElement('strong');b.textContent=p.title;const small=document.createElement('div');small.className='note';small.textContent=(p.scenesCount||0)+' scenes · '+new Date(p.updatedAt).toLocaleString();const open=document.createElement('button');open.className='btn';open.textContent='Fungua';open.addEventListener('click',async()=>{try{const detail=await api('/api/story-studio/projects/'+p.id);const project=detail.project;currentProjectId=project.id;$('storyTitle').value=project.title||'';$('storyText').value=project.story||'';scenes=project.scenes||[];generatedTitle=project.title||'';renderScenes();batchEstimate=null;$('generateStory').disabled=true;status('storyStatus','Story project imefunguliwa. Scenes '+scenes.length+'.');status('saveStatus','Project iliyopo: '+project.id);status('generationStatus','Project imefunguliwa. Kadiria gharama ya scenes ambazo bado hazijahifadhiwa.');window.scrollTo({top:0,behavior:'smooth'});}catch(e){alert(e.message);}});row.append(b,small,open);host.append(row);});}catch(e){$('projectList').textContent=e.message;}}
 if(!token()){status('characterStatus','Ingia kwanza ili kuhifadhi characters na story zako.',true);status('storyStatus','Ingia kwenye akaunti yako kuanza.');}else{loadCharacters();loadProjects();}
 </script>
 </body></html>
