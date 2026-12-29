@@ -46,10 +46,10 @@ export function registerStudioAcestepRoutes(app, deps) {
   } = deps;
 
 
-  const FREE_MUSIC_SONGS = 1;
+  const FREE_MUSIC_SONGS = 3;
   const MAX_MUSIC_DURATION_SECONDS = 300;
   const isMusicAdmin = user => String(user?.email || '').trim().toLowerCase() === 'francrichy@gmail.com';
-  const MUSIC_PLAN_LIMITS = { starter: 10, standard: 20, pro: 50, enterprise: 50 };
+  const MUSIC_PLAN_LIMITS = { starter: 15, standard: 30, pro: 50, enterprise: 50 };
   const eatPeriod = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
   let quotaSchemaPromise;
   const ensureQuotaSchema = () => {
@@ -127,7 +127,7 @@ export function registerStudioAcestepRoutes(app, deps) {
       plan: 'free', planKey: 'free', planName: 'Bure',
       songLimit: FREE_MUSIC_SONGS, usedSongs,
       remainingSongs: Math.max(0, FREE_MUSIC_SONGS - usedSongs),
-      periodKey, downloads: 'one-per-song',
+      periodKey, downloads: 'one-per-month',
     };
   }
 
@@ -177,7 +177,7 @@ export function registerStudioAcestepRoutes(app, deps) {
           [userId, periodKey],
         );
         if (Number(free.rows[0]?.used_songs || 0) >= FREE_MUSIC_SONGS) {
-          const error = new Error('Umetumia wimbo wako 1 wa bure wa mwezi huu. Chagua mpango wa Starter, Standard au Pro ili kuendelea.');
+          const error = new Error('Umetumia nyimbo zote 3 za bure za mwezi huu. Chagua mpango wa Starter, Standard au Pro ili kuendelea.');
           error.status = 429; throw error;
         }
         await client.query(
