@@ -112,6 +112,9 @@ app.use(express.json({
 app.use(['/studio.html', '/production-studio.html'], (_req, res, next) => { res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate'); res.setHeader('Pragma', 'no-cache'); res.setHeader('Expires', '0'); next(); });
 app.get('/register', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'register.html')));
 app.get('/login', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'login.html')));
+// Serve pinned FFmpeg browser assets from this origin so module workers are not blocked as cross-origin CDN workers.
+app.use('/assets/ffmpeg/ffmpeg', express.static(path.join(__dirname, 'node_modules', '@ffmpeg', 'ffmpeg', 'dist', 'esm'), { maxAge: '1d' }));
+app.use('/assets/ffmpeg/core', express.static(path.join(__dirname, 'node_modules', '@ffmpeg', 'core', 'dist', 'umd'), { maxAge: '1d' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Public Contact Us form. The destination and mail-provider credentials stay server-side.
