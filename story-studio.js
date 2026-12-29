@@ -74,7 +74,7 @@ export function registerStoryStudioRoutes(app, { need, env, studioS3, R2_BUCKET,
     try {
       for (const key of imageKeys) {
         const head = await studioS3.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key: key }));
-        if (String(head.Metadata?.owner || '') !== String(req.user.id) || head.Metadata?.purpose !== 'story-character-reference') {
+        if (String(head.Metadata?.owner || '') !== String(req.user.id) || head.Metadata?.purpose !== 'story-character-reference' || Number(head.ContentLength || 0) < 1 || Number(head.ContentLength || 0) > 10 * 1024 * 1024 || Number(head.Metadata?.['expected-size'] || 0) !== Number(head.ContentLength || 0)) {
           return res.status(403).json({ error: 'Picha ya reference haijathibitishwa.' });
         }
       }
@@ -120,7 +120,7 @@ export function registerStoryStudioRoutes(app, { need, env, studioS3, R2_BUCKET,
         body: JSON.stringify({
           model: 'google/gemini-2.5-flash',
           temperature: 0.35,
-          max_tokens: 5000,
+          max_tokens: 9000,
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: language === 'en'
@@ -136,7 +136,7 @@ export function registerStoryStudioRoutes(app, { need, env, studioS3, R2_BUCKET,
       let raw = payload.choices?.[0]?.message?.content || '';
       raw = raw.replace(/^\u0060{3}(?:json)?\s*/i, '').replace(/\s*\u0060{3}$/,'').trim();
       const parsed = JSON.parse(raw);
-      const scenes = Array.isArray(parsed.scenes) ? parsed.scenes.slice(0, 30).map((scene, index) => ({
+      const scenes = Array.isArray(parsed.scenes) ? parsed.scenes.slice(0, 120).map((scene, index) => ({
         id: randomUUID(), number: index + 1, durationSeconds: 15,
         summary: safeText(scene.summary, 600),
         visualPrompt: safeText(scene.visualPrompt, 1600),
