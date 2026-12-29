@@ -149,49 +149,44 @@ $('localFiles').addEventListener('change',e=>{for(const f of e.target.files||[])
 $('refresh').onclick=loadProjects;
 async function getFfmpeg(){
  if(ffmpeg)return ffmpeg;
- status('Hatua 1/3: Inaandaa injini ya kuunganisha...');
+ status('Hatua 1/3: Inaandaa injini ya kuunganisha kutoka kwenye seva ya Mlimani...');
  $('progress').value=0;
- const cdns=['https://cdn.jsdelivr.net/npm','https://unpkg.com'];
- async function importFromCdn(packagePath,label){
-  let lastError;
-  for(const cdn of cdns){
-   try{status('Hatua 1/3: Inapakia '+label+'...');return await import(cdn+'/'+packagePath)}
-   catch(error){lastError=error}
-  }
-  throw new Error('Imeshindwa kupakia '+label+' kutoka CDN zote. '+(lastError?.message||''));
+ const engineModuleUrl='/assets/ffmpeg/ffmpeg/index.js';
+ let engine;
+ try{
+  status('Hatua 1/3: Inapakia moduli na Worker ya FFmpeg...');
+  const {FFmpeg}=await import(engineModuleUrl);
+  engine=new FFmpeg();
+  engine.on('log',({message})=>{
+   if(message)status('Hatua 3/3: FFmpeg — '+String(message).slice(0,180));
+  });
+  engine.on('progress',({progress})=>{
+   const percent=Math.max(0,Math.min(99,Math.round((progress||0)*100)));
+   $('progress').value=20+Math.round(percent*.79);
+   status('Hatua 3/3: Inaunganisha clips... '+percent+'%');
+  });
+  const loadConfig={
+   coreURL:'/assets/ffmpeg/core/ffmpeg-core.js',
+   wasmURL:'/assets/ffmpeg/core/ffmpeg-core.wasm',
+   classWorkerURL:'/assets/ffmpeg/ffmpeg/worker.js'
+  };
+  status('Hatua 1/3: Inawasha injini ya FFmpeg na Worker...');
+  let timeoutId;
+  try{
+   await Promise.race([
+    engine.load(loadConfig),
+    new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('FFmpeg haikuwaka ndani ya dakika 2. Angalia intaneti, nafasi ya kumbukumbu na ruhusa za browser, kisha jaribu tena.')),120000)})
+   ]);
+  }finally{clearTimeout(timeoutId)}
+  ffmpeg=engine;
+  status('Hatua 1/3: FFmpeg imewaka tayari.');
+  return engine;
+ }catch(error){
+  try{engine?.terminate()}catch{}
+  ffmpeg=null;
+  const detail=error?.message||String(error);
+  throw new Error('Imeshindikana kuwasha FFmpeg. '+detail+' Hakuna video original iliyobadilishwa.');
  }
- async function loadAsset(filePath,mime,label){
-  let lastError;
-  for(const cdn of cdns){
-   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
-   try{
-    status('Hatua 1/3: Inapakua '+label+'...');
-    const response=await fetch(cdn+'/'+filePath,{mode:'cors',cache:'force-cache',signal:controller.signal});
-    if(!response.ok)throw new Error('HTTP '+response.status+' kutoka '+cdn);
-    const blob=await response.blob();
-    if(!blob.size)throw new Error('Faili tupu kutoka '+cdn);
-    return URL.createObjectURL(new Blob([blob],{type:mime}));
-   }catch(error){lastError=error}
-   finally{clearTimeout(timeout)}
-  }
-  throw new Error('Imeshindwa kupakua '+label+' kutoka CDN zote. '+(lastError?.name==='AbortError'?'Muda wa kusubiri umeisha.':lastError?.message||'Angalia intaneti.'));
- }
- const [{FFmpeg}]=await Promise.all([
-  importFromCdn('@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js','moduli ya FFmpeg')
- ]);
- const engine=new FFmpeg();
- engine.on('progress',({progress})=>{
-  const percent=Math.max(0,Math.min(99,Math.round(progress*100)));
-  $('progress').value=20+Math.round(percent*.79);
-  status('Hatua 3/3: Inaunganisha clips... '+percent+'%');
- });
- const corePath='@ffmpeg/core@0.12.6/dist/umd/';
- const coreURL=await loadAsset(corePath+'ffmpeg-core.js','text/javascript','injini ya JavaScript');
- const wasmURL=await loadAsset(corePath+'ffmpeg-core.wasm','application/wasm','injini ya WASM (takribani MB 30)');
- status('Hatua 1/3: Inawasha injini ya FFmpeg...');
- await engine.load({coreURL,wasmURL});
- ffmpeg=engine;
- return engine;
  }
  $('export').onclick=async()=>{
  if(busy||clips.length<2)return;
@@ -213,10 +208,10 @@ async function getFfmpeg(){
   await engine.writeFile('list.txt',new TextEncoder().encode(lines.join('\n')));
   status('Hatua 3/3: Inaunganisha '+clips.length+' clips. Progress itaonekana hapa chini; muda hutegemea ukubwa wa video na kifaa.');
   $('progress').value=20;
-  const code=await engine.exec(['-f','concat','-safe','0','-i','list.txt','-c','copy','-movflags','+faststart','output.mp4']);
+  const code=await engine.exec(['-threads','1','-f','concat','-safe','0','-i','list.txt','-c','copy','-movflags','+faststart','output.mp4'],45*60*1000);
   if(code!==0)throw new Error('Clips hazijaweza kuunganishwa moja kwa moja. Hakikisha video zina format zinazooana; hakuna original iliyofutwa.');
   const data=await engine.readFile('output.mp4');
-  const blob=new Blob([data.buffer],{type:'video/mp4'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  const blob=new Blob([data],{type:'video/mp4'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=(($('filmName').value||'Mlimani-Film').trim().replace(/[^a-z0-9_-]+/gi,'-')||'Mlimani-Film')+'.mp4';a.click();
   $('progress').value=100;
   status('Imekamilika! Filamu imeunganishwa na kupakuliwa. Angalia faili kwenye Downloads.');
