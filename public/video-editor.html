@@ -55,7 +55,7 @@ main{max-width:1600px;padding:18px 20px 40px}
 <div class="intro"><div class="muted">STUDIO YA UHARIRI</div><h1>Video Editor</h1><p class="muted">Ongeza video zako, zipange kwa kuburuta kwenye timeline, kagua preview, kisha export filamu yako.</p></div>
 <div class="layout">
 <section>
-<div class="panel"><h2>① Media</h2><p class="help">Video zako zitaonekana hapa kwa picha za preview. Bonyeza Ongeza au ziburuze moja kwa moja kwenda Timeline.</p><div id="projectList">Inapakia miradi yako...</div><button id="refresh" type="button">Onyesha upya</button></div>
+<div class="panel"><h2>① Media</h2><p class="help">Video zako zitaonekana hapa kwa picha za preview. Bonyeza Ongeza au ziburuze moja kwa moja kwenda Timeline.</p><div id="projectList">Inapakia miradi yako...</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button id="refresh" type="button">Onyesha upya</button><button id="addAll" type="button">＋ Ongeza video zote</button></div></div>
 <div class="panel"><h2>＋ Pakia video</h2><p class="help">Unaweza pia kuchagua MP4 au WEBM kutoka kwenye kompyuta yako.</p><input id="localFiles" type="file" accept="video/mp4,video/webm,video/quicktime" multiple></div>
 </section>
 <section>
@@ -105,7 +105,7 @@ async function addProjectToTimeline(p,button){
   const blob=await response.blob();
   if(!blob.size)throw new Error('Faili la video limerudi tupu.');
   if(!blob.type.startsWith('video/')&&blob.type!=='application/octet-stream')throw new Error('Faili lililopatikana si video inayotambulika.');
-  addClip({name:p.title||p.filename||'Video',blob,source:'My Projects',url:URL.createObjectURL(blob),ownedUrl:true});
+  addClip({projectId:String(p.id),name:p.title||p.filename||'Video',blob,source:'My Projects',url:URL.createObjectURL(blob),ownedUrl:true});
   status('Video imeongezwa na kuchaguliwa kwenye Preview. Unaweza kuongeza nyingine au kuburuta clips kubadilisha mpangilio.');
  }catch(e){status('Imeshindikana kuongeza video: '+e.message)}
  finally{if(button)button.disabled=false}
@@ -147,6 +147,30 @@ $('timeline').addEventListener('drop',ev=>{
 });
 $('localFiles').addEventListener('change',e=>{for(const f of e.target.files||[]){const url=URL.createObjectURL(f);addClip({name:f.name,blob:f,source:'Kompyuta',url,ownedUrl:true})}status('Video kutoka kwenye kifaa imeongezwa.');e.target.value=''});
 $('refresh').onclick=loadProjects;
+$('addAll').onclick=async()=>{
+ const button=$('addAll');
+ if(button.disabled)return;
+ button.disabled=true;
+ const pending=availableProjects.filter(p=>!clips.some(c=>c.projectId===String(p.id)));
+ if(!pending.length){status('Video zote zilizopo tayari zimeongezwa kwenye timeline.');button.disabled=false;return}
+ let added=0;
+ status('Inaongeza video '+pending.length+' kwenye timeline. Tafadhali subiri...');
+ try{
+  for(const p of pending){
+   const response=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/file',{headers:authHeaders()});
+   if(!response.ok)throw new Error('Video '+(p.title||p.filename||p.id)+' haikuweza kupakuliwa (HTTP '+response.status+').');
+   const blob=await response.blob();
+   if(!blob.size)throw new Error('Faili la '+(p.title||p.filename||'video')+' limerudi tupu.');
+   if(!blob.type.startsWith('video/')&&blob.type!=='application/octet-stream')throw new Error('Faili la '+(p.title||p.filename||'video')+' si video inayotambulika.');
+   clips.push({projectId:String(p.id),name:p.title||p.filename||'Video',blob,source:'My Projects',url:URL.createObjectURL(blob),ownedUrl:true});
+   added++;
+   status('Imeongeza '+added+' kati ya '+pending.length+' video...');
+  }
+  selected=clips.length-1;renderTimeline();if(selected>=0)selectClip(selected);
+  status('Imekamilika: video '+added+' zimeongezwa kwenye timeline. Unaweza kupanga mpangilio kabla ya kuunganisha.');
+ }catch(e){renderTimeline();status('Imeongeza '+added+' video; nyingine zimesimama: '+e.message+'. Video original ziko salama.');}
+ finally{button.disabled=false}
+};
 async function getFfmpeg(){
  if(ffmpeg)return ffmpeg;
  status('Hatua 1/3: Inaandaa injini ya kuunganisha...');
