@@ -25,7 +25,7 @@
         ' zimebaki' + (data.plan === 'paid' ? '. Mpango unaisha: ' + date(data.endsAt) + '.' : (data.plan === 'admin' ? '. Akaunti ya majaribio ya Admin.' : ' mwezi huu.'));
       if (status) status.textContent = data.plan === 'paid'
         ? 'Unaweza kupakua nyimbo zako bila kikomo. Music inatumia usajili wako wa ' + planName + '.'
-        : 'Mpango wa bure unaruhusu wimbo 1 kwa mwezi na download 1 ya wimbo huo. Kwa nyimbo zaidi na downloads bila kikomo, chagua Starter (nyimbo 10), Standard (20) au Pro (50).';
+        : 'Mpango wa bure unaruhusu nyimbo 3 kwa mwezi na download 1 tu kwa mwezi. Kwa nyimbo zaidi na downloads bila kikomo, chagua Starter (nyimbo 15), Standard (30) au Pro (50).';
     } catch (error) {
       summary.textContent = error.message || 'Imeshindikana kusoma quota ya Music.';
     }
