@@ -208,7 +208,7 @@ async function getFfmpeg(){
   await engine.writeFile('list.txt',new TextEncoder().encode(lines.join('\n')));
   status('Hatua 3/3: Inaunganisha '+clips.length+' clips. Progress itaonekana hapa chini; muda hutegemea ukubwa wa video na kifaa.');
   $('progress').value=20;
-  const code=await engine.exec(['-threads','1','-f','concat','-safe','0','-i','list.txt','-c','copy','-movflags','+faststart','output.mp4'],45*60*1000);
+  const code=await engine.exec(['-threads','1','-f','concat','-safe','0','-i','list.txt','-c','copy','-movflags','+faststart','output.mp4'],5*60*1000);
   if(code!==0)throw new Error('Clips hazijaweza kuunganishwa moja kwa moja. Hakikisha video zina format zinazooana; hakuna original iliyofutwa.');
   const data=await engine.readFile('output.mp4');
   const blob=new Blob([data],{type:'video/mp4'}),url=URL.createObjectURL(blob),a=document.createElement('a');
