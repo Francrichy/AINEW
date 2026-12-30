@@ -104,6 +104,14 @@ test('Video Creator uses provider-neutral Mlimani Lab 2.0 routes while retaining
   assert.match(html, /value="480p"/);
   assert.match(html, /value="768p"/);
   assert.match(html, /value="1080p"/);
+  assert.match(html, /720p · HD/);
+  assert.match(html, /1080p · Full HD/);
+  assert.doesNotMatch(html, /<option value="2k"|<option value="4k"/);
+  assert.match(html, /Kiasi cha kuongeza salio \(TZS\)/);
+  assert.match(html, /Hakuna kiwango cha chini au cha juu kilichowekwa na Mlimani/);
+  assert.match(pikaAdapter, /billingMode: 'internal_test'/);
+  assert.match(pikaAdapter, /pricing\.billingMode !== 'internal_test'/);
+  assert.match(pikaAdapter, /pluginTestAllowed\(req\.user\)/);
   assert.match(html, /value="5"/);
   assert.match(html, /value="10"/);
   assert.match(html, /value="15"/);
