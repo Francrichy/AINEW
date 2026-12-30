@@ -113,22 +113,22 @@
    const lyrics=value; // Preserve all user-entered lyrics and section markers exactly.
    // Estimate a suitable song length from the amount of lyrics instead of forcing every song to 60 seconds.
    const lyricWords=lyrics.trim().split(/\s+/).filter(Boolean).length;
-   const durationSeconds=Math.max(30,Math.min(300,Math.ceil((lyricWords/2.2)/15)*15));
+   const durationSeconds=Math.max(240,Math.min(420,Math.ceil((lyricWords/2.2)/15)*15));
    const prompt='Create original '+genre+' music in Kiswahili at a natural, moderate tempo. Vocal direction: '+vocalStyle+'. Use a warm, balanced mix and clear pronunciation. Avoid shrill high notes and falsetto unless specifically requested. Do not imitate any named artist or existing song.';
    const estimate=await apiJson(await fetch('/api/studio/music/estimate?durationSeconds='+durationSeconds,{headers:{Authorization:'Bearer '+t},cache:'no-store'}),'Makadirio ya muziki');
    if(!estimate.enabled)throw new Error(Number(estimate.remainingSongs)<=0?'Umetumia nyimbo zote zilizopo kwenye mpango wako. Tafadhali angalia mipango ya Music.':'Huduma ya Music haijawashwa kwa sasa.');
-   if(!window.confirm('Mlimani Music\nMuda unaokadiriwa: sekunde '+durationSeconds+'\nMatumizi: wimbo 1 kati ya nyimbo '+estimate.songLimit+' za mpango wako.\nNyimbo zitakazobaki: '+Math.max(0,Number(estimate.remainingSongs)-1)+'.\nEndelea?')){showStatus('Umeghairi. Hakuna salio lililokatwa.');return}
+   if(!window.confirm('Mlimani Music\nMuda wa wimbo: dakika '+Math.floor(durationSeconds/60)+' na sekunde '+(durationSeconds%60)+'\nMatumizi: wimbo 1 kati ya nyimbo '+estimate.songLimit+' za mpango wako.\nNyimbo zitakazobaki: '+Math.max(0,Number(estimate.remainingSongs)-1)+'.\nEndelea?')){showStatus('Umeghairi. Hakuna salio lililokatwa.');return}
    showStatus('Tunatengeneza wimbo wako. Usifunge ukurasa; hii inaweza kuchukua dakika kadhaa...');
    const response=await fetch('/api/studio/music',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({prompt,lyrics,bpm,vocalLanguage:'sw',durationSeconds,instrumental,expectedChargeTzs:estimate.estimatedChargeTzs})});
-   if(!response.ok){const d=await response.json().catch(()=>({}));throw new Error(d.error||'Imeshindikana kutengeneza wimbo.')}
+   if(!response.ok){const d=await response.json().catch(()=>({}));throw new Error(d.error||'Hatukuweza kupata majibu ya mwisho ya wimbo. Tafadhali angalia My Projects kabla ya kujaribu tena.')}
    const blob=await response.blob();if(activeMusicUrl)URL.revokeObjectURL(activeMusicUrl);activeMusicUrl=URL.createObjectURL(blob);
    result.replaceChildren();const audio=document.createElement('audio');audio.controls=true;audio.src=activeMusicUrl;audio.style.display='block';audio.style.width='100%';
    const download=document.createElement('button');download.type='button';download.className='outline-btn';download.textContent='Pakua wimbo';download.addEventListener('click',async()=>{
     const projectId=response.headers.get('X-Studio-Project-Id');if(!projectId){showStatus('Wimbo umehifadhiwa, lakini kitambulisho cha download hakijapatikana. Angalia My Projects.');return}
     download.disabled=true;try{const d=await apiJson(await fetch('/api/studio/projects/'+encodeURIComponent(projectId)+'/download',{headers:{Authorization:'Bearer '+t},cache:'no-store'}),'Download');window.location.href=d.url;showStatus('Download imeandaliwa. Wimbo umehifadhiwa kwenye My Projects.')}catch(e){showStatus(e.message)}finally{download.disabled=false}
    });
-   const note=document.createElement('p');note.textContent='Wimbo umetengenezwa na kuhifadhiwa kwenye My Projects. Nyimbo zilizobaki: '+(response.headers.get('X-Studio-Music-Remaining')||'—')+'.';
-   result.append(note,audio,download);result.hidden=false;showStatus('Wimbo umekamilika. Sikiliza hapa chini au pakua MP3.');refreshWallet();
+   const note=document.createElement('p');note.textContent='Wimbo tayari! Umehifadhiwa kwenye My Projects; unaweza kuusikiliza hapa chini. Nyimbo zilizobaki: '+(response.headers.get('X-Studio-Music-Remaining')||'—')+'.';
+   result.append(note,audio,download);result.hidden=false;showStatus('Wimbo tayari! Sikiliza hapa chini au ufungue My Projects kuupata tena.');refreshWallet();
   }catch(e){showStatus(e.message||'Hitilafu imetokea wakati wa kutengeneza muziki.')}
   finally{button.disabled=false;updateCreateButton()}
  }
