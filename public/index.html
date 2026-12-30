@@ -94,8 +94,8 @@
  const tabs=[...document.querySelectorAll('.mode-tab')];let mode='video';
  function estimateVideoDuration(text){
   const clean=String(text||'').trim();if(!clean)return 5;
-  const words=clean.split(/\\s+/).filter(Boolean).length;
-  const sceneSignals=(clean.match(/\\b(then|next|after that|meanwhile|scene|cut to|transition|montage|baadaye|kisha|halafu|tukio|sehemu)\\b/gi)||[]).length;
+  const words=clean.split(/\s+/).filter(Boolean).length;
+  const sceneSignals=(clean.match(/\b(then|next|after that|meanwhile|scene|cut to|transition|montage|baadaye|kisha|halafu|tukio|sehemu)\b/gi)||[]).length;
   const score=words+sceneSignals*12;
   return score<=34?5:score<=82?10:15;
  }
