@@ -4,7 +4,7 @@ import { registerClickPesaManualRoutes } from '../clickpesa-manual.js';
 
 async function submitTopup(amountTzs) {
   const routes = new Map();
-  const app = { post(path, ...handlers) { routes.set(path, handlers.at(-1)); } };
+  const app = { post(path, ...handlers) { routes.set(path, handlers.at(-1)); }, get() {} };
   const pool = {
     async query(sql) {
       if (sql.includes('INSERT INTO ainew_wallet_payments')) {
