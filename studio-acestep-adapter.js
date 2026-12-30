@@ -5,7 +5,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export function buildAcestepPayload({
   prompt,
   lyrics,
-  durationSeconds = 60,
+  durationSeconds = 240,
   bpm = 135,
   vocalLanguage = 'sw',
   instrumental = false,
@@ -47,7 +47,8 @@ export function registerStudioAcestepRoutes(app, deps) {
 
 
   const FREE_MUSIC_SONGS = 3;
-  const MAX_MUSIC_DURATION_SECONDS = 300;
+  const MIN_MUSIC_DURATION_SECONDS = 240;
+  const MAX_MUSIC_DURATION_SECONDS = 420;
   const isMusicAdmin = user => String(user?.email || '').trim().toLowerCase() === 'francrichy@gmail.com';
   const MUSIC_PLAN_LIMITS = { starter: 15, standard: 30, pro: 50, enterprise: 50 };
   const eatPeriod = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
@@ -336,7 +337,7 @@ export function registerStudioAcestepRoutes(app, deps) {
   app.get('/api/studio/music/estimate', need, async (req, res, next) => {
     if (!selected()) return next();
     try {
-      const durationSeconds = Math.max(15, Math.min(MAX_MUSIC_DURATION_SECONDS, Math.round(Number(req.query.durationSeconds) || 60)));
+      const durationSeconds = Math.max(MIN_MUSIC_DURATION_SECONDS, Math.min(MAX_MUSIC_DURATION_SECONDS, Math.round(Number(req.query.durationSeconds) || MIN_MUSIC_DURATION_SECONDS)));
       const quota = await getMusicQuota(req.user.id, isMusicAdmin(req.user));
       res.set('Cache-Control', 'no-store');
       res.json({
@@ -361,7 +362,7 @@ export function registerStudioAcestepRoutes(app, deps) {
 
     const prompt = String(req.body?.prompt || '').trim().slice(0, 4000);
     const lyrics = String(req.body?.lyrics || '').trim().slice(0, 5000);
-    const durationSeconds = Math.max(15, Math.min(MAX_MUSIC_DURATION_SECONDS, Math.round(Number(req.body?.durationSeconds) || 60)));
+    const durationSeconds = Math.max(MIN_MUSIC_DURATION_SECONDS, Math.min(MAX_MUSIC_DURATION_SECONDS, Math.round(Number(req.body?.durationSeconds) || MIN_MUSIC_DURATION_SECONDS)));
     const bpm = Math.round(Number(req.body?.bpm) || 135);
     const instrumental = req.body?.instrumental === true;
     const vocalLanguage = String(req.body?.vocalLanguage || 'sw').toLowerCase() === 'en' ? 'en' : 'sw';
@@ -418,7 +419,7 @@ export function registerStudioAcestepRoutes(app, deps) {
         catch (refundError) { console.error('Mlimani Music quota refund FAILED:', refundError.message); }
       }
       console.error('Mlimani ACE-Step Music:', error.message);
-      return res.status(502).json({ error: 'Imeshindikana kutengeneza muziki kwa sasa. Nafasi ya wimbo imerudishwa kwenye kifurushi chako.' });
+      return res.status(502).json({ error: 'ACE-Step haijakamilisha uzalishaji wa wimbo kwa sasa. Angalia My Projects kuthibitisha kama wimbo umehifadhiwa kabla ya kujaribu tena. Nafasi ya wimbo imerudishwa ikiwa uzalishaji haukukamilika.' });
     }
   });
 }
