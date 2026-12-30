@@ -213,7 +213,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <div class="actions"><button class="btn gold" id="downloadRecording" disabled>Pakua video uliyorekodi</button><button class="btn soft" id="downloadUpload" disabled>Pakua nakala ya video uliyopakia</button><button class="btn primary" id="saveRecordingCloud" disabled>Hifadhi kwenye kifaa hiki</button><button class="btn primary" id="saveUploadCloud" disabled>Hifadhi kwenye kifaa hiki</button></div></div>
 <p class="help">Miradi yako ya kurekodi na kupakia video inapatikana kwenye ukurasa tofauti wa miradi.</p>
 </section>
-<section id="projects" class="panel hidden"><h2>My Projects</h2><p class="help">Video zako zinahifadhiwa kwenye akaunti yako na utaweza kuziona tena hata ukiingia kwenye kifaa kingine.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua miradi yako...</div><div id="projectList"></div></section>
+<section id="projects" class="panel hidden"><h2>My Projects</h2><p class="help">Hii ni kumbukumbu ya kazi zako zote za Mlimani—video na muziki uliozalisha. Miradi yako inahifadhiwa kwenye akaunti yako na utaweza kuiona tena hata ukiingia kwenye kifaa kingine.</p><div class="actions"><button class="btn soft" id="refreshProjects">Onyesha miradi</button></div><div id="cloudStatus" class="status">Inakagua miradi yako...</div><div id="projectList"></div></section>
 <section id="ai" class="panel hidden"><h2 id="creator">Video Creator</h2><p class="muted">Andika prompt yako au pakia picha ya kuanzia. Chagua muda wa video, kagua makadirio ya gharama, kisha tengeneza.</p>
 <section class="recent-video-gallery" id="recentVideoGallery" aria-label="Video zilizotengenezwa hivi karibuni">
  <h3>Video zetu za hivi karibuni</h3><p class="help">Video ulizohifadhi leo kwenye akaunti hii zitaonekana hapa.</p>
@@ -377,7 +377,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f5a524;outline-offset
 <textarea id="theme" rows="8" placeholder="Andika lyrics za wimbo wako hapa..."></textarea>
 <div class="actions"><button class="btn gold" id="generateMusic">Create Music</button></div>
 <audio id="musicPreview" class="hidden" controls></audio>
-<div class="actions"><button class="btn soft hidden" id="downloadMusicAudio">Download Song</button></div>
+<div class="actions"><button class="btn soft hidden" id="downloadMusicAudio">Download Song</button><button class="btn soft hidden" id="openMusicProjects" type="button">My Projects</button></div>
 <div class="status" id="musicStatus">Tengeneza wimbo mmoja kwa kutumia nyimbo zilizobaki kwenye kifurushi chako.</div>
 <div hidden aria-hidden="true">
 <input id="songTitle" value=""><input id="mood" value="Furaha na matumaini">
@@ -569,15 +569,17 @@ async function refreshStudioProjects(){
   for(const p of cloudProjects){
    const item=document.createElement('div');item.className='status';
    const name=document.createElement('strong');name.textContent=p.title||'Mlimani Video';
-   const meta=document.createElement('div');meta.className='help';meta.textContent=new Date(p.createdAt||Date.now()).toLocaleString()+' · '+(p.resolution||'Video')+' · '+(p.durationSeconds||0)+' sekunde · '+((Number(p.sizeBytes||0)/1048576).toFixed(1))+' MB';
+   const isMusic=p.type==='music';
+   const meta=document.createElement('div');meta.className='help';meta.textContent=new Date(p.createdAt||Date.now()).toLocaleString()+' · '+(isMusic?'Muziki':(p.resolution||'Video'))+' · '+(p.durationSeconds||0)+' sekunde · '+((Number(p.sizeBytes||0)/1048576).toFixed(1))+' MB';
    const actions=document.createElement('div');actions.className='actions';
-   const preview=document.createElement('button');preview.className='btn soft';preview.textContent='Preview';
-   preview.onclick=async()=>{preview.disabled=true;try{const r=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/preview',{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Preview haipatikani.');let v=item.querySelector('video');if(!v){v=document.createElement('video');v.controls=true;v.playsInline=true;v.style.maxHeight='360px';item.append(v)}v.src=d.url;v.load();}catch(e){meta.textContent=e.message}finally{preview.disabled=false}};
+   const media=document.createElement(isMusic?'audio':'video');media.controls=true;media.preload='metadata';media.style.display='block';media.style.width='100%';media.style.marginTop='10px';if(!isMusic){media.playsInline=true;media.style.maxHeight='360px'}
+   const preview=document.createElement('button');preview.className='btn soft';preview.textContent=isMusic?'Sikiliza':'Preview';
+   preview.onclick=async()=>{preview.disabled=true;try{const r=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/preview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Preview haipatikani.');media.src=d.url;media.load();if(isMusic)media.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){meta.textContent=e.message}finally{preview.disabled=false}};
    const download=document.createElement('button');download.className='btn soft';download.textContent='Pakua';
    download.onclick=async()=>{download.disabled=true;try{const r=await fetch('/api/studio/projects/'+encodeURIComponent(p.id)+'/download',{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'Download haipatikani.');const a=document.createElement('a');a.href=d.url;a.download=p.filename||'mlimani-video.mp4';a.click()}catch(e){meta.textContent=e.message}finally{download.disabled=false}};
    const del=document.createElement('button');del.className='btn danger';del.textContent='Futa';
    del.onclick=async()=>{if(!window.confirm('Una uhakika unataka kufuta '+(p.title||'video hii')+' kwenye My Projects?'))return;del.disabled=true;try{const r=await fetch('/api/studio/projects/'+encodeURIComponent(p.id),{method:'DELETE',headers:{Authorization:'Bearer '+token}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Imeshindikana kufuta project.');await refreshStudioProjects()}catch(e){meta.textContent=e.message;del.disabled=false}};
-   actions.append(preview,download,del);item.append(name,meta,actions);$('projectList').append(item);
+   actions.append(preview,download,del);item.append(name,meta,actions);if(isMusic)item.append(media);$('projectList').append(item);if(isMusic)preview.click();
   }
   const ownerKey=await localOwnerKey(),all=await localProjectRequest('readonly','list'),localProjects=all.filter(p=>p.ownerKey===ownerKey).sort((a,b)=>b.createdAt-a.createdAt);
   for(const p of localProjects){
@@ -706,8 +708,71 @@ $('prepareFilmScenes').onclick=prepareFilmScenes;$('startFilmRender').onclick=st
 $('downloadFilmOutput').onclick=async()=>{const token=auth(),id=localStorage.getItem('mlimani-film-job');if(!id)return;try{const r=await fetch('/api/studio/film/jobs/'+encodeURIComponent(id)+'/download',{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok||!d.url)throw new Error(d.error||'Download haipo');const a=document.createElement('a');a.href=d.url;a.download='mlimani-film.mp4';a.rel='noopener';a.click()}catch(e){setStatus('filmRenderStatus',e.message)}};
 const savedFilmJob=localStorage.getItem('mlimani-film-job');if(savedFilmJob&&new URLSearchParams(location.search).get('mode')==='film')pollFilmJob(savedFilmJob);
 let musicObjectUrl=null;
-
-$('generateMusic').onclick=async()=>{const token=auth(),lyrics=$('theme').value.trim();if(!token){setStatus('musicStatus','Tafadhali ingia kwanza.');return}const instrumental=$('vocalStyle').value==='Instrumental only';if(!instrumental&&lyrics.length<10){setStatus('musicStatus','Andika lyrics za wimbo kabla ya kuendelea.');return}const durationSeconds=60;const bpm=135;const vocalStyle=$('vocalStyle').value;const language='Kiswahili';const prompt='Create original '+$('genre').value+' music in Kiswahili at a natural, moderate tempo. Vocal direction: '+vocalStyle+'. Use a warm, balanced mix and clear pronunciation. Avoid shrill high notes and falsetto unless specifically requested. Do not imitate any named artist or existing song.';$('generateMusic').disabled=true;setStatus('musicStatus','Tunaangalia bei ya muziki kwanza...');$('musicPreview').classList.add('hidden');$('downloadMusicAudio').classList.add('hidden');try{const estimateResponse=await fetch('/api/studio/music/estimate?durationSeconds='+durationSeconds,{headers:{Authorization:'Bearer '+token}});const estimate=await estimateResponse.json();if(!estimateResponse.ok)throw new Error(estimate.error||'Imeshindikana kupata bei');if(!estimate.enabled)throw new Error(Number(estimate.remainingSongs)<=0?'Umetumia nyimbo zote zilizopo. Angalia mpango wako wa Studio hapo juu.':'Mlimani Music haijawashwa kwa sasa.');const confirmed=window.confirm('Mlimani Music\\nMuda: '+durationSeconds+' sekunde\\nMatumizi: wimbo 1 kati ya nyimbo '+estimate.songLimit+' za mpango wako.\\nNyimbo zitakazobaki baada ya kutengeneza: '+Math.max(0,Number(estimate.remainingSongs)-1)+'.\\nEndelea?');if(!confirmed){setStatus('musicStatus','Umeghairi. Hakuna salio lililokatwa.');return}setStatus('musicStatus','Tunatengeneza wimbo wako. Hii inaweza kuchukua muda kidogo...');const r=await fetch('/api/studio/music',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,lyrics,bpm,vocalLanguage:language==='English'?'en':'sw',durationSeconds,instrumental,expectedChargeTzs:estimate.estimatedChargeTzs})});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Imeshindikana kutengeneza audio.')}const blob=await r.blob();if(musicObjectUrl)URL.revokeObjectURL(musicObjectUrl);musicObjectUrl=URL.createObjectURL(blob);$('musicPreview').src=musicObjectUrl;$('musicPreview').classList.remove('hidden');$('downloadMusicAudio').classList.remove('hidden');const projectId=r.headers.get('X-Studio-Project-Id');$('downloadMusicAudio').onclick=async()=>{if(!projectId){setStatus('musicStatus','Wimbo umehifadhiwa, lakini kitufe cha download hakina project ID.');return}const button=$('downloadMusicAudio');button.disabled=true;try{const downloadResponse=await fetch('/api/studio/projects/'+encodeURIComponent(projectId)+'/download',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const downloadData=await downloadResponse.json().catch(()=>({}));if(!downloadResponse.ok)throw new Error(downloadData.error||'Imeshindikana kupakua wimbo.');window.location.href=downloadData.url;setStatus('musicStatus','Download imeandaliwa. Angalia downloads za kifaa chako.')}catch(error){setStatus('musicStatus',error.message||'Imeshindikana kupakua wimbo.')}finally{button.disabled=false}};const remaining=r.headers.get('X-Studio-Music-Remaining');setStatus('musicStatus','Wimbo umetengenezwa na kuhifadhiwa kwenye My Projects. Nyimbo zilizobaki: '+(remaining||'—')+'. Sikiliza, kisha pakua MP3.');}catch(e){setStatus('musicStatus',e.message)}finally{$('generateMusic').disabled=false}};
+let latestMusicProjectId=null;
+async function showReadyMusicProject(projectId, token, remainingSongs){
+ const response=await fetch('/api/studio/projects/'+encodeURIComponent(projectId)+'/preview',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.url)throw new Error(data.error||'Wimbo umehifadhiwa lakini preview haipatikani kwa sasa.');
+ if(musicObjectUrl)URL.revokeObjectURL(musicObjectUrl);
+ musicObjectUrl=data.url;
+ $('musicPreview').src=musicObjectUrl;
+ $('musicPreview').classList.remove('hidden');
+ $('downloadMusicAudio').classList.remove('hidden');
+ $('openMusicProjects').classList.remove('hidden');
+ latestMusicProjectId=projectId;
+ $('downloadMusicAudio').onclick=async()=>{
+  const button=$('downloadMusicAudio');button.disabled=true;
+  try{const r=await fetch('/api/studio/projects/'+encodeURIComponent(latestMusicProjectId)+'/download',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Imeshindikana kupakua wimbo.');window.location.href=d.url;setStatus('musicStatus','Download imeandaliwa. Angalia downloads za kifaa chako.');}
+  catch(error){setStatus('musicStatus',error.message||'Imeshindikana kupakua wimbo.');}
+  finally{button.disabled=false;}
+ };
+ $('openMusicProjects').onclick=async()=>{showTab('projects');await refreshStudioProjects();};
+ setStatus('musicStatus','Muziki wako uko tayari! Unaweza kuusikiliza hapa au kuupata tena kwenye My Projects.'+(remainingSongs!==null&&remainingSongs!==undefined?' Nyimbo zilizobaki: '+remainingSongs+'.':''));
+ await refreshStudioProjects();
+}
+async function findSavedMusicProject(token, prompt){
+ const r=await fetch('/api/studio/projects',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)return null;
+ const matches=(Array.isArray(d.projects)?d.projects:[]).filter(p=>p.type==='music'&&String(p.title||'')===prompt).sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+ return matches[0]||null;
+}
+$('generateMusic').onclick=async()=>{
+ const token=auth(),lyrics=$('theme').value.trim();
+ if(!token){setStatus('musicStatus','Tafadhali ingia kwanza.');return}
+ const instrumental=$('vocalStyle').value==='Instrumental only';
+ if(!instrumental&&lyrics.length<10){setStatus('musicStatus','Andika lyrics za wimbo kabla ya kuendelea.');return}
+ const durationSeconds=60,bpm=135,vocalStyle=$('vocalStyle').value,language='Kiswahili';
+ const prompt='Create original '+$('genre').value+' music in Kiswahili at a natural, moderate tempo. Vocal direction: '+vocalStyle+'. Use a warm, balanced mix and clear pronunciation. Avoid shrill high notes and falsetto unless specifically requested. Do not imitate any named artist or existing song.';
+ $('generateMusic').disabled=true;
+ $('musicPreview').classList.add('hidden');$('downloadMusicAudio').classList.add('hidden');$('openMusicProjects').classList.add('hidden');
+ setStatus('musicStatus','Tunaangalia kifurushi chako...');
+ try{
+  const estimateResponse=await fetch('/api/studio/music/estimate?durationSeconds='+durationSeconds,{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const estimate=await estimateResponse.json().catch(()=>({}));
+  if(!estimateResponse.ok)throw new Error(estimate.error||'Imeshindikana kukagua kifurushi chako.');
+  if(!estimate.enabled)throw new Error(Number(estimate.remainingSongs)<=0?'Umetumia nyimbo zote zilizopo. Angalia mpango wako wa Studio hapo juu.':'Mlimani Music haijawashwa kwa sasa.');
+  const confirmed=window.confirm('Mlimani Music\\nMuda: '+durationSeconds+' sekunde\\nMatumizi: wimbo 1 kati ya nyimbo '+estimate.songLimit+' za mpango wako.\\nNyimbo zitakazobaki baada ya kutengeneza: '+Math.max(0,Number(estimate.remainingSongs)-1)+'.\\nEndelea?');
+  if(!confirmed){setStatus('musicStatus','Umeghairi. Hakuna salio lililokatwa.');return}
+  setStatus('musicStatus','Tunatengeneza wimbo wako. Hii inaweza kuchukua muda kidogo...');
+  const response=await fetch('/api/studio/music',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({prompt,lyrics,bpm,vocalLanguage:'sw',durationSeconds,instrumental,expectedChargeTzs:estimate.estimatedChargeTzs})});
+  if(!response.ok){const d=await response.json().catch(()=>({}));throw new Error(d.error||'Imeshindikana kukamilisha ombi la muziki.');}
+  const projectId=response.headers.get('X-Studio-Project-Id');
+  const remaining=response.headers.get('X-Studio-Music-Remaining');
+  if(projectId){await showReadyMusicProject(projectId,token,remaining);return;}
+  // Recover gracefully if the server saved the song but the final response headers were lost.
+  const saved=await findSavedMusicProject(token,prompt);
+  if(saved){await showReadyMusicProject(saved.id,token,remaining);return;}
+  throw new Error('Wimbo umetengenezwa lakini taarifa za project hazijapatikana. Angalia My Projects.');
+ }catch(error){
+  // A completed song may already be safely stored even if the browser did not receive the final API response.
+  try{
+   const saved=await findSavedMusicProject(token,prompt);
+   if(saved){await showReadyMusicProject(saved.id,token,null);return;}
+  }catch(recoveryError){console.warn('Music project recovery:',recoveryError.message);}
+  setStatus('musicStatus',error.message||'Imeshindikana kutengeneza muziki kwa sasa. Tafadhali jaribu tena.');
+ }finally{$('generateMusic').disabled=false;}
+};
 
 let generatedVideoBlob=null,generatedVideoUrl=null,lastCompletedVideoJobId=null,ltxImageDataUrl=null,ltxImageObjectUrl=null;
 async function prepareVideoPrompt(){const token=auth();if(!token){setStatus('aiVideoStatus','Tafadhali ingia kwanza.');return}const message=$('videoKeyMessage').value.trim();if(message.length<8){setStatus('aiVideoStatus','Eleza bidhaa, huduma au ujumbe wa video kwanza.');return}$('prepareVideoPrompt').disabled=true;setStatus('aiVideoStatus','AI inaandaa prompt ya video...');try{const brief='You are Mlimani Labs AI Video Prompt Coach, serving customers in Tanzania. The customer may write in natural Tanzanian Kiswahili, colloquial Swahili, English, or a mixture; understand the meaning directly and never ask the customer to translate. Convert the customer brief into ONE clear, production-ready visual prompt in concise natural English. Infer the language for spoken words, dialogue and on-screen text from the customer brief itself; if the customer explicitly requests a different language, follow that request. Do not require separate audience or language settings. Customer brief (preserve its intent and all named product details): '+message+'. Selected setting/environment: '+($('ltxEnvironment').selectedOptions[0]?.textContent||'AI ichague')+' ('+($('ltxEnvironment').value||'choose a setting that best matches the brief')+'). Include this setting naturally while preserving the brief. Clip duration: '+$('aiDuration').value+' seconds. Target engine: Mlimani Lab 2.0. Aspect ratio: '+$('aspectRatio').value+'. Resolution: '+$('aiResolution').value+'. Preserve requested spoken dialogue, slogans, on-screen wording, names and product details in the language specified by the customer. Understand Tanzanian expressions and context; do not flatten or reinterpret local meaning. Structure it as: main subject and appearance; one primary visible action in a logical sequence; setting and time of day; lighting and visual style; shot size and one simple camera movement; background activity; audio/dialogue only if requested; clear ending frame. For a 5–15 second clip, prioritize ONE main subject and ONE primary action. Do not invent logos, product labels, slogans, extra people, dialogue or events not requested. Avoid contradictory instructions, multiple camera moves, rapid scene changes, long lists of actions, vague adjectives and unnecessary negative prompts. If the brief asks for too many actions, keep the most important action and make the prompt coherent rather than cramming everything in. Return only the final prompt, no headings or explanation, maximum 7500 characters.';const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({messages:[{role:'user',content:brief}]})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Imeshindikana kuandaa prompt');$('videoPrompt').value=String(d.reply||'').trim().slice(0,8000);$('videoPrompt').closest('details').open=true;setStatus('aiVideoStatus','Prompt iko tayari. Isome na uirekebishe kabla ya kutengeneza video.');}catch(e){setStatus('aiVideoStatus',e.message)}finally{$('prepareVideoPrompt').disabled=false}}
