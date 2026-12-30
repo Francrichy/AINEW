@@ -52,7 +52,7 @@ export function validatePikaRequest(body = {}) {
   const durationSeconds = Number(body.durationSeconds ?? body.duration_seconds ?? 5);
   if (!ALLOWED_DURATIONS.has(durationSeconds)) throw Object.assign(new Error('Mlimani Lab 2.0 inahitaji clip ya sekunde 5, 10 au 15.'), { status: 400 });
   const resolution = String(body.resolution || '768p');
-  if (!Object.hasOwn(RESOLUTION_USD_PER_SECOND, resolution)) throw Object.assign(new Error('Chagua 480p, 768p, 1080p, 2K au 4K.'), { status: 400 });
+  if (!['480p','768p','1080p'].includes(resolution)) throw Object.assign(new Error('Chagua ubora wa 480p, 720p au 1080p.'), { status: 400 });
   const aspectRatio = ALLOWED_RATIOS.has(body.aspectRatio || body.aspect_ratio) ? (body.aspectRatio || body.aspect_ratio) : '16:9';
   const avatar = body.avatar == null || body.avatar === '' ? null : String(body.avatar);
   if (avatar && !Object.hasOwn(AVATAR_FILES, avatar)) throw Object.assign(new Error('Chagua Ngina au Ethan, au pakia picha yako.'), { status: 400 });
@@ -396,9 +396,13 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
     try {
       const input = validatePikaRequest({ prompt: req.query.prompt || 'estimate', durationSeconds: req.query.durationSeconds, resolution: req.query.resolution, aspectRatio: req.query.aspectRatio, voiceText: req.query.voiceText, voice: req.query.voice });
       const pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), customerPricePerSecond(db, input.resolution));
-      const subscription = await subscriptionQuote(req.user.id, input);
+      const internalTest = pluginTestAllowed(req.user);
+      const subscription = internalTest ? null : await subscriptionQuote(req.user.id, input);
       const configured = Boolean(pikaConfig(env) && studioS3 && R2_BUCKET);
       res.set('Cache-Control', 'no-store');
+      if (internalTest) {
+        return res.json({ provider: 'Mlimani Lab 2.0', billingMode: 'internal_test', durationSeconds: input.durationSeconds, resolution: input.resolution, estimatedChargeTzs: 0, walletBalanceTzs: 0, shortfallTzs: 0, endpointConfigured: configured, priceConfigured: true, voice: input.voice, voiceConfigured: true, enabled: configured, note: configured ? 'Admin: uzalishaji huu ni bure.' : 'Huduma ya video haijaunganishwa kikamilifu.' });
+      }
       if (subscription) {
         const enabled = String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() === 'true' && Boolean(configured && subscription.balanceCredits >= subscription.requiredCredits);
         return res.json({ provider: 'Mlimani Lab 2.0', billingMode: 'subscription', plan: subscription.plan, durationSeconds: input.durationSeconds, resolution: input.resolution, estimatedChargeCredits: subscription.requiredCredits, walletBalanceCredits: subscription.balanceCredits, shortfallCredits: subscription.shortfallCredits, subscriptionExpiresAt: subscription.expiresAt, endpointConfigured: configured, priceConfigured: true, voice: input.voice, voiceConfigured: true, enabled, note: String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true' ? 'Uzalishaji wa video kwa wateja haujawezeshwa bado.' : !configured ? 'Huduma ya video haijaunganishwa kikamilifu.' : subscription.balanceCredits < subscription.requiredCredits ? 'Credits za usajili hazitoshi. Ongeza credits au chagua kifurushi kikubwa.' : '' });
@@ -418,15 +422,18 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
   });
 
   app.post('/api/studio/pika/jobs', need, async (req, res) => {
-    if (String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true') return res.status(503).json({ error: 'Uzalishaji wa video kwa wateja bado umezimwa. Jaribio la ndani la Mlimani Lab 2.0 pekee ndilo linaloruhusiwa.' });
+    if (!pluginTestAllowed(req.user) && String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true') return res.status(503).json({ error: 'Uzalishaji wa video kwa wateja bado umezimwa. Jaribio la ndani la Mlimani Lab 2.0 pekee ndilo linaloruhusiwa.' });
     const config = pikaConfig(env);
     if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Huduma ya video au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' });
     let input, pricing;
     try {
       input = validatePikaRequest(req.body || {});
       pricing = calculatePikaPrice(input.durationSeconds, input.resolution, exchangeRate(db, env), markupMultiplier(db), customerPricePerSecond(db, input.resolution));
-      const subscription = await subscriptionQuote(req.user.id, input);
-      if (subscription) {
+      const internalTest = pluginTestAllowed(req.user);
+      const subscription = internalTest ? null : await subscriptionQuote(req.user.id, input);
+      if (internalTest) {
+        pricing = { ...pricing, billingMode: 'internal_test', chargeAmount: 0, billingService: 'cash', billingBucket: 'purchased', subscriptionExpiresAt: null };
+      } else if (subscription) {
         if (Number(req.body?.expectedChargeCredits) !== subscription.requiredCredits) throw Object.assign(new Error('Idadi ya credits imebadilika. Kagua makadirio mapya kabla ya kuendelea.'), { status: 409 });
         if (subscription.balanceCredits < subscription.requiredCredits) throw Object.assign(new Error('Credits za usajili hazitoshi.'), { status: 402 });
         pricing = { ...pricing, billingMode: 'subscription', chargeAmount: subscription.requiredCredits, billingService: 'video', billingBucket: subscription.billingBucket, subscriptionExpiresAt: subscription.expiresAt };
@@ -443,13 +450,16 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
     const id = randomUUID(), now = Date.now();
     db.prepare(`INSERT INTO studio_pika_jobs
       (id,user_id,prompt,duration_seconds,resolution,aspect_ratio,charge_tzs,billing_service,billing_bucket,subscription_expires_at,voice_id,voice_text,speech_charge_tzs,billing_status,status,created_at,updated_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,'pending','submitting',?,?)`)
-      .run(id, req.user.id, input.prompt, input.durationSeconds, input.resolution, input.aspectRatio, pricing.chargeAmount, pricing.billingService, pricing.billingBucket, pricing.subscriptionExpiresAt, input.voiceText ? input.voiceId : null, input.voiceText || null, pricing.speechChargeTzs, now, now);
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'submitting',?,?)`)
+      .run(id, req.user.id, input.prompt, input.durationSeconds, input.resolution, input.aspectRatio, pricing.chargeAmount, pricing.billingService, pricing.billingBucket, pricing.subscriptionExpiresAt, input.voiceText ? input.voiceId : null, input.voiceText || null, pricing.speechChargeTzs, pricing.billingMode === 'internal_test' ? 'internal_test' : 'pending', now, now);
 
     let pikaSubmissionAttempted = false;
     try {
+      if (pricing.billingMode === 'internal_test') await persistLabsJob(id);
       const imageUrl = await uploadReferenceImage(config, input.imageDataUrl, input.avatar);
-      const chargeResult = await consumeWalletCredits(pool, req.user.id, pricing.billingService, pricing.chargeAmount, 'Mlimani Lab 2.0 reservation ' + id, 'studio-pika-charge:' + id); try { db.prepare("UPDATE studio_pika_jobs SET billing_allocations=?,billing_status='charged',updated_at=? WHERE id=?").run(JSON.stringify(chargeResult.touched || []), Date.now(), id); } catch (persistChargeError) { if (pricing.billingService === 'video') { for (const item of chargeResult.touched || []) await adjustWalletBalance(pool, { userId: req.user.id, service: 'video', bucket: item.bucket, amount: Number(item.amount), expiresAt: item.bucket === 'subscription' ? pricing.subscriptionExpiresAt : null, reference: 'studio-pika-persist-refund:' + id + ':' + item.bucket, description: 'Refund ya credits baada ya hitilafu ya kuhifadhi kazi ' + id }); } else { await creditCashWallet(pool, req.user.id, pricing.chargeAmount, 'studio-pika-persist-refund:' + id, 'Refund baada ya hitilafu ya kuhifadhi kazi ' + id); } throw persistChargeError; }
+      if (pricing.billingMode !== 'internal_test') {
+        const chargeResult = await consumeWalletCredits(pool, req.user.id, pricing.billingService, pricing.chargeAmount, 'Mlimani Lab 2.0 reservation ' + id, 'studio-pika-charge:' + id); try { db.prepare("UPDATE studio_pika_jobs SET billing_allocations=?,billing_status='charged',updated_at=? WHERE id=?").run(JSON.stringify(chargeResult.touched || []), Date.now(), id); } catch (persistChargeError) { if (pricing.billingService === 'video') { for (const item of chargeResult.touched || []) await adjustWalletBalance(pool, { userId: req.user.id, service: 'video', bucket: item.bucket, amount: Number(item.amount), expiresAt: item.bucket === 'subscription' ? pricing.subscriptionExpiresAt : null, reference: 'studio-pika-persist-refund:' + id + ':' + item.bucket, description: 'Refund ya credits baada ya hitilafu ya kuhifadhi kazi ' + id }); } else { await creditCashWallet(pool, req.user.id, pricing.chargeAmount, 'studio-pika-persist-refund:' + id, 'Refund baada ya hitilafu ya kuhifadhi kazi ' + id); } throw persistChargeError; }
+      }
       const payload = {
         prompt: input.pikaPrompt, duration: input.durationSeconds, resolution: input.resolution,
         aspect_ratio: input.aspectRatio, rewrite: !input.voiceText, output_mode: 'video', channel_mode: 'stereo'

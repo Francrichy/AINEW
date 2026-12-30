@@ -29,8 +29,8 @@ export function registerClickPesaManualRoutes(app, { pool, need, admin, db }) {
     const amount = Number(req.body?.amountTzs);
     const phone = normalizePhone(req.body?.phone);
     const note = String(req.body?.note || '').trim().slice(0, 500);
-    if (!Number.isSafeInteger(amount) || amount < 1000 || amount > 2000000) {
-      return res.status(400).json({ error: 'Kiasi kiwe kati ya TZS 1,000 na TZS 2,000,000.' });
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      return res.status(400).json({ error: 'Weka kiasi halali cha TZS kinachokubalika na ClickPesa.' });
     }
     if (!phone) return res.status(400).json({ error: 'Weka namba sahihi ya simu uliyotumia kulipia.' });
     if (note.length < 5) return res.status(400).json({ error: 'Andika ujumbe mfupi wa uthibitisho wa muamala.' });

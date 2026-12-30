@@ -21,9 +21,9 @@ test('Pika native audio and dialogue do not add a separate speech charge', () =>
   assert.equal(estimate.estimatedChargeTzs, 900);
 });
 
-test('Pika request accepts 5, 10 and 15 second clips and all five supported resolutions', () => {
+test('Pika customer request accepts 5, 10 and 15 second clips at the three agreed resolutions', () => {
   for (const durationSeconds of [5, 10, 15]) {
-    for (const resolution of ['480p', '768p', '1080p', '2k', '4k']) {
+    for (const resolution of ['480p', '768p', '1080p']) {
       const result = validatePikaRequest({ prompt: 'A cinematic product video', durationSeconds, resolution });
       assert.equal(result.durationSeconds, durationSeconds);
       assert.equal(result.resolution, resolution);
@@ -33,7 +33,9 @@ test('Pika request accepts 5, 10 and 15 second clips and all five supported reso
 
 test('Pika request rejects unsupported durations, resolutions and conflicting image inputs', () => {
   assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', durationSeconds: 6 }), /sekunde 5, 10 au 15/);
-  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', resolution: '720p' }), /480p, 768p, 1080p, 2K au 4K/);
+  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', resolution: '720p' }), /ubora wa 480p, 720p au 1080p/);
+  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', resolution: '2k' }), /ubora wa 480p, 720p au 1080p/);
+  assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', resolution: '4k' }), /ubora wa 480p, 720p au 1080p/);
   assert.throws(() => validatePikaRequest({ prompt: 'Valid prompt', avatar: 'ngina', imageDataUrl: 'data:image/png;base64,aGVsbG8=' }), /usichague vyote/);
 });
 

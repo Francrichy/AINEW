@@ -68,17 +68,36 @@ test('Labs test is restricted to the internal account and does not touch Wallet 
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test('Customer Pika generation stays disabled unless the explicit environment flag is true', async () => {
+test('Customer Pika generation stays gated, while the internal admin can generate without Wallet billing', async () => {
   const app = makeApp(), db = makeDb();
-  registerStudioPikaRoutes(app, {
-    db, need: (_req, _res, next) => next(), env: { PIKA_API_KEY: 'test-secret' },
-    cashWalletBalance: () => 10000, consumeWalletCredits() {}, creditCashWallet() {},
-    studioS3: {}, R2_BUCKET: 'test-bucket', pluginTestAllowed: () => true
-  });
-  const res = response();
-  await app.routes.get("POST /api/studio/pika/jobs")({ user: { id: 1 }, body: {} }, res);
-  assert.equal(res.statusCode, 503);
-  assert.match(res.body.error, /wateja bado umezimwa/);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.match(url, /pika-h3-flex\/text-to-video$/);
+    assert.equal(options.headers['X-API-Key'], 'test-secret');
+    return { ok: true, status: 200, json: async () => ({ id: 'admin-pika-job' }) };
+  };
+  try {
+    registerStudioPikaRoutes(app, {
+      db, need: (_req, _res, next) => next(), env: { PIKA_API_KEY: 'test-secret' },
+      studioS3: {}, R2_BUCKET: 'test-bucket',
+      pluginTestAllowed: user => user.email === 'francrichy@gmail.com'
+    });
+    const handler = app.routes.get("POST /api/studio/pika/jobs");
+    const customer = response();
+    await handler({ user: { id: 2, email: 'customer@example.com' }, body: { prompt: 'A cinematic product video' } }, customer);
+    assert.equal(customer.statusCode, 503);
+    assert.match(customer.body.error, /wateja bado umezimwa/);
+
+    const admin = response();
+    await handler({ user: { id: 1, email: 'francrichy@gmail.com' }, body: { prompt: 'A cinematic product video', durationSeconds: 5, resolution: '480p' } }, admin);
+    assert.equal(admin.statusCode, 202);
+    assert.equal(admin.body.billingMode, 'internal_test');
+    const insert = db.rows.find(row => row.sql.includes('INSERT INTO studio_pika_jobs'));
+    assert.ok(insert);
+    assert.equal(insert.args[13], 'internal_test');
+    assert.equal(insert.args[6], 0);
+    assert.equal(db.rows.some(row => row.sql.includes('billing_status=\'charged\'')), false);
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test('Labs status is restricted and reports readiness without exposing credentials', async () => {
