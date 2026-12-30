@@ -422,7 +422,7 @@ export function registerStudioPikaRoutes(app, { db, pool, need, env, studioS3, R
   });
 
   app.post('/api/studio/pika/jobs', need, async (req, res) => {
-    if (String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true') return res.status(503).json({ error: 'Uzalishaji wa video kwa wateja bado umezimwa. Jaribio la ndani la Mlimani Lab 2.0 pekee ndilo linaloruhusiwa.' });
+    if (!pluginTestAllowed(req.user) && String(env.PIKA_CUSTOMER_ENABLED || '').toLowerCase() !== 'true') return res.status(503).json({ error: 'Uzalishaji wa video kwa wateja bado umezimwa. Jaribio la ndani la Mlimani Lab 2.0 pekee ndilo linaloruhusiwa.' });
     const config = pikaConfig(env);
     if (!config || !studioS3 || !R2_BUCKET) return res.status(503).json({ error: 'Huduma ya video au Cloudflare R2 haijaunganishwa. Hakuna malipo yaliyofanyika.' });
     let input, pricing;
